@@ -1,0 +1,221 @@
+<section class="sec" id="s12">
+  <h2>12. 導數 <span class="mono">HasDerivAt</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_deriv}}</code></pre>
+<div class="math-block">$$f'(a) = \lim_{x \to a} \frac{f(x) - f(a)}{x - a}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">HasDerivAt</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">def HasDerivAt (f : F → F) (a f' : F) : Prop</span>。<br>
+      <strong>型別</strong>：<span class="mono">(F → F) → F → F → Prop</span>。<br>
+      <strong>定義</strong>：<span class="mono">TendsTo (fun x => (f x - f a) / (x - a)) a f'</span>。<br>
+      <strong>這就是差商的極限</strong>——<strong>導數是用極限定義的</strong>，不是用微分公式。<br>
+      <strong>為什麼分母是 <span class="mono">x - a</span>？</strong>這是「<strong>割線斜率</strong>」：從 <span class="mono">a</span> 到 <span class="mono">x</span> 的連線斜率。<span class="mono">x → a</span> 時它趨近切線斜率。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">f</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F → F</span>。<br>
+      <strong>作用</strong>：被求導的函數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">a</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：求導點。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">f'</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：導數值。<br>
+      <strong>命名</strong>：Lean 裡撇號是<strong>合法的識別字字元</strong>，所以 <span class="mono">f'</span> 是一個普通的變數名。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">c, a</span>（<span class="mono">deriv_const</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：常數值與求導點。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">a</span>（<span class="mono">deriv_id</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：求導點。</dd>
+</dl>
+<div class="math-block">$$\frac{d}{dx} c = 0 \qquad\qquad \frac{d}{dx} x = 1$$</div>
+<div class="ok">
+  <strong>導數的兩條基本定理<strong>只用了極限</strong>。</strong><br>
+  <span class="mono">deriv_const</span> 與 <span class="mono">deriv_id</span> 都是 <span class="mono">TendsTo_congr</span> + <span class="mono">lim_const</span> 的組合——<br>
+  也就是說，<strong>它們是 §10–§11 的極限定理的直接推論</strong>。<br>
+  <strong>層次感</strong>：極限 → 導數 → 連續 → 中值定理，每一層只依賴前一層。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s13">
+  <h2>13. 連續性 <span class="mono">ContinuousAt</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_cont}}</code></pre>
+<div class="math-block">$$\text{ContinuousAt}\ f\ a \;\equiv\; \lim_{x \to a} f(x) = f(a)$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">ContinuousAt</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">(F → F) → F → Prop</span>。<br>
+      <strong>定義</strong>：<span class="mono">TendsTo f a (f a)</span>——<strong>極限值就是函數值本身</strong>。<br>
+      <strong>對照</strong>：<span class="mono">TendsTo</span> 說「<span class="mono">f</span> 趨近某個 <span class="mono">L</span>」，<span class="mono">ContinuousAt</span> 說「<span class="mono">f</span> 趨近的<strong>就是</strong> <span class="mono">f(a)</span>」。<br>
+      <strong>為什麼可以這樣定義？</strong>因為極限的<strong>唯一性</strong>（<span class="mono">lim_unique</span>）保證「趨近 <span class="mono">f(a)</span>」是唯一的描述方式。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">ContinuousOn</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">(F → F) → F → F → Prop</span>。<br>
+      <strong>定義</strong>：<span class="mono">∀ x, a ≤ x → x ≤ b → ContinuousAt f x</span>——<strong>在閉區間 <span class="mono">[a, b]</span> 上每一點都連續</strong>。<br>
+      <strong>用途</strong>：極值定理（EVT）與介值定理（IVT）都需要它。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">f, a</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F → F</span> 與 <span class="mono">F</span>。<br>
+      <strong>作用</strong>：被考察的函數與連續點。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">a, b</span>（<span class="mono">ContinuousOn</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：閉區間的兩端。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">c, a</span>（<span class="mono">continuousAt_const</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：常數值與連續點。</dd>
+</dl>
+<div class="math-block">$$\text{ContinuousAt}\ f\ a \;\Longleftrightarrow\; \forall \varepsilon > 0,\; \exists \delta > 0,\; |x - a| < \delta \Rightarrow |f(x) - f(a)| < \varepsilon$$</div>
+<div class="ok">
+  <strong>「可微 ⇒ 連續」的漂亮結果。</strong><br>
+  <span class="mono">deriv_continuous</span>（§12 提到）說：<br>
+  <span class="mono">HasDerivAt f a f' → TendsTo f a (f a)</span><br>
+  <strong>直觀</strong>：如果差商 <span class="mono">(f(x) - f(a))/(x - a)</span> 有極限，那麼分子 <span class="mono">f(x) - f(a)</span> 必須<strong>趨近零</strong>（否則商的極限會是無窮大或不存在），所以 <span class="mono">f(x) → f(a)</span>。<br>
+  <strong>這是分析裡最著名的直覺之一，而且被<strong>完全形式化</strong>了</strong>。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s14">
+  <h2>14. 三大定理：EVT、介值定理、拉格朗日中值定理 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<p>這三條是微積分學的<strong>核心應用</strong>，它們全部建基在「極限 + 連續 + 可微 + <strong>完備性</strong>」之上。</p>
+<h3>14.1 極值定理 <span class="mono">EVT</span>（Extreme Value Theorem）</h3>
+<pre class="lean"><code>{{c_evt}}</code></pre>
+<div class="math-block">$$\text{$f$ 在 $[a,b]$ 連續} \;\Longrightarrow\; \exists x \in [a,b],\; \forall y \in [a,b],\; f(y) \le f(x)$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">f</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{f : Real → Real}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">Real → Real</span>。<br>
+      <strong>作用</strong>：連續函數。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">a, b</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">Real</span>。<br>
+      <strong>作用</strong>：閉區間的兩端。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hab</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">a ≤ b</span>。<br>
+      <strong>作用</strong>：區間非空（<span class="mono">a ≤ b</span>，注意<strong>允許退化</strong>成單點）。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hcont</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">ContinuousOn f a b</span>。<br>
+      <strong>作用</strong>：連續性。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">∃ x, a ≤ x ∧ x ≤ b ∧ …</span> 的存在量化見證者。<br>
+      <strong>型別</strong>：<span class="mono">Real</span>。<br>
+      <strong>作用</strong>：<strong>取到最大值的那一點</strong>。</dd>
+</dl>
+<div class="warn">
+  <strong>EVT 是「完備性」的終極兌現。</strong><br>
+  它說「連續函數在閉區間上<strong>一定</strong>取到最大值與最小值」。<br>
+  這個結論對 <span class="mono">ℚ</span> <strong>是假的</strong>！例如 <span class="mono">f(x) = 2 - x²</span> 在有理數上逼近 <span class="mono">2</span>，但永遠取不到。<br>
+  <strong>證明的核心</strong>：<br>
+  ① <span class="mono">continuousOn_bddAbove</span>——連續函數在閉區間上<strong>有上界</strong>（用極限的局部有界性）；<br>
+  ② 考慮集合 <span class="mono">R = {v | ∃ x ∈ [a,b], v = f x}</span>——函數值的<strong>像集</strong>；<br>
+  ③ <span class="mono">completeness R</span>——取 <span class="mono">R</span> 的最小上界 <span class="mono">M</span>；<br>
+  ④ 證明 <span class="mono">M</span> <strong>確實被取到</strong>（否則可以再往上推，與最小性矛盾）。<br>
+  <strong>第 ④ 步就是「上確界不只在閉集上取到」這件事的代價</strong>——也是 EVT 證明最長的部分。
+</div>
+<h3>14.2 拉格朗日中值定理 <span class="mono">MVT</span></h3>
+<pre class="lean"><code>{{c_mvt}}</code></pre>
+<div class="math-block">$$f \text{ 在 } [a,b] \text{ 連續、} (a,b) \text{ 可微} \;\Longrightarrow\; \exists c \in (a,b),\; f'(c) = \frac{f(b) - f(a)}{b - a}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">f, f'</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">Real → Real</span>。<br>
+      <strong>作用</strong>：函數與其導數函數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hab</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">a &lt; b</span>。<br>
+      <strong>作用</strong>：<strong>嚴格</strong>不等式——區間必須<strong>非退化</strong>，否則 <span class="mono">(f b - f a)/(b - a)</span> 無法定義（分母為零）。<br>
+      <strong>對比 EVT</strong>：EVT 用 <span class="mono">a ≤ b</span>（允許單點），MVT 用 <span class="mono">a &lt; b</span>（必須有長度）。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hdiff</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">∀ x, a &lt; x → x &lt; b → HasDerivAt f x (f' x)</span>。<br>
+      <strong>作用</strong>：<strong>內點</strong>可微。<br>
+      <strong>為什麼只要內點？</strong>因為端點的導數不需要存在——MVT 說的是「<strong>區間內</strong>有個點，其切線平行於割線」。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">c</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">∃ c, a &lt; c ∧ c &lt; b ∧ …</span> 的存在量化見證者。<br>
+      <strong>型別</strong>：<span class="mono">Real</span>。<br>
+      <strong>作用</strong>：中值點。</dd>
+</dl>
+<div class="ok">
+  <strong>MVT 的證明策略：<strong>化歸到 Rolle 定理</strong>。</strong><br>
+  令 <span class="mono">k = (f b - f a)/(b - a)</span>（割線斜率），定義 <span class="mono">g(x) = f(x) - k·x</span>。<br>
+  這個「平移」把割線變成水平線：<span class="mono">g(a) = g(b)</span>。<br>
+  然後對 <span class="mono">g</span> 用 <strong>Rolle 定理</strong>——找到 <span class="mono">c</span> 使 <span class="mono">g'(c) = 0</span>，即 <span class="mono">f'(c) = k</span>。<br>
+  <strong>這是一個通用的「降維」技巧</strong>：把有一般結論的問題化歸到更特殊（更容易）的情形。
+</div>
+<h3>14.3 介值定理 <span class="mono">IVT</span>（Intermediate Value Theorem）</h3>
+<pre class="lean"><code>{{c_ivt}}</code></pre>
+<div class="math-block">$$f \text{ 在 } [a,b] \text{ 連續},\; f(a) \le c \le f(b) \;\Longrightarrow\; \exists x \in [a,b],\; f(x) = c$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">c</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{a b c : Real}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">Real</span>。<br>
+      <strong>作用</strong>：<strong>目標值</strong>——介於 <span class="mono">f(a)</span> 與 <span class="mono">f(b)</span> 之間的實數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hfa, hfc</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">f a ≤ c</span>、<span class="mono">c ≤ f b</span>。<br>
+      <strong>作用</strong>：<strong>目標值被夾在兩端之間</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">Real</span>。<br>
+      <strong>作用</strong>：取到目標值的那一點。</dd>
+</dl>
+<div class="ok">
+  <strong>IVT 的證明思路：</strong><br>
+  ① 令 <span class="mono">S = {x ∈ [a,b] | f(x) ≤ c}</span>——「已經越過目標值」的點集；<br>
+  ② <span class="mono">S</span> 非空（<span class="mono">a ∈ S</span>，因為 <span class="mono">f a ≤ c</span>）且有上界（<span class="mono">b</span>）；<br>
+  ③ 用 <span class="mono">completeness</span> 取 <span class="mono">s = sup S</span>；<br>
+  ④ 用 §6 的<strong>上確界刻劃</strong>（<span class="mono">exists_lt_of_sup</span>）在 <span class="mono">s</span> 附近找到逼近點，配合<strong>連續性</strong>排除 <span class="mono">f(s) ≠ c</span>。<br>
+  <strong>第 ④ 步是全層最深的地方</strong>：連續性與完備性在這裡<strong>攜手</strong>。<br>
+  <strong>直覺</strong>：連續函數的圖形不能「跳過」任何中間值。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s15">
+  <h2>15. 公理稽核與總結 <span class="tag">audit</span></h2>
+  <div class="body">
+<h3>15.1 公理稽核總表（實測 <span class="mono">#print axioms</span>）</h3>
+<table class="vt">
+<thead><tr><th>定理</th><th>依賴的公理</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td class="mono">zero_lt_one</td><td class="mono">（無）</td><td>只用 <span class="mono">zero_le_one</span> 與 <span class="mono">zero_ne_one</span></td></tr>
+<tr><td class="mono">sq_nonneg</td><td class="mono">（無）</td><td>只用序公理與環律</td></tr>
+<tr><td class="mono">natCast_add</td><td class="mono">[propext, Real, instLinearOrderedFieldReal, Quot.sound]</td><td>遞迴歸納</td></tr>
+<tr><td class="mono">archimedean</td><td class="mono">[Real, completeness, em, instLinearOrderedFieldReal]</td><td><strong>用到 <span class="mono">completeness</span></strong></td></tr>
+<tr><td class="mono">exists_lt_of_sup</td><td class="mono">[Real, em, instLinearOrderedFieldReal]</td><td>只用序公理與 <span class="mono">em</span></td></tr>
+<tr><td class="mono">sqrt2_exists</td><td class="mono">[propext, Real, completeness, em, instLinearOrderedFieldReal, Quot.sound]</td><td><strong>用到 <span class="mono">completeness</span></strong></td></tr>
+<tr><td class="mono">abs_triangle, abs_le</td><td class="mono">[propext, Classical.choice, em, Quot.sound]</td><td><span class="mono">if</span> 分支用到古典可判定性</td></tr>
+<tr><td class="mono">lim_add, lim_mul</td><td class="mono">[propext, Classical.choice, em, Quot.sound]</td><td>極限定理</td></tr>
+<tr><td class="mono">deriv_mul, deriv_comp</td><td class="mono">[propext, Classical.choice, em, Quot.sound]</td><td>導數運算律</td></tr>
+<tr><td class="mono">EVT, Rolle, MVT, IVT</td><td class="mono">[propext, Classical.choice, Real, completeness, em, instLinearOrderedFieldReal, Quot.sound]</td><td><strong>四大定理全部用到 <span class="mono">completeness</span></strong></td></tr>
+</tbody>
+</table>
+<div class="math-block">$$\text{本層公理} = \{\underbrace{\texttt{Real},\ \texttt{instLinearOrderedFieldReal},\ \texttt{completeness}}_{\text{三條}} \cup \{\underbrace{\texttt{em}}_{\text{Logic 層}} \cup \{\underbrace{\texttt{propext},\ \texttt{Quot.sound},\ \texttt{Classical.choice}}_{\text{Lean 核心}}\}$$</div>
+<div class="ok">
+  <strong>稽核結果的三個觀察：</strong><br>
+  ① <strong>本層只有三條公理</strong>（<span class="mono">Real</span>、<span class="mono">instLinearOrderedFieldReal</span>、<span class="mono">completeness</span>）。<br>
+  ② <strong>四大定理全部依賴 <span class="mono">completeness</span></strong>——這印證了「<strong>沒有完備性就沒有微積分</strong>」。<br>
+  ③ <span class="mono">Classical.choice</span> 出現在極限與導數的定理裡——這來自 <span class="mono">if</span> 語句需要<strong>可判定性</strong>（<span class="mono">abs</span> 的定義），是<strong>演算法層面的必然</strong>，不是數學上的隱藏假設。
+</div>
+<h3>15.2 層次依賴</h3>
+<pre class="mermaid">
+flowchart LR
+  L["Logic<br/>em"] --> A["Algebra<br/>Field, CommRing"]
+  S["Set<br/>零公理"] --> C["Calculus<br/>三條公理"]
+  A --> C
+  C --> G["Geometry<br/>零公理"]
+  C --> P["ProbStat<br/>ProbSpace"]
+</pre>
+<h3>15.3 總結：讀 Calculus.lean 的四個層次 <span class="tag">回顧</span></h3>
+<ol class="tight">
+  <li><strong>公理層</strong>：三條公理——實數存在、是線性有序域、 Dedekind 完備。其餘全是定理。</li>
+  <li><strong>工具層</strong>：<span class="mono">&lt;</span> 由 <span class="mono">≤</span> 定義、<span class="mono">half</span> 由 <span class="mono">1 + 1</span> 定義、<span class="mono">abs</span> 由 <span class="mono">if</span> 定義。<strong>所有推導性概念都是定義，這讓公理面積極小。</strong></li>
+  <li><strong>逼近層</strong>：<span class="mono">archimedean</span> → <span class="mono">exists_lt_of_sup</span> → <span class="mono">sqrt2_exists</span>。<strong>「最小上界可以任意逼近」是整個分析的心臟。</strong></li>
+  <li><strong>分析層</strong>：極限 → 導數 → 連續 → EVT / Rolle / MVT / IVT。<strong>每一層只依賴前一層</strong>，這就是為什麼本層長達 2317 行卻仍然條理分明。</li>
+</ol>
+<div class="quote">
+  <p style="margin:0"><strong>一句話</strong></p>
+  <p style="margin:.3rem 0 0">整個 <span class="mono">Calculus.lean</span> 只做一件事：<strong>用三條公理把「實數」這個直覺上理所當然的對象正式化</strong>，然後從「最小上界」出發，逐步建構極限、導數、連續性，直到證出介值定理與中值定理。<strong>整個微積分學從三個公理長出來。</strong></p>
+</div>
+<h3>延伸閱讀</h3>
+<ul class="tight">
+  <li><a href="Algebra.html">Algebra.lean</a>：本層用到的域律（<span class="mono">mul_sub</span>、<span class="mono">neg_add</span>、<span class="mono">Field.mul_eq_zero</span>）。</li>
+  <li><a href="Set.html">Set.lean</a>：<span class="mono">Set Real</span> 與 <span class="mono">completeness</span> 裡用到的集合運算。</li>
+  <li><a href="Geometry.html">Geometry.lean</a>：<span class="mono">sq_nonneg</span>、<span class="mono">add_eq_zero_of_nonneg</span>、<span class="mono">eq_zero_of_add_self</span>、<span class="mono">inv_natCast_pair</span> 的實際應用。</li>
+  <li><code>doc/axioms.md</code>：全庫各層的公理清單對照表。</li>
+</ul>
+  </div>
+</section>

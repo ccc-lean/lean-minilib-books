@@ -1,0 +1,99 @@
+<section class="sec" id="s0">
+  <h2>0. 模組地圖：從公理到不等式</h2>
+  <p>這一章是整本書裡最「有內容量」的一章：機率的五條公理只是骨架，真正的內容是從骨架長出來的<strong>等式與不等式</strong>。我們沿著一條主線走：</p>
+  <ol>
+    <li><strong>公理層</strong>：<code>ProbSpace</code> 類別的五個欄位——非負、空集為零、全集為一、有限可加。</li>
+    <li><strong>等式層</strong>：補集公式、容斥公式、差集公式。這些都是<em>等號</em>，可以直接做代數運算。</li>
+    <li><strong>不等式層</strong>：<code>p_le_one</code>、<code>p_mono</code>、交集與差集的上界。</li>
+    <li><strong>條件化層</strong>：條件機率、Bayes 定理、全機率公式。</li>
+    <li><strong>模型層</strong>：用非空列表上的均勻分佈把五條公理真的<em>實現</em>出來（相對一致性）。</li>
+    <li><strong>統計層</strong>：平均數、變異數、期望值，以及 Markov 與 Chebyshev 不等式。</li>
+  </ol>
+
+  <div class="quote">
+    <p style="margin:0"><strong>為什麼這條順序重要？</strong>因為 Lean 裡的定理必須「只依賴更早的東西」。<code>p_compl</code> 只能用 <code>p_add_compl</code>；<code>p_union</code> 只能用 <code>p_add</code> 和集合恆等式；<code>chebyshev</code> 只能整個 <code>markov</code> 呼叫。閱讀下面的證明時，隨時問「這一步用到哪一條更早的定理」，就能看出整個依賴網。</p>
+  </div>
+
+  <h3>0.1 依賴關係圖</h3>
+  <div class="mermaid">
+flowchart TD
+    SET["Minilib.Set<br/>集合運算"] --> PSP["class ProbSpace<br/>五條公理"]
+    PSP --> BASIC["p_compl / p_mono<br/>p_union / p_diff"]
+    PSP --> COND["p_cond / bayes<br/>p_total / p_cond_add"]
+    PSP --> IND["Independent<br/>independent_iff_cond"]
+    PSP --> MODEL["uniformProbSpace<br/>公理的模型"]
+
+    MODEL --> STATS["listSum / mean<br/>variance"]
+    MODEL --> EXP["expectation / markov"]
+    STATS --> EXP
+    EXP --> CHEB["mean_add_const<br/>chebyshev"]
+  </div>
+  <p class="note">藍框是「輸入」，橘框是「推導出的定理」。注意 <code>chebyshev</code> 幾乎只是 <code>markov</code> 的一行套用——這是 Lean 證明相較於紙筆證明最迷人的地方：一旦關鍵引理寫好，最終定理可以短到一眼看穿。</p>
+</section>
+
+<section class="sec" id="s1">
+  <h2>1. 機率空間：五條公理</h2>
+  <div class="math-block">$$P : \mathcal{P}(\Omega) \to \mathbb{R}, \qquad P(s) + P(t) = P(s \cup t) \quad (s \cap t = \varnothing), \qquad P(\varnothing) = 0, \qquad P(\Omega) = 1$$</div>
+  <p>在讀任何定理之前，先把公理看清楚。<code>ProbSpace Ω</code> 是一個類別（class），它把「樣本空間 <code>Ω</code> 上的一個測度 <code>P</code>」包裝成一類物件，並要求 <code>P</code> 滿足五條性質。</p>
+
+<pre class="lean"><code>{{p_skel}}</code></pre>
+
+  <h3>1.1 五條公理逐一解讀</h3>
+  <table class="vt">
+    <thead><tr><th>欄位</th><th>型別</th><th>白話</th><th>為什麼需要</th></tr></thead>
+    <tbody>
+      <tr><td><code>P</code></td><td><code>Set Ω → Real</code></td><td>機率測度：把事件映成實數</td><td>主體</td></tr>
+      <tr><td><code>p_nonneg</code></td><td><code>∀ s, 0 ≤ P s</code></td><td>機率不會是負的</td><td>保證 <code>p_le_one</code> 方向正確</td></tr>
+      <tr><td><code>p_empty</code></td><td><code>P ∅ = 0</code></td><td>空事件的機率是零</td><td>「什麼都沒發生」不貢獻機率</td></tr>
+      <tr><td><code>p_full</code></td><td><code>P univ = 1</code></td><td>全集的機率是一</td><td>機率的正規化</td></tr>
+      <tr><td><code>p_add</code></td><td><code>Disjoint s t → P s + P t = P (s ∪ t)</code></td><td>互斥事件可以相加</td><td>整章的引擎</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quote">
+    <p style="margin:0"><strong>注意這不是「公理化機率論」的全部。</strong>標準的 Kolmogorov 公理化還要求<em>可數可加性</em>（<code>P (⋃ᵢ sᵢ) = Σ P sᵢ</code>）。這裡的 <code>p_add</code> 只有<strong>有限</strong>可加性。這是刻意的取捨：本書刻意停在有限可加，因為它足以推出容斥、Bayes、Markov、Chebyshev 這些最有用的結果，而且能在 Lean 裡完全證完，不需要任何關於實數集合的假設。</p>
+  </div>
+
+  <h3>1.2 「不相交」是怎麼定義的</h3>
+  <p><code>Set.Disjoint s t</code> 就是「沒有任何元素同時屬於兩者」。注意它在 <code>Set</code> 命名空間裡，是 Minilib 自己的定義，不是 Lean 核心的。這個定義將在後面不斷出現：<strong>幾乎所有等式都是先證明兩塊互斥，再用 <code>p_add</code> 拼起來</strong>。</p>
+  <p>把 <code>p_add</code> 的參數寫開：</p>
+  <pre class="lean">P s + P t = P (s ∪ t)   前提：Set.Disjoint s t</pre>
+  <p>「不相交」這個前提不是裝飾——如果沒有它，等式就會錯。例如 <code>s = t = univ</code> 時，<code>P s + P t = 2</code> 但 <code>P (s ∪ t) = 1</code>。</p>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2. 補集公式與單調性</h2>
+  <p>第一個真正的定理：<strong>一個事件和它的補集，機率加起來剛好是一</strong>。</p>
+  <div class="math-block">$$P(s) + P(s^c) = 1 \qquad\Longrightarrow\qquad P(s^c) = 1 - P(s)$$</div>
+
+<pre class="lean"><code>{{p_compl}}</code></pre>
+
+  <h3>2.1 <code>p_add_compl</code> 的三行證明</h3>
+  <ol>
+    <li>先證明 <code>s</code> 與 <code>compl s</code> 不相交（<code>hd</code>）。這一步用了一個小技巧：如果 <code>a</code> 同時在 <code>s</code> 和它的補集裡，那麼「<code>a ∈ s</code>」和「<code>a ∉ s</code>」會同時成立——矛盾。</li>
+    <li>用 <code>p_add</code> 把 <code>P s + P (compl s)</code> 換成 <code>P (s ∪ compl s)</code>。</li>
+    <li>用 <code>union_compl</code> 把聯集換成 <code>univ</code>，再用 <code>p_full</code> 換成 <code>1</code>。</li>
+  </ol>
+  <p>注意第 1 步的 <code>exact hpair.right hpair.left</code>：<code>hpair</code> 的型別是 <code>a ∈ s ∧ a ∈ compl s</code>，而 <code>a ∈ compl s</code> 在 Lean 裡展開就是 <code>¬ a ∈ s</code>。所以 <code>hpair.left : a ∈ s</code> 與 <code>hpair.right : ¬ a ∈ s</code> 直接矛盾。<strong>整個證明的核心就是「把矛盾字面上餵給 <code>exact</code>」</strong>。</p>
+
+  <h3>2.2 <code>p_compl</code>：移項的藝術</h3>
+  <p><code>p_compl</code> 要證 <code>P (compl s) = 1 - P s</code>。做法是「加零 → 加 <code>-(P s) + P s</code> → 結合律 → 用 <code>p_add_compl</code> → 減法定義」。</p>
+  <pre class="lean">P (compl s)
+  = 0 + P (compl s)                    -- zero_add 的對稱
+  = (-(P s) + P s) + P (compl s)        -- 加上零
+  = -(P s) + (P s + P (compl s))        -- add_assoc
+  = -(P s) + 1                         -- 用 p_add_compl
+  = 1 - P s                            -- sub_eq_add_neg + add_comm</pre>
+  <p>這是一個值得留意的<strong>風格特徵</strong>：Minilib 裡的算術定理幾乎都是這種「<code>calc</code> 鏈」的形式，每一步一個等式，理由寫在右邊。這讓證明可以像數學書一樣逐行閱讀。</p>
+
+  <h3>2.3 <code>p_le_one</code> 與 <code>p_mono</code></h3>
+
+<pre class="lean"><code>{{p_mono}}</code></pre>
+
+  <p><code>p_le_one</code> 只有三行：因為 <code>P (compl s) ≥ 0</code>，所以 <code>P s ≤ P s + P (compl s) = 1</code>。</p>
+  <p><code>p_mono</code> 則展示了另一個核心技巧——<strong>用差集把事件拆成互斥的兩塊</strong>：</p>
+  <pre class="lean">t = s ∪ (t \ s)      -- 因為 s ⊆ t
+P t = P s + P (t \ s)  -- p_add
+P s ≤ P s + P (t \ s)  -- 因為 P (t \ s) ≥ 0</pre>
+  <p>這三步是整本書最常見的套路：<strong>拆 → 加 → 比較</strong>。後面 <code>p_union</code>、<code>p_total</code>、容斥的推廣都只是這個套路的變體。</p>
+</section>

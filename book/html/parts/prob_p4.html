@@ -1,0 +1,136 @@
+<section class="sec" id="s10">
+  <h2>10. 列表總和：統計量的地基</h2>
+  <p>接下來我們離開機率空間，進入<strong>有限統計</strong>。統計量的定義域不再是 <code>Set Ω</code>，而是具體的數值列表 <code>List Real</code>。所有東西都建基於一個簡單到不能再簡單的操作：<code>listSum</code>。</p>
+
+<pre class="lean"><code>{{p_listsum}}</code></pre>
+
+  <h3>10.1 <code>listSum</code> 與它的基本性質</h3>
+  <pre class="lean">noncomputable def listSum : List Real → Real
+  | [] => 0
+  | x :: xs => x + listSum xs</pre>
+  <p>八個定理，構成「總和」的基本工具箱：</p>
+  <table class="vt">
+    <thead><tr><th>定理</th><th>命題</th><th>類比</th></tr></thead>
+    <tbody>
+      <tr><td><code>listSum_append</code></td><td><code>Σ(xs ++ ys) = Σxs + Σys</code></td><td>串接可拆</td></tr>
+      <tr><td><code>listSum_nonneg</code></td><td><code>(∀x, 0 ≤ x) → 0 ≤ Σxs</code></td><td>非負性和</td></tr>
+      <tr><td><code>listSum_map_id</code></td><td><code>Σ(map id xs) = Σxs</code></td><td>恆等映射</td></tr>
+      <tr><td><code>listSum_congr</code></td><td><code>(∀x, f x = g x) → Σ(map f xs) = Σ(map g xs)</code></td><td>逐點相等的函數</td></tr>
+      <tr><td><code>listSum_add_map</code></td><td><code>Σ(map (f+g) xs) = Σ(map f xs) + Σ(map g xs)</code></td><td>加法分配</td></tr>
+      <tr><td><code>listSum_map_mul_right</code></td><td><code>Σ(map (·*c) xs) = Σxs * c</code></td><td>常數提出</td></tr>
+      <tr><td><code>listSum_mono</code></td><td><code>(∀x, f x ≤ g x) → Σ(map f xs) ≤ Σ(map g xs)</code></td><td>單調性</td></tr>
+      <tr><td><code>listSum_eq_zero</code></td><td><code>(∀x, 0 ≤ x) → Σxs = 0 → ∀x, x = 0</code></td><td>非負和為零 ⟹ 全零</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.2 兩種「分配律」的區別</h3>
+  <p>對照 <code>listSum_add_map</code> 與 <code>listSum_map_mul_right</code>：</p>
+  <pre class="lean">Σ(map fun x => f x + g x) = Σ(map f) + Σ(map g)     -- 對「值」分配
+Σ(map fun x => x * c)   = Σxs * c                    -- 對「常數」提出</pre>
+  <p>兩者的差別在 Lean 裡很明顯：前者的定理敘述要寫 <code>map fun x => f x + g x</code>，後者只要 <code>map fun x => x * c</code>——因為 <code>c</code> 是常數，不需要函數。</p>
+  <p>還有兩個「取負」的版本 <code>listSum_map_mul_neg_left</code> / <code>listSum_map_mul_neg_right</code>，分別處理 <code>-(c * f x)</code> 與 <code>-(f x * c)</code>。它們看起來囉嗦，但正是因為 Lean 裡的 <code>Ring</code> 結構不做交換律自動整理（否則會太慢），所以左右乘要分開證。</p>
+
+  <h3>10.3 <code>listSum_eq_zero</code> 的巧妙之處</h3>
+  <p>這個定理說：非負的數字加起來是零，那每個都必須是零。它用了一個精巧的技巧：</p>
+  <pre class="lean">have hn : 0 ≤ listSum xs := listSum_nonneg ...
+have heq : x + listSum xs = (0 : Real) := hz
+have hsplit := add_eq_zero_of_nonneg (h x ...) hn heq
+cases hy with
+| head => exact hsplit.left       -- x = 0
+| tail _ hm => exact ih ... hsplit.right</pre>
+  <p><code>add_eq_zero_of_nonneg</code> 告訴我們：兩個非負數相加為零，那它們各自為零。於是<strong>列表的頭</strong>是零，<strong>尾列表的總和</strong>也是零，然後對尾列表歸納。<strong>整個定理是「歸納 + 一個把和拆成兩部分的引理」</strong>。</p>
+  <p>這個定理在實務上很常被用到：當我們知道期望值是零而變數非負時，就知道變數恆為零。</p>
+</section>
+
+<section class="sec" id="s11">
+  <h2>11. 平均數</h2>
+
+<pre class="lean"><code>{{p_mean}}</code></pre>
+
+  <h3>11.1 定義</h3>
+  <pre class="lean">noncomputable def mean (xs : List Real) : Real :=
+  listSum xs / natCast xs.length</pre>
+  <p>就是「總和除以個數」。注意空列表的定義：<code>listSum [] = 0</code> 且 <code>natCast [].length = 0</code>，所以 <code>mean [] = 0 / 0</code>。這在 Lean 裡是定義好的（<code>0 / 0 = 0</code>），但統計上沒有意義，所以所有用到平均數的定理都要求 <code>xs ≠ []</code>。</p>
+
+  <h3>11.2 三個性質</h3>
+  <ul>
+    <li><code>mean_nonneg</code>：非負資料的平均數非負。用 <code>listSum_nonneg</code> 加倒數非負。</li>
+    <li><code>mean_mono</code>：逐點比較則平均數比較。關鍵是 <code>List.length_map</code>——映射不改變長度，所以兩個分母相同，可以同乘 <code>inv</code>。</li>
+  </ul>
+  <p><code>mean_mono</code> 的證明裡有一個漂亮的細節：</p>
+  <pre class="lean">rw [List.length_map, List.length_map]
+exact mul_le_mul_right (listSum_mono h)
+  (le_of_lt (inv_pos (natCast_pos _ (list_length_pos hne))))</pre>
+  <p>先讓兩個分母形式上一致，再用 <code>listSum_mono</code>（總和的單調性）和<strong>正的倒數</strong>來完成「同乘」。</p>
+</section>
+
+<section class="sec" id="s12">
+  <h2>12. 變異數</h2>
+
+<pre class="lean"><code>{{p_var}}</code></pre>
+
+  <h3>12.1 定義</h3>
+  <pre class="lean">noncomputable def variance (xs : List Real) : Real :=
+  mean (xs.map fun x => Ring.sq (x - mean xs))</pre>
+  <p>變異數是「偏差平方的平均」。這個定義在數學上是標準的（用總和除以 <em>n</em>，不是 <em>n−1</em>，那是「變異數」的定義；用 <em>n−1</em> 的是「無偏估計」）。</p>
+
+  <h3>12.2 <code>variance_nonneg</code>：空列表要另外處理</h3>
+  <p>要證 <code>0 ≤ variance xs</code>，思路是「用 <code>mean_nonneg</code>，因為每個平方都非負」。但 <code>mean_nonneg</code> 要求列表非空，所以要<strong>對列表做 <code>cases</code> 歸納</strong>：</p>
+  <pre class="lean">cases xs with
+| nil =>
+  have hmap : ([] : List Real).map (...) = [] := rfl
+  have h0 : mean ([] : List Real) = 0 := by ...   -- 0 * inv 0 = 0
+  rw [hmap, h0]
+  exact le_refl 0
+| cons x xs =>
+  refine mean_nonneg (by rw [List.map_cons]; exact List.cons_ne_nil _ _) ?_
+  intro y hy
+  have ⟨z, _hz, hyz⟩ := List.mem_map.mp hy
+  rw [← hyz]
+  exact sq_nonneg _</pre>
+  <p>兩個分支的處理方式很不一樣：</p>
+  <ul>
+    <li><strong>空列表</strong>：必須手動證明 <code>mean [] = 0</code>（因為 <code>0 / 0 = 0</code>，靠 <code>Ring.zero_mul</code>），然後 <code>mean [] = 0</code>，<code>0 ≤ 0</code> 完事。</li>
+    <li><strong>非空列表</strong>：<code>map</code> 後仍然非空（<code>List.cons_ne_nil</code>），於是可以套 <code>mean_nonneg</code>。至於每個元素非負，用 <code>List.mem_map.mp</code> 拆出原像 <code>z</code>，用 <code>rw [← hyz]</code> 換回去，最後用 <code>sq_nonneg</code>（來自 <code>Calculus.lean</code>）。</li>
+  </ul>
+  <div class="quote">
+    <p style="margin:0"><strong>「<code>0 / 0 = 0</code> 是怎麼處理的？</strong>這是 Lean 實數裡的一個設計選擇：<code>inv 0 = 0</code>，所以 <code>0 * inv 0 = 0</code>。數學上 <code>0/0</code> 是未定義的，但 Lean 的 <code>Field</code> 結構為了保持「每個元素都有逆元」而接受了這個代價。在實務中我們靠<strong>假設 <code>xs ≠ []</code></strong> 來避開它。</p>
+  </div>
+
+  <h3>12.3 <code>listSum_map_const</code> 與 <code>mean_map_const</code></h3>
+  <p>兩個輔助定理：</p>
+  <pre class="lean">listSum (xs.map fun _ => c) = natCast xs.length * c   -- 常數列表的總和
+mean (xs.map fun _ => c) = c                                   -- 常數列表的平均數</pre>
+  <p>第二個是常用的事實：「<em>一串同樣的數，平均數就是那個數</em>」。它用到 <code>mul_inv_cancel</code> 把 <code>natCast len * inv (natCast len)</code> 化簡掉。</p>
+</section>
+
+<section class="sec" id="s13">
+  <h2>13. 變異數的計算公式</h2>
+  <div class="math-block">$$\mu := \operatorname{mean}(xs) = \frac{1}{n}\sum_{i=1}^{n} x_i, \qquad \operatorname{Var}(xs) := \frac{1}{n}\sum_{i=1}^{n}(x_i - \mu)^2$$</div>
+  <p>在紙上我們學的是：</p>
+  <pre class="lean">Var(xs) = E[X²] - (E[X])²</pre>
+  <p>但在 Lean 裡，<code>variance</code> 定義為「偏差平方的平均」，要證明它等於「平方的平均減去平均數的平方」，需要一段真正的代數運算。</p>
+
+<pre class="lean"><code>{{p_varcalc}}</code></pre>
+
+  <h3>13.1 證明的四個步驟</h3>
+  <table class="vt">
+    <thead><tr><th>引理</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>e1</code></td><td>把 <code>(x - μ)²</code> 展開成 <code>x² + (-(μ*x)) + (-(x*μ) + μ²)</code>（用 <code>Ring.sq_sub</code>）</td></tr>
+      <tr><td><code>e2</code></td><td>用 <code>mean_add_map</code> 把平均數分配到四項上</td></tr>
+      <tr><td><code>e3</code>, <code>e4</code></td><td>用 <code>listSum_map_mul_neg_left/right</code> 消掉兩個線性項，得到 <code>-(μ*μ)</code></td></tr>
+      <tr><td><code>e5</code></td><td>用 <code>mean_map_const</code> 把 <code>μ²</code> 這一項的平均數算出來</td></tr>
+    </tbody>
+  </table>
+  <p>最後 <code>rw [e1, e2, e3, e4, e5]</code> 之後，剩下的式子是：</p>
+  <pre class="lean">mean (map sq) + (-(μ*μ)) + (-(μ*μ)) + μ²</pre>
+  <p>用 <code>Ring.add_left_neg (mean xs * mean xs)</code> 消掉一個 <code>-(μ*μ)</code>，再用 <code>Ring.add_zero</code> 收尾，就得到 <code>mean (map sq) - μ²</code>。</p>
+
+  <h3>13.2 為什麼 <code>e3</code> 和 <code>e4</code> 要分開？</h3>
+  <p>因為 <code>-(μ*x)</code> 與 <code>-(x*μ)</code> 在 Lean 裡是<strong>不同的項</strong>。而 <code>listSum_map_mul_neg_left</code> 處理的是 <code>-(c * f x)</code>，<code>listSum_map_mul_neg_right</code> 處理的是 <code>-(f x * c)</code>。</p>
+  <p>這個「左右乘要分別處理」的細節，是形式化相較於紙筆最「彆扭」也最嚴謹的地方：紙筆上的人會無意識地交換 <code>μ*x</code> 和 <code>x*μ</code>，Lean 不會。</p>
+  <div class="quote">
+    <p style="margin:0"><strong>順帶一提：</strong><code>variance_eq</code> 只對<strong>非空</strong>列表成立（<code>hne</code>）。這不是多餘的假設，而是因為證明用到了 <code>mean_congr</code> 與 <code>mean_add_map</code>，那兩個定理都要求非空（<code>_hne</code> 前綴表示「實際上沒用到，但型別上要求」）。</p>
+  </div>
+</section>

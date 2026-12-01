@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minilib / Logic.lean — 互動式逐行註解</title>
+<link rel="stylesheet" href="common.css">
+<script src="logic-vars.js"></script>
+<script src="common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>Minilib / Logic.lean</h1>
+  <span class="sub">互動式逐行註解：變數綁定可視化</span>
+  <span class="spacer"></span>
+  <a class="btn current" href="Logic.html">Logic.lean</a>
+  <a class="btn" href="Algebra.html">Algebra.lean</a>
+  <a class="btn" href="Set.html">Set.lean</a>
+  <a class="btn" href="Geometry.html">Geometry.lean</a>
+  <a class="btn" href="Calculus.html">Calculus.lean</a>
+  <a class="btn" href="ProbStat.html">ProbStat.lean</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+  <button class="btn" id="clearBtn">清除選取 (Esc)</button>
+</header>
+
+<div class="layout">
+<main id="main">
+
+<div class="quote">
+  <p style="margin:0"><strong>怎麼用這份文件</strong></p>
+  <ul class="tight" style="margin-bottom:0">
+    <li>在程式碼中<strong>點擊任何彩色變數</strong>：右側面板顯示它的型別、誰綁定它、它流向哪裡，並且全頁同名的出現位置一起高亮。</li>
+    <li><strong>滑過（hover）</strong>變數會浮現小卡片；點空白處或按 <code>Esc</code> 取消選取。</li>
+    <li>顏色代表「綁定的來源」：<span class="mono" style="color:var(--r-pi)">紫</span> 隱式參數 <span class="mono">{...}</span>、
+      <span class="mono" style="color:var(--r-pe)">藍</span> 顯式參數 <span class="mono">(...)</span>、
+      <span class="mono" style="color:var(--r-lambda)">綠</span> <span class="mono">fun</span> 綁定、
+      <span class="mono" style="color:var(--r-case)">黃</span> 分支綁定 <span class="mono">inl/inr</span>、
+      <span class="mono" style="color:var(--r-local)">紅</span> 局部 <span class="mono">have</span>、
+      <span class="mono" style="color:var(--r-hole)">灰</span> 洞 <span class="mono">?_</span>、
+      <span class="mono" style="color:var(--r-builtin)">橘</span> 內建／本層定理。</li>
+  </ul>
+</div>
+
+<section class="sec" id="s0">
+  <h2>0. 閱讀前提：<span class="mono">¬</span> 與 <span class="mono">→</span> 都是函數 <span class="tag">核心觀念</span></h2>
+  <div class="body">
+<p>看懂 Lean 證明的關鍵只有一句話：</p>
+<div class="quote">
+  <p style="margin:0"><strong>在 Lean 裡，「否定 <span class="mono">¬</span>」和「蘊含 <span class="mono">→</span>」其實都是函數。</strong></p>
+  <ul class="tight" style="margin-bottom:0">
+    <li><span class="mono">¬ p</span> 的真正意思是 <span class="mono">p → False</span>：一台機器，你餵給它一個 <span class="mono">p</span> 的證明，它吐出矛盾 <span class="mono">False</span>。</li>
+    <li><span class="mono">¬ ¬ p</span> 的真正意思是 <span class="mono">(¬ p) → False</span>：餵給它一個「否定 <span class="mono">p</span> 的證明」，它吐出 <span class="mono">False</span>。</li>
+    <li>要做出「<span class="mono">A → B</span> 的函數」，寫法就是 <span class="mono">fun x =&gt; ...</span>。<strong><span class="mono">x</span> 就是被 <span class="mono">fun</span> 綁定的新變數</strong>。</li>
+  </ul>
+</div>
+<p>Lean core 裡 <span class="mono">Not</span> 的定義正是如此（<span class="mono">#print Not</span>）：</p>
+<pre class="lean"><code><span class="cm">@[implicit_reducible] def Not : Prop → Prop := fun a =&gt; a → False</span></code></pre>
+<p>因此下列等式在 Lean 裡是<strong>定義相等</strong>（可用 <span class="mono">rfl</span> 檢查）：</p>
+<div class="math-block">$$\neg\neg p \;=\; (\neg p \to \mathrm{False}) \;=\; ((p \to \mathrm{False}) \to \mathrm{False})$$</div>
+<p>四種「造出一個值」的語法，本文件全程都會用到：</p>
+<table class="vt">
+<thead><tr><th>語法</th><th>產生什麼</th><th>型別</th><th>本文件中的例子</th></tr></thead>
+<tbody>
+<tr><td class="mono">⟨a, b⟩</td><td>把兩個證明打包成一個結構</td><td class="mono">And a b</td><td class="mono">⟨h.right, h.left⟩</td></tr>
+<tr><td class="mono">⟨a, b, c⟩</td><td>巢狀打包（<span class="mono">And</span> 專用）</td><td class="mono">a ∧ (b ∧ c)</td><td class="mono">⟨h.left.left, h.left.right, h.right⟩</td></tr>
+<tr><td class="mono">fun x =&gt; e</td><td>一個函數，<span class="mono">x</span> 是新綁定</td><td class="mono">A → B</td><td class="mono">fun hp =&gt; hn hp</td></tr>
+<tr><td class="mono">?_</td><td>一個「洞」，稍後再填</td><td>由上下文推斷</td><td class="mono">refine by_contra fun hn =&gt; h ?_</td></tr>
+</tbody>
+</table>
+<p>另外兩個必須記住的事實：</p>
+<ul class="tight">
+  <li><span class="mono">And</span> 有投影 <span class="mono">.left</span> / <span class="mono">.right</span>，所以合取可以「拆箱」；<span class="mono">Or</span> <strong>沒有</strong>投影，只能用 <span class="mono">cases</span> / <span class="mono">elim</span> 拆開。</li>
+  <li><span class="mono">Exists</span> 也沒有可用的投影（受宇宙限制），因此取出見證者一律寫 <span class="mono">Exists.elim hx fun x hp =&gt; ...</span>。</li>
+</ul>
+<p>最後一個容易被忽略的細節：<strong>當 Lean 把函數的參數型別推導出來時，<span class="mono">Not</span> 會被展開</strong>。所以在 <span class="mono">fun h hn =&gt; hn h</span> 這類寫法裡，<span class="mono">hn</span> 的型別往往不是你以為的 <span class="mono">¬ ¬ p</span>，而是它的<strong>展開形式</strong>。本文件每一處都會寫明實際型別。</p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2>1. 檔案骨架與唯一公理 <span class="tag ax">axiom</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-!
+# Minilib.Logic
+
+命題邏輯與一階邏輯的最小核心。
+
+## 公理清單（本層唯一公理）
+- `em`：排中律 `p ∨ ¬p`（經典邏輯）。
+
+其餘全部為定理。
+-/</span>
+
+<span class="kw">set_option</span> autoImplicit <span class="kw">false</span>
+
+<span class="kw">universe</span> u
+
+<span class="kw">namespace</span> Minilib
+
+<span class="cm">/-! ## 經典公理 -/</span>
+
+<span class="cm">/-- 排中律：每個命題非真即假。 -/</span>
+<span class="kw">axiom</span> <span class="bi">em</span> (⟦em-p⟧ : Prop) : ⟦em-p⟧ ∨ ¬ ⟦em-p⟧</code></pre>
+<dl class="kv">
+  <dt><span class="mono">set_option autoImplicit false</span></dt>
+  <dd>關閉「隱式參數自動補齊」。之後寫 <span class="mono">{p : Prop}</span> 必須明寫，錯字會直接編譯失敗，而不是被自動繫結成某個預設型別。這是本庫的工程紀律。</dd>
+  <dt><span class="mono">universe u</span></dt>
+  <dd>宣告一個宇宙層變數 <span class="mono">u</span>。後面 <span class="mono">{α : Sort u}</span> 的量化定理因此對任意宇宙層的 <span class="mono">α</span> 成立。</dd>
+  <dt><span class="mono">namespace Minilib</span></dt>
+  <dd>所有名稱都在 <span class="mono">Minilib</span> 之下，避免與 Mathlib 撞名。</dd>
+</dl>
+<div class="quote" style="border-left-color:var(--r-case)">
+  <p style="margin:0"><strong>唯一公理：排中律</strong></p>
+  <p style="margin:.3rem 0 0"><span class="mono">em</span> 是本層<strong>唯一</strong>的公理。Lean 的 <span class="mono">Prop</span> 本身是直覺主義的；一旦加入排中律，全部經典推理都能從它推導出來，而不需要選擇公理。對照：Lean 內建的 <span class="mono">Classical.em</span> 依賴 <span class="mono">propext, Classical.choice, Quot.sound</span> 三條；本庫自備的 <span class="mono">em</span> 只依賴自己。</p>
+</div>
+<div class="math-block">$$\forall p : \mathrm{Prop},\quad p \vee \neg p$$</div>
+<p><strong>綁定解析：</strong><span class="mono">p</span> 是 <span class="mono">em</span> 的<strong>顯式</strong>參數（注意不是 <span class="mono">{p}</span>），所以使用時要寫 <span class="mono">em p</span> 或 <span class="mono">em (a ∈ s)</span>。它的型別是 <span class="mono">Prop</span>，也就是「任一命題」。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2. <span class="mono">by_contra</span>：反證法 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- 反證法。 -/</span>
+<span class="kw">theorem</span> <span class="bi">by_contra</span> {⟦s2-p⟧ : Prop} (⟦s2-h⟧ : ¬ ⟦s2-p⟧ → False) : ⟦s2-p⟧ := <span class="kw">by</span>
+  <span class="kw">cases</span> <span class="bi">em</span> ⟦s2-p⟧ <span class="kw">with</span>
+  | <span class="kw">inl</span> ⟦s2-hp⟧ =&gt; <span class="kw">exact</span> ⟦s2-hp⟧
+  | <span class="kw">inr</span> ⟦s2-hnp⟧ =&gt; <span class="kw">exact</span> <span class="bi">absurd</span> ⟦s2-hnp⟧ ⟦s2-h⟧</code></pre>
+<div class="math-block">$$\frac{\neg p \to \bot}{\,p\,}\qquad\text{（反證法：若 }\neg p\text{ 可導出矛盾，則 }p\text{）}$$</div>
+<h3>綁定全解析</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">p</span></dt>
+  <dd><strong>誰綁定</strong>：定理參數列的 <span class="mono">{p : Prop}</span>（隱式，電腦自動推算）。<br>
+      <strong>型別</strong>：<span class="mono">Prop</span>，任一命題。<br>
+      <strong>去哪</strong>：送進 <span class="mono">em p</span>，讓排中律替它做二選一。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : ¬ p → False)</span>，外部傳入的假設。<br>
+      <strong>型別</strong>：<span class="mono">¬ p → False</span>，展開是 <span class="mono">((p → False) → False)</span>——也就是 <span class="mono">¬ ¬ p</span>。<br>
+      <strong>白話</strong>：「假設你能證明 <span class="mono">¬ p</span>，我就給你矛盾」。<br>
+      <strong>去哪</strong>：餵給 <span class="mono">absurd</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">cases em p with</span> 的 <span class="mono">inl</span> 分支。<br>
+      <strong>型別</strong>：<span class="mono">p</span>（左邊就是 <span class="mono">p</span> 本身）。<br>
+      <strong>去哪</strong>：<span class="mono">exact hp</span> 直接交差，剛好等於結論 <span class="mono">: p</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hnp</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">inr</span> 分支。<br>
+      <strong>型別</strong>：<span class="mono">¬ p</span> = <span class="mono">p → False</span>。<br>
+      <strong>去哪</strong>：與 <span class="mono">h</span> 一起餵給 <span class="mono">absurd</span>。</dd>
+</dl>
+<h3>為什麼 <span class="mono">absurd hnp h</span> 恰好是 <span class="mono">p</span>？</h3>
+<p><span class="mono">absurd</span> 的型別是 <span class="mono">(a : Prop) → (¬ a) → b</span>：給它 <span class="mono">a</span> 與 <span class="mono">¬ a</span>，它就給你<strong>任何</strong> <span class="mono">b</span>（爆炸原理）。</p>
+<ul class="tight">
+  <li>取 <span class="mono">a := ¬ p</span>，則 <span class="mono">¬ a = ¬ (¬ p) = ¬ ¬ p</span>。</li>
+  <li><span class="mono">hnp : ¬ p = a</span> ✓，<span class="mono">h : ¬ p → False = ¬ a</span> ✓。</li>
+  <li><span class="mono">b</span> 由<strong>目標</strong>決定：此時目標正是 <span class="mono">p</span>，所以 <span class="mono">absurd hnp h : p</span>。</li>
+</ul>
+<h3>數學敘述</h3>
+<ul class="tight">
+  <li>假設 <span class="mono">¬ p → ⊥</span>。由排中律得 <span class="mono">p</span> 或 <span class="mono">¬ p</span>。</li>
+  <li>若 <span class="mono">p</span> 成立則直接得證；若 <span class="mono">¬ p</span> 成立，與假設結合得 <span class="mono">⊥</span>，由爆炸原理推出 <span class="mono">p</span>。</li>
+</ul>
+<div class="warn">
+  <strong>容易搞混的地方：</strong>參數 <span class="mono">h</span> 的型別寫成 <span class="mono">¬ p → False</span>，看起來像「一個從否定到矛盾的函數」；其實它就是 <span class="mono">¬ ¬ p</span>。所以 <span class="mono">by_contra</span> 與下一節的 <span class="mono">dne</span> <strong>敘述完全相同</strong>——<span class="mono">dne</span> 只是把 <span class="mono">by_contra</span> 的證明攤開寫。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3. <span class="mono">dne</span>：雙重否定消去 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- 雙重否定消去。 -/</span>
+<span class="kw">theorem</span> <span class="bi">dne</span> {⟦s3-p⟧ : Prop} (⟦s3-h⟧ : ¬ ¬ ⟦s3-p⟧) : ⟦s3-p⟧ := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">by_contra</span> <span class="kw">fun</span> ⟦s3-hn⟧ =&gt; ⟦s3-h⟧ ⟦s3-hole⟧
+  <span class="kw">exact</span> <span class="kw">fun</span> ⟦s3-hp⟧ =&gt; ⟦s3-hn⟧ ⟦s3-hp⟧</code></pre>
+<div class="math-block">$$\frac{\neg\neg p}{\,p\,}\qquad\text{（雙重否定消去）}$$</div>
+<h3>兩行在做什麼</h3>
+<p>第 1 行用 <span class="mono">refine</span> 呼叫 <span class="mono">by_contra</span>，後面跟一個還沒寫完的函數；第 2 行用 <span class="mono">exact</span> 把那個洞補上。把兩行合起來看（下面是本文件的<strong>等價改寫</strong>，原碼沒有這一行）：</p>
+<pre class="lean"><code><span class="kw">exact</span> <span class="bi">by_contra</span> (<span class="kw">fun</span> ⟦s3-hn⟧ =&gt; ⟦s3-h⟧ (<span class="kw">fun</span> ⟦s3-hp⟧ =&gt; ⟦s3-hn⟧ ⟦s3-hp⟧))</code></pre>
+<h3>綁定全解析</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">p</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{p : Prop}</span>。<br><strong>型別</strong>：<span class="mono">Prop</span>。<br>
+      <strong>去哪</strong>：<span class="mono">by_contra</span> 內部重新推導出的 <span class="mono">p</span> 必須與它 unify，所以兩者是同一個命題。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : ¬ ¬ p)</span>，外部假設。<br>
+      <strong>型別</strong>：<span class="mono">(¬ p) → False</span>，即「雙重否定」。<br>
+      <strong>去哪</strong>：被 <span class="mono">hn</span>（<span class="mono">¬ p</span>）套用，得到 <span class="mono">False</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hn</span></dt>
+  <dd><strong>誰綁定</strong>：第 1 行的 <span class="mono">fun hn =&gt; ...</span>。<br>
+      <strong>型別</strong>：<span class="mono">¬ p</span> = <span class="mono">p → False</span>。<br>
+      <strong>為什麼是這個型別</strong>：<span class="mono">by_contra</span> 要求一個 <span class="mono">¬ p → False</span> 的函數，所以它的參數型別就是 <span class="mono">¬ p</span>。<br>
+      <strong>作用域</strong>：<span class="mono">=&gt;</span> 右側全部可見，<strong>包含第 2 行</strong>（第 2 行的 <span class="mono">hn</span> 正是同一個）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：第 2 行的 <span class="mono">fun hp =&gt; ...</span>。<br>
+      <strong>型別</strong>：<span class="mono">p</span>。<br>
+      <strong>去哪</strong>：餵給 <span class="mono">hn</span>，換來 <span class="mono">False</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-hole)">?_</span></dt>
+  <dd><strong>它是什麼</strong>：合成不透明的一個「洞」。<span class="mono">h : (¬ p) → False</span> 表明它必須被填成 <span class="mono">¬ p</span> = <span class="mono">p → False</span>。<br>
+      <strong>誰填的</strong>：第 2 行 <span class="mono">fun hp =&gt; hn hp</span>，型別 <span class="mono">p → False</span> ✓。</dd>
+</dl>
+<h3>數學敘述</h3>
+<ul class="tight">
+  <li>設 <span class="mono">¬ ¬ p</span>。欲證 <span class="mono">p</span>，依反證法改假設 <span class="mono">¬ p</span>。</li>
+  <li>此時 <span class="mono">¬ p</span> 與 <span class="mono">¬ ¬ p</span> 同時成立，矛盾，故 <span class="mono">p</span>。</li>
+</ul>
+<div class="ok">
+  <strong>可以更短的寫法：</strong><span class="mono">by_contra h</span> 就夠了（因為 <span class="mono">h : ¬ ¬ p</span> 正是 <span class="mono">by_contra</span> 要的參數型別）。本庫寫成兩行，是為了把「<span class="mono">¬</span> 拆成函數」的組裝過程攤開給讀者看。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4. <span class="mono">not_not</span>：雙重否定等價 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- `¬¬p ↔ p`。 -/</span>
+<span class="kw">theorem</span> <span class="bi">not_not</span> {⟦s4-p⟧ : Prop} : ¬ ¬ ⟦s4-p⟧ ↔ ⟦s4-p⟧ := ⟨<span class="bi">dne</span>, <span class="kw">fun</span> ⟦s4-h⟧ ⟦s4-hn⟧ =&gt; ⟦s4-hn⟧ ⟦s4-h⟧⟩</code></pre>
+<div class="math-block">$$\neg\neg p \;\longleftrightarrow\; p$$</div>
+<h3>綁定全解析</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">p</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{p : Prop}</span>。<br><strong>型別</strong>：<span class="mono">Prop</span>。<br><strong>去哪</strong>：兩端共用同一個 <span class="mono">p</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun h hn =&gt; ...</span> 的第一個參數（反向的假設）。<br>
+      <strong>型別</strong>：<span class="mono">p</span>。<br><strong>去哪</strong>：餵給 <span class="mono">hn</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hn</span></dt>
+  <dd><strong>誰綁定</strong>：同一個 lambda 的第二個參數。<br>
+      <strong>型別</strong>：<span class="mono">¬ p</span>——注意！不是 <span class="mono">¬ ¬ p</span>。<br>
+      <strong>為什麼</strong>：目標型別 <span class="mono">¬ ¬ p</span> 會被展開成 <span class="mono">(¬ p) → False</span>，Lean 在推導 lambda 參數型別時就沿著展開後的 <span class="mono">→</span> 往下走，於是 <span class="mono">hn</span> 拿到的是 <span class="mono">¬ p</span>。<br>
+      <strong>去哪</strong>：<span class="mono">hn h</span>：把 <span class="mono">h : p</span> 餵給 <span class="mono">hn : p → False</span>，得到 <span class="mono">False</span>，正是目標。</dd>
+</dl>
+<h3>數學敘述</h3>
+<ul class="tight">
+  <li><span class="mono">(⇒)</span> 由 <span class="mono">dne</span>。</li>
+  <li><span class="mono">(⇐)</span> 設 <span class="mono">p</span> 與 <span class="mono">¬ p</span> 同時成立：由 <span class="mono">¬ p</span> 得到矛盾，故 <span class="mono">¬ ¬ p</span>。</li>
+</ul>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5. 蘊含：<span class="mono">imp_refl</span>、<span class="mono">imp_trans</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">imp_refl</span> (⟦s5-p⟧ : Prop) : ⟦s5-p⟧ → ⟦s5-p⟧ := <span class="bi">id</span>
+
+<span class="kw">theorem</span> <span class="bi">imp_trans</span> {⟦s5-p⟧ ⟦s5-q⟧ ⟦s5-r⟧ : Prop} (⟦s5-h1⟧ : ⟦s5-p⟧ → ⟦s5-q⟧) (⟦s5-h2⟧ : ⟦s5-q⟧ → ⟦s5-r⟧) : ⟦s5-p⟧ → ⟦s5-r⟧ :=
+  <span class="kw">fun</span> ⟦s5-hp⟧ =&gt; ⟦s5-h2⟧ (⟦s5-h1⟧ ⟦s5-hp⟧)</code></pre>
+<div class="math-block">$$\frac{}{p \to p}\qquad\qquad\frac{p \to q \quad q \to r}{p \to r}$$</div>
+<h3>綁定全解析</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">p</span>（<span class="mono">imp_refl</span>）</dt>
+  <dd>注意這裡是<strong>顯式</strong>參數 <span class="mono">(p : Prop)</span>，不是 <span class="mono">{p}</span>——所以呼叫要寫 <span class="mono">imp_refl p</span>。型別 <span class="mono">Prop</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">id</span></dt>
+  <dd>核心的恆等函數 <span class="mono">id : (a : α) → a</span>。<span class="mono">p → p</span> 就是 <span class="mono">α := Prop</span>、<span class="mono">a := p</span> 的 <span class="mono">id</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">p, q, r</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{p q r : Prop}</span>，三個隱式命題變數。型別都是 <span class="mono">Prop</span>。它們串起兩段蘊含的中間點。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h1, h2</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h1 : p → q)</span>、<span class="mono">(h2 : q → r)</span>，外部傳入的蘊含證明。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun hp =&gt; ...</span>。<br>
+      <strong>型別</strong>：<span class="mono">p</span>（結論 <span class="mono">p → r</span> 的輸入）。<br>
+      <strong>資料流</strong>：<span class="mono">hp → h1 → q → h2 → r</span>，一條直線。</dd>
+</dl>
+<div class="math-block">$$\underbrace{h_1 : p \to q}_{\text{第一段}}\;\circ\;\underbrace{h_2 : q \to r}_{\text{第二段}}$$</div>
+<p><span class="mono">imp_trans</span> 是本層最不起眼卻最有用的一條：它是所有「把證明串起來」的手法的模板，§8 的 <span class="mono">contraposition</span>、§9 的 <span class="mono">not_imp</span> 都是它的同型變體。</p>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>6. 合取與析取：交換律與結合律 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">and_comm</span> {⟦s6-p⟧ ⟦s6-q⟧ : Prop} : ⟦s6-p⟧ ∧ ⟦s6-q⟧ ↔ ⟦s6-q⟧ ∧ ⟦s6-p⟧ :=
+  ⟨<span class="kw">fun</span> ⟦s6c-h1⟧ =&gt; ⟨⟦s6c-h1⟧.right, ⟦s6c-h1⟧.left⟩, <span class="kw">fun</span> ⟦s6c-h2⟧ =&gt; ⟨⟦s6c-h2⟧.right, ⟦s6c-h2⟧.left⟩⟩
+
+<span class="kw">theorem</span> <span class="bi">and_assoc</span> {⟦s6-p⟧ ⟦s6-q⟧ ⟦s6-r⟧ : Prop} : (⟦s6-p⟧ ∧ ⟦s6-q⟧) ∧ ⟦s6-r⟧ ↔ ⟦s6-p⟧ ∧ (⟦s6-q⟧ ∧ ⟦s6-r⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s6a-h1⟧ =&gt; ⟨⟦s6a-h1⟧.left.left, ⟦s6a-h1⟧.left.right, ⟦s6a-h1⟧.right⟩,
+   <span class="kw">fun</span> ⟦s6a-h2⟧ =&gt; ⟨⟨⟦s6a-h2⟧.left, ⟦s6a-h2⟧.right.left⟩, ⟦s6a-h2⟧.right.right⟩⟩
+
+<span class="kw">theorem</span> <span class="bi">or_comm</span> {⟦s6-p⟧ ⟦s6-q⟧ : Prop} : ⟦s6-p⟧ ∨ ⟦s6-q⟧ ↔ ⟦s6-q⟧ ∨ ⟦s6-p⟧ :=
+  ⟨<span class="bi">Or.symm</span>, <span class="bi">Or.symm</span>⟩
+
+<span class="kw">theorem</span> <span class="bi">or_assoc</span> {⟦s6-p⟧ ⟦s6-q⟧ ⟦s6-r⟧ : Prop} : (⟦s6-p⟧ ∨ ⟦s6-q⟧) ∨ ⟦s6-r⟧ ↔ ⟦s6-p⟧ ∨ (⟦s6-q⟧ ∨ ⟦s6-r⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s6o-h1⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> ⟦s6o-h1⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s6o-h1a⟧ =&gt;
+      <span class="kw">cases</span> ⟦s6o-h1a⟧ <span class="kw">with</span>
+      | <span class="kw">inl</span> ⟦s6o-hp⟧ =&gt; <span class="kw">exact</span> Or.inl ⟦s6o-hp⟧
+      | <span class="kw">inr</span> ⟦s6o-hq⟧ =&gt; <span class="kw">exact</span> Or.inr (Or.inl ⟦s6o-hq⟧)
+    | <span class="kw">inr</span> ⟦s6o-hr⟧ =&gt; <span class="kw">exact</span> Or.inr (Or.inr ⟦s6o-hr⟧),
+   <span class="kw">fun</span> ⟦s6o-h2⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> ⟦s6o-h2⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s6o-hp2⟧ =&gt; <span class="kw">exact</span> Or.inl (Or.inl ⟦s6o-hp2⟧)
+    | <span class="kw">inr</span> ⟦s6o-h1b⟧ =&gt;
+      <span class="kw">cases</span> ⟦s6o-h1b⟧ <span class="kw">with</span>
+      | <span class="kw">inl</span> ⟦s6o-hq2⟧ =&gt; <span class="kw">exact</span> Or.inl (Or.inr ⟦s6o-hq2⟧)
+    | <span class="kw">inr</span> ⟦s6o-hr2⟧ =&gt; <span class="kw">exact</span> Or.inr ⟦s6o-hr2⟧⟩</code></pre>
+<div class="math-block">$$
+p \wedge q \leftrightarrow q \wedge p \qquad
+(p \wedge q) \wedge r \leftrightarrow p \wedge (q \wedge r)
+$$
+$$
+p \vee q \leftrightarrow q \vee p \qquad
+(p \vee q) \vee r \leftrightarrow p \vee (q \vee r)
+$$</div>
+<h3>為什麼 <span class="mono">and_comm</span> 的兩個函數長得一模一樣？</h3>
+<p>因為它們是<strong>兩個不同的變數</strong>，只是恰好取名 <span class="mono">h</span>：</p>
+<ul class="tight">
+  <li><strong>第一個</strong> <span class="mono">h</span>：綁定於第一個 <span class="mono">fun</span>，型別 <span class="mono">p ∧ q</span>。所以 <span class="mono">h.right : q</span>、<span class="mono">h.left : p</span>，打包得 <span class="mono">q ∧ p</span> ✓。</li>
+  <li><strong>第二個</strong> <span class="mono">h</span>：綁定於第二個 <span class="mono">fun</span>，型別 <span class="mono">q ∧ p</span>（方向相反！）。所以 <span class="mono">h.right : p</span>、<span class="mono">h.left : q</span>，打包得 <span class="mono">p ∧ q</span> ✓。</li>
+</ul>
+<p>兩個 lambda 各自獨立的生命週期，在逗號處就結束——點擊變數可以看到高亮只落在各自的出現處。</p>
+<div class="warn">
+  <strong>遮蔽（shadowing）是這裡最值得注意的現象。</strong><br>
+  <span class="mono">or_assoc</span> 的原始碼在<strong>正向</strong>與<strong>反向</strong>兩個方向裡，用了<strong>完全相同的名字</strong> <span class="mono">h</span>、<span class="mono">h1</span>、<span class="mono">hp</span>、<span class="mono">hq</span>、<span class="mono">hr</span>，但它們的<strong>型別完全不同</strong>：正文的 <span class="mono">h : (p ∨ q) ∨ r</span>，反向的 <span class="mono">h : p ∨ (q ∨ r)</span>。<br>
+  本文件的程式碼<strong>完全照抄原碼</strong>，名字一字不改；差別只在<strong>互動行為</strong>：點擊某個 <span class="mono">h</span> 時，只有<strong>同一個</strong> <span class="mono">h</span> 會被高亮（正向與反向的兩個 <span class="mono">h</span> 是不同的物件），滑過時浮現的卡片會寫明它此刻的型別。回到 <span class="mono">Logic.lean</span> 讀原始碼時，請靠<strong>位置</strong>與<strong>型別</strong>分辨同名變數。
+</div>
+<h3>投影與分支綁定的差異</h3>
+<ul class="tight">
+  <li><span class="mono">and_assoc</span> 能用 <span class="mono">.left</span> / <span class="mono">.right</span> 拆箱，所以只要兩行。</li>
+  <li><span class="mono">or_assoc</span> <strong>不能</strong>：<span class="mono">Or</span> 沒有投影。必須 <span class="mono">cases</span> 拆出 <span class="mono">inl</span> / <span class="mono">inr</span>，遇到巢狀的析取還得再 <span class="mono">cases</span> 一次。這就是為什麼 <span class="mono">or_assoc</span> 特別長。</li>
+</ul>
+<h3><span class="mono">or_assoc</span> 的綁定</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（正向）</dt>
+  <dd>型別 <span class="mono">(p ∨ q) ∨ r</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">h1</span></dt>
+  <dd><span class="mono">inl</span> 分支帶出的 <span class="mono">p ∨ q</span>，需要再 <span class="mono">cases</span> 一次。它是<strong>巢狀</strong>的分支綁定。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hp</span></dt>
+  <dd>型別 <span class="mono">p</span>（最左）。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hq</span></dt>
+  <dd>型別 <span class="mono">q</span>（中間）。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hr</span></dt>
+  <dd>型別 <span class="mono">r</span>（最右）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（反向）</dt>
+  <dd>型別 <span class="mono">p ∨ (q ∨ r)</span>。與正向的 <span class="mono">h</span> 是<strong>不同的變數</strong>。</dd>
+</dl>
+<div class="warn">
+  <strong>核心已有的定理：</strong>Lean core 提供 <span class="mono">and_comm</span>、<span class="mono">or_comm</span>、<span class="mono">and_assoc</span>、<span class="mono">or_assoc</span>（<span class="mono">#check @and_comm</span> 即可看到）。本庫重寫一遍，是為了讓 <span class="mono">Minilib.Logic</span> 是一份<strong>自足且可逐行教學</strong>的資料，而不是到處引用核心。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>7. 德摩根律：直覺可證版 vs 經典版 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<h3>7.1 <span class="mono">demorgan_or</span>（析取版，<strong>不需要</strong> <span class="mono">em</span>）</h3>
+<pre class="lean"><code><span class="cm">/-- 德摩根律（析取版），直覺主義可證。 -/</span>
+<span class="kw">theorem</span> <span class="bi">demorgan_or</span> {⟦s7-p⟧ ⟦s7-q⟧ : Prop} : ¬ (⟦s7-p⟧ ∨ ⟦s7-q⟧) ↔ ¬ ⟦s7-p⟧ ∧ ¬ ⟦s7-q⟧ :=
+  ⟨<span class="kw">fun</span> ⟦s7-h⟧ =&gt; ⟨<span class="kw">fun</span> ⟦s7-hp⟧ =&gt; ⟦s7-h⟧ (Or.inl ⟦s7-hp⟧), <span class="kw">fun</span> ⟦s7-hq⟧ =&gt; ⟦s7-h⟧ (Or.inr ⟦s7-hq⟧)⟩,
+   <span class="kw">fun</span> ⟦s7-h⟧ ⟦s7-hpq⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> ⟦s7-hpq⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s7-hp⟧ =&gt; <span class="kw">exact</span> ⟦s7-h⟧.left ⟦s7-hp⟧
+    | <span class="kw">inr</span> ⟦s7-hq⟧ =&gt; <span class="kw">exact</span> ⟦s7-h⟧.right ⟦s7-hq⟧⟩</code></pre>
+<div class="math-block">$$\neg(p \vee q) \;\longleftrightarrow\; \neg p \wedge \neg q$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（正向）</dt>
+  <dd>型別 <span class="mono">¬ (p ∨ q)</span> = <span class="mono">(p ∨ q) → False</span>。<br>
+      它的「兩個輸出端」是兩個新 lambda：<span class="mono">hp</span>（型別 <span class="mono">p</span>）與 <span class="mono">hq</span>（型別 <span class="mono">q</span>），分別把 <span class="mono">Or.inl hp</span> / <span class="mono">Or.inr hq</span> 餵給 <span class="mono">h</span> 換來 <span class="mono">False</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（反向）</dt>
+  <dd>型別 <span class="mono">¬ p ∧ ¬ q</span>；這裡 <span class="mono">h.left : ¬ p</span>、<span class="mono">h.right : ¬ q</span>（<span class="mono">And</span> 的投影）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hpq</span></dt>
+  <dd>型別 <span class="mono">p ∨ q</span>，<span class="mono">cases</span> 後拆成 <span class="mono">hp : p</span> 或 <span class="mono">hq : q</span>，再用 <span class="mono">h.left</span> / <span class="mono">h.right</span> 產生矛盾。</dd>
+</dl>
+<h3>7.2 <span class="mono">demorgan_and</span>（合取版，<strong>需要</strong> <span class="mono">em</span>）</h3>
+<pre class="lean"><code><span class="cm">/-- 德摩根律（合取版），需排中律。 -/</span>
+<span class="kw">theorem</span> <span class="bi">demorgan_and</span> {⟦s7b-p⟧ ⟦s7b-q⟧ : Prop} : ¬ (⟦s7b-p⟧ ∧ ⟦s7b-q⟧) ↔ ¬ ⟦s7b-p⟧ ∨ ¬ ⟦s7b-q⟧ :=
+  ⟨<span class="kw">fun</span> ⟦s7b-h⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> <span class="bi">em</span> (¬ ⟦s7b-p⟧) <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s7b-hnp⟧ =&gt; <span class="kw">exact</span> Or.inl ⟦s7b-hnp⟧
+    | <span class="kw">inr</span> ⟦s7b-hnp⟧ =&gt;
+      <span class="kw">exact</span> Or.inr <span class="kw">fun</span> ⟦s7b-hq⟧ =&gt;
+        ⟦s7b-h⟧ ⟨<span class="bi">dne</span> <span class="kw">fun</span> ⟦s7b-hnpp⟧ =&gt; ⟦s7b-hnp⟧ <span class="kw">fun</span> ⟦s7b-hp⟧ =&gt; ⟦s7b-hnpp⟧ ⟦s7b-hp⟧, ⟦s7b-hq⟧⟩,
+   <span class="kw">fun</span> ⟦s7b-h⟧ ⟦s7b-hpq⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> ⟦s7b-h⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s7b-hnp⟧ =&gt; <span class="kw">exact</span> ⟦s7b-hnp⟧ ⟦s7b-hpq⟧.left
+    | <span class="kw">inr</span> ⟦s7b-hnq⟧ =&gt; <span class="kw">exact</span> ⟦s7b-hnq⟧ ⟦s7b-hpq⟧.right⟩</code></pre>
+<div class="math-block">$$\neg(p \wedge q) \;\longleftrightarrow\; \neg p \vee \neg q$$</div>
+<h3>正向是重點：拆解資料流</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd>型別 <span class="mono">¬ (p ∧ q)</span> = <span class="mono">(p ∧ q) → False</span>。目的地：最後用 <span class="mono">h ⟨p, q⟩</span> 產生矛盾。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">em (¬ p)</span></dt>
+  <dd>注意：排中律套在 <span class="mono">¬ p</span> 上，得到 <span class="mono">¬ p ∨ ¬ ¬ p</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hnp</span>（<span class="mono">inl</span>）</dt>
+  <dd>型別 <span class="mono">¬ p</span>。目標是 <span class="mono">¬ p ∨ ¬ q</span>，所以直接 <span class="mono">Or.inl hnp</span> 收工。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hnp</span>（<span class="mono">inr</span>）</dt>
+  <dd>型別 <span class="mono">¬ ¬ p</span>。此時要自己造出 <span class="mono">¬ q</span>，也就是 <span class="mono">fun hq =&gt; ...</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hq</span></dt>
+  <dd>型別 <span class="mono">q</span>。目的地：餵進 <span class="mono">⟨p, q⟩</span> 讓 <span class="mono">h</span> 爆掉。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hnpp</span></dt>
+  <dd>型別 <span class="mono">¬ p</span>。用來把 <span class="mono">¬ ¬ p</span> 重新組裝成 <span class="mono">dne</span> 要的形狀。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span>（內層）</dt>
+  <dd>型別 <span class="mono">p</span>。<strong>去哪</strong>：餵給 <span class="mono">hnpp</span>（<span class="mono">¬ p = p → False</span>）換來 <span class="mono">False</span>。</dd>
+</dl>
+<p>資料流：<span class="mono">hnp : ¬ ¬ p</span> → 交給 <span class="mono">dne</span> → 得到 <span class="mono">p</span>；<span class="mono">hq : q</span> → 一起打包成 <span class="mono">⟨p, q⟩ : p ∧ q</span> → 餵給 <span class="mono">h : ¬ (p ∧ q)</span> → 得到 <span class="mono">False</span> → 也就是 <span class="mono">¬ q</span>。</p>
+<h3>為什麼這個版本需要 <span class="mono">em</span>？</h3>
+<p>直覺主義下 <span class="mono">¬ (p ∧ q) → ¬ p ∨ ¬ q</span> 是<strong>不成立</strong>的：從「<span class="mono">p</span> 與 <span class="mono">q</span> 不可能同時成立」推不出「<span class="mono">p</span> 假」或「<span class="mono">q</span> 假」。必須先對 <span class="mono">¬ p</span> 做排中律分割才知道要往哪邊走。</p>
+<div class="math-block">$$\neg(p \wedge q) \;\longleftrightarrow\; \neg p \vee \neg q \qquad \text{（需要 }\mathrm{LEM}\text{）}$$</div>
+  </div>
+</section>
+
+<section class="sec" id="s8">
+  <h2>8. 否定與蘊含：逆否命題 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- 逆否命題。 -/</span>
+<span class="kw">theorem</span> <span class="bi">contraposition</span> {⟦s8-p⟧ ⟦s8-q⟧ : Prop} (⟦s8-h⟧ : ⟦s8-p⟧ → ⟦s8-q⟧) : ¬ ⟦s8-q⟧ → ¬ ⟦s8-p⟧ :=
+  <span class="kw">fun</span> ⟦s8-hnq⟧ ⟦s8-hp⟧ =&gt; ⟦s8-hnq⟧ (⟦s8-h⟧ ⟦s8-hp⟧)</code></pre>
+<div class="math-block">$$\frac{p \to q}{\neg q \to \neg p}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : p → q)</span>，外部傳入的蘊含。<br><strong>去哪</strong>：被 <span class="mono">hp</span> 套用，得到 <span class="mono">q</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hnq</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun hnq hp =&gt; ...</span> 的第一個參數。<br>
+      <strong>型別</strong>：<span class="mono">¬ q</span> = <span class="mono">q → False</span>。<br>
+      <strong>去哪</strong>：套用到 <span class="mono">q</span>，得到 <span class="mono">False</span>，也就是結論 <span class="mono">¬ p</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：同一個 lambda 的第二個參數。<br>
+      <strong>型別</strong>：<span class="mono">p</span>。<br>
+      <strong>去哪</strong>：餵給 <span class="mono">h</span>。</dd>
+</dl>
+<p><strong>資料流：</strong><span class="mono">hp : p</span> → <span class="mono">h</span> → <span class="mono">q</span> → <span class="mono">hnq</span> → <span class="mono">False</span>。</p>
+<div class="ok">
+  <strong>為什麼逆否命題是直覺主義定理？</strong>它只是把 <span class="mono">p → q</span> 這個函數「反過來用」：先假設 <span class="mono">p</span> 讓它給出 <span class="mono">q</span>，再用 <span class="mono">¬ q</span> 把它消掉。全程沒有任何「選擇」，所以不需要 <span class="mono">em</span>（<span class="mono">#print axioms Minilib.contraposition</span> 確認無公理依賴）。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2>9. <span class="mono">not_imp</span> 與 <span class="mono">not_false_iff_true</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<h3>9.1 <span class="mono">not_imp</span>：否定蘊含的分解</h3>
+<pre class="lean"><code><span class="cm">/-- 否定蘊含的分解，需排中律。 -/</span>
+<span class="kw">theorem</span> <span class="bi">not_imp</span> {⟦s9-p⟧ ⟦s9-q⟧ : Prop} : ¬ (⟦s9-p⟧ → ⟦s9-q⟧) ↔ ⟦s9-p⟧ ∧ ¬ ⟦s9-q⟧ :=
+  ⟨<span class="kw">fun</span> ⟦s9-h⟧ =&gt;
+    <span class="kw">have</span> ⟦s9-hp⟧ : ⟦s9-p⟧ := <span class="bi">dne</span> <span class="kw">fun</span> ⟦s9-hnp⟧ =&gt; ⟦s9-h⟧ <span class="kw">fun</span> ⟦s9-hp2⟧ =&gt; <span class="bi">absurd</span> ⟦s9-hp2⟧ ⟦s9-hnp⟧
+    <span class="kw">have</span> ⟦s9-hnq⟧ : ¬ ⟦s9-q⟧ := <span class="kw">fun</span> ⟦s9-hq⟧ =&gt; ⟦s9-h⟧ <span class="kw">fun</span> _ =&gt; ⟦s9-hq⟧
+    ⟨⟦s9-hp⟧, ⟦s9-hnq⟧⟩,
+   <span class="kw">fun</span> ⟦s9-h⟧ ⟦s9-hi⟧ =&gt; ⟦s9-h⟧.right (⟦s9-hi⟧ ⟦s9-h⟧.left)⟩</code></pre>
+<div class="math-block">$$\neg(p \to q) \;\longleftrightarrow\; p \wedge \neg q$$</div>
+<h3>正向拆解</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd>型別 <span class="mono">¬ (p → q)</span> = <span class="mono">(p → q) → False</span>。<br>
+      <strong>白話</strong>：「就算你給我一個 <span class="mono">p → q</span> 的函數，我也會把它引爆」。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">have hp : p := ...</span>。<strong>型別</strong>：<span class="mono">p</span>。<br>
+      <strong>注意</strong>：它<strong>不是</strong>外部傳入的，而是<strong>本定理自己造出來的</strong>——這正是為什麼需要排中律。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hnp</span></dt>
+  <dd>型別 <span class="mono">¬ p</span>。用來否定「<span class="mono">p</span> 不成立」的假設，以便觸發 <span class="mono">dne</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span>（內層）</dt>
+  <dd>型別 <span class="mono">p</span>。<strong>去哪</strong>：與 <span class="mono">hnp</span> 一起餵給 <span class="mono">absurd</span>，產生矛盾 → 讓 <span class="mono">h</span> 爆炸。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hnq</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">have hnq : ¬ q := ...</span>。<strong>型別</strong>：<span class="mono">¬ q</span>。<br>
+      <strong>怎麼來</strong>：假設 <span class="mono">hq : q</span>，則常數函數 <span class="mono">fun _ => hq</span> 就是一個 <span class="mono">p → q</span>，餵給 <span class="mono">h</span> 就爆了。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hq</span></dt>
+  <dd>型別 <span class="mono">q</span>。<strong>去哪</strong>：被 <span class="mono">fun _ => hq</span> 封裝成 <span class="mono">p → q</span>。</dd>
+</dl>
+<h3>反向拆解</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd>型別 <span class="mono">p ∧ ¬ q</span>；<span class="mono">h.left : p</span>、<span class="mono">h.right : ¬ q</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hi</span></dt>
+  <dd>型別 <span class="mono">p → q</span>，任意一個蘊含證明。<br>
+      <strong>去哪</strong>：<span class="mono">hi h.left</span> 給出 <span class="mono">q</span>，再餵給 <span class="mono">h.right : ¬ q</span> → 矛盾。</dd>
+</dl>
+<div class="warn">
+  <strong>遮蔽現身：</strong>原碼裡 <span class="mono">have hp : p := dne fun hnp => h fun hp => absurd hp hnp</span> 中，<span class="mono">have</span> 綁定的 <span class="mono">hp</span> 與 <span class="mono">fun hp => ...</span> 綁定的 <span class="mono">hp</span> <strong>同名</strong>，但型別與角色都不同：前者是「我們推導出的 <span class="mono">p</span>」，後者是「任意一個 <span class="mono">p</span> 的證明」。本文件的程式碼照抄原碼，名字一字不改；但<strong>互動上</strong>這兩個 <span class="mono">hp</span> 是不同的物件——點擊其中一個只會高亮它自己的出現處，浮現卡片也會分別標明型別與角色。
+</div>
+<div class="math-block">$$
+\begin{aligned}
+\neg(p \to q) &\;\Longrightarrow\; p \wedge \neg q && \text{（需 LEM：先決定 }p\text{ 是否成立）}\\
+p \wedge \neg q &\;\Longrightarrow\; \neg(p \to q) && \text{（直覺主義即可）}
+\end{aligned}
+$$</div>
+<h3>9.2 <span class="mono">not_false_iff_true</span>：非假即真</h3>
+<pre class="lean"><code><span class="cm">/-- 非假即真。 -/</span>
+<span class="kw">theorem</span> <span class="bi">not_false_iff_true</span> {⟦s9b-p⟧ : Prop} : (¬ ⟦s9b-p⟧ → False) ↔ ⟦s9b-p⟧ :=
+  ⟨<span class="bi">by_contra</span>, <span class="kw">fun</span> ⟦s9b-hp⟧ ⟦s9b-hnp⟧ =&gt; <span class="bi">absurd</span> ⟦s9b-hp⟧ ⟦s9b-hnp⟧⟩</code></pre>
+<div class="math-block">$$(\neg p \to \bot) \;\longleftrightarrow\; p$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">by_contra</span></dt>
+  <dd>直接被拿來當<strong>正向</strong>的證明函數。<span class="mono">by_contra</span> 的型別是 <span class="mono">(¬ p → False) → p</span>，與此處需要的 <span class="mono">(¬ p → False) → p</span> <strong>完全吻合</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span></dt>
+  <dd>型別 <span class="mono">p</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hnp</span></dt>
+  <dd>型別 <span class="mono">¬ p</span> = <span class="mono">p → False</span>。<br>
+      <strong>去哪</strong>：與 <span class="mono">hp</span> 一起餵給 <span class="mono">absurd</span> → <span class="mono">False</span>，正是目標 <span class="mono">¬ p → False</span>。</dd>
+</dl>
+<div class="warn">
+  <strong>一句話總結：</strong><span class="mono">not_false_iff_true</span> 就是 <span class="mono">not_not</span> 的換句話說法（<span class="mono">¬ ¬ p</span> 就是 <span class="mono">¬ p → False</span>），只是把 <span class="mono">dne</span> 換成 <span class="mono">by_contra</span> 當正向證明。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s10">
+  <h2>10. 量詞：分配律與 <span class="mono">¬∀</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<h3>10.1 <span class="mono">forall_and_distrib</span>：全稱對合取分配</h3>
+<pre class="lean"><code><span class="cm">/-- 全稱對合取分配。 -/</span>
+<span class="kw">theorem</span> <span class="bi">forall_and_distrib</span> {⟦s10-α⟧ : Sort u} {⟦s10-p⟧ ⟦s10-q⟧ : ⟦s10-α⟧ → Prop} :
+    (∀ ⟦s10-x⟧, ⟦s10-p⟧ ⟦s10-x⟧ ∧ ⟦s10-q⟧ ⟦s10-x⟧) ↔ (∀ ⟦s10-x⟧, ⟦s10-p⟧ ⟦s10-x⟧) ∧ (∀ ⟦s10-x⟧, ⟦s10-q⟧ ⟦s10-x⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s10-h⟧ =&gt; ⟨<span class="kw">fun</span> ⟦s10-xa⟧ =&gt; (⟦s10-h⟧ ⟦s10-xa⟧).left, <span class="kw">fun</span> ⟦s10-xb⟧ =&gt; (⟦s10-h⟧ ⟦s10-xb⟧).right⟩,
+   <span class="kw">fun</span> ⟦s10-h⟧ ⟦s10-x⟧ =&gt; ⟨⟦s10-h⟧.left ⟦s10-x⟧, ⟦s10-h⟧.right ⟦s10-x⟧⟩⟩</code></pre>
+<div class="math-block">$$(\forall x.\; P(x) \wedge Q(x)) \;\longleftrightarrow\; (\forall x.\; P(x)) \wedge (\forall x.\; Q(x))$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">α</span></dt>
+  <dd>型別 <span class="mono">Sort u</span>（<strong>不是</strong> <span class="mono">Type u</span>）。<br>
+      <strong>為什麼用 Sort</strong>：<span class="mono">Sort u</span> 允許 <span class="mono">α</span> 本身是命題（當 <span class="mono">u = 0</span> 時 <span class="mono">α</span> 可以是 <span class="mono">Prop</span>），量化因此更有彈性。用 <span class="mono">Type u</span> 就會排除 <span class="mono">α := Prop</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">p, q</span></dt>
+  <dd>型別 <span class="mono">α → Prop</span>，兩個「把元素轉成命題」的函數（謂詞）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span>（正向內兩個）</dt>
+  <dd><span class="mono">x₁</span>、<span class="mono">x₂</span> 是<strong>兩個不同的</strong> <span class="mono">fun</span> 參數，各自型別 <span class="mono">α</span>。<br>
+      用途分別是「取出 <span class="mono">p x</span>」與「取出 <span class="mono">q x</span>」——所以要兩個獨立的 <span class="mono">∀</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span>（反向）</dt>
+  <dd>型別 <span class="mono">α</span>，<strong>同一個</strong> <span class="mono">x</span> 同時餵給兩個 <span class="mono">∀</span>，才能把 <span class="mono">∧</span> 重新組回去。</dd>
+</dl>
+<p><strong>關鍵對比：</strong>正向需要<strong>兩個</strong>獨立的 <span class="mono">x</span>（因為要分別給出兩個 <span class="mono">∀</span>）；反向只需要<strong>一個</strong> <span class="mono">x</span>（要同時滿足兩個 <span class="mono">∀</span>）。這是「<span class="mono">∀</span> 對 <span class="mono">∧</span> 分配」能成立的關鍵。</p>
+<h3>10.2 <span class="mono">and_or_distrib_left</span> / <span class="mono">or_and_distrib_left</span>：分配律</h3>
+<pre class="lean"><code><span class="cm">/-- 合取對析取的分配。 -/</span>
+<span class="kw">theorem</span> <span class="bi">and_or_distrib_left</span> {⟦s10b-p⟧ ⟦s10b-q⟧ ⟦s10b-r⟧ : Prop} : ⟦s10b-p⟧ ∧ (⟦s10b-q⟧ ∨ ⟦s10b-r⟧) ↔ (⟦s10b-p⟧ ∧ ⟦s10b-q⟧) ∨ (⟦s10b-p⟧ ∧ ⟦s10b-r⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s10b-h⟧ =&gt;
+    (<span class="bi">em</span> ⟦s10b-q⟧).elim
+      (<span class="kw">fun</span> ⟦s10b-hq⟧ =&gt; Or.inl ⟨⟦s10b-h⟧.left, ⟦s10b-hq⟧⟩)
+      (<span class="kw">fun</span> ⟦s10b-hnq⟧ =&gt; Or.inr ⟨⟦s10b-h⟧.left, ⟦s10b-h⟧.right.resolve_left ⟦s10b-hnq⟧⟩),
+   <span class="kw">fun</span> ⟦s10b-h⟧ =&gt;
+    ⟦s10b-h⟧.elim (<span class="kw">fun</span> ⟦s10b-hpq⟧ =&gt; ⟨⟦s10b-hpq⟧.left, Or.inl ⟦s10b-hpq⟧.right⟩)
+      (<span class="kw">fun</span> ⟦s10b-hpr⟧ =&gt; ⟨⟦s10b-hpr⟧.left, Or.inr ⟦s10b-hpr⟧.right⟩)⟩
+
+<span class="cm">/-- 析取對合取的分配。 -/</span>
+<span class="kw">theorem</span> <span class="bi">or_and_distrib_left</span> {⟦s10c-p⟧ ⟦s10c-q⟧ ⟦s10c-r⟧ : Prop} : ⟦s10c-p⟧ ∨ (⟦s10c-q⟧ ∧ ⟦s10c-r⟧) ↔ (⟦s10c-p⟧ ∨ ⟦s10c-q⟧) ∧ (⟦s10c-p⟧ ∨ ⟦s10c-r⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s10c-h⟧ =&gt;
+    ⟦s10c-h⟧.elim (<span class="kw">fun</span> ⟦s10c-hp⟧ =&gt; ⟨Or.inl ⟦s10c-hp⟧, Or.inl ⟦s10c-hp⟧⟩)
+      (<span class="kw">fun</span> ⟦s10c-hqr⟧ =&gt; ⟨Or.inr ⟦s10c-hqr⟧.left, Or.inr ⟦s10c-hqr⟧.right⟩),
+   <span class="kw">fun</span> ⟦s10c-h⟧ =&gt;
+    (<span class="bi">em</span> ⟦s10c-p⟧).elim (<span class="kw">fun</span> ⟦s10c-hp⟧ =&gt; Or.inl ⟦s10c-hp⟧)
+      (<span class="kw">fun</span> ⟦s10c-hnp⟧ =&gt; Or.inr ⟨⟦s10c-h⟧.left.resolve_left ⟦s10c-hnp⟧, ⟦s10c-h⟧.right.resolve_left ⟦s10c-hnp⟧⟩)⟩</code></pre>
+<div class="math-block">$$
+p \wedge (q \vee r) \;\longleftrightarrow\; (p \wedge q) \vee (p \wedge r)
+\qquad
+p \vee (q \wedge r) \;\longleftrightarrow\; (p \vee q) \wedge (p \vee r)
+$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd><span class="mono">and_or_distrib_left</span> 正向：型別 <span class="mono">p ∧ (q ∨ r)</span>；<span class="mono">h.left : p</span>、<span class="mono">h.right : q ∨ r</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hq / hnq</span></dt>
+  <dd>排中律 <span class="mono">em q</span> 的兩條分支：<span class="mono">hq : q</span> 走 <span class="mono">Or.inl</span>；<span class="mono">hnq : ¬ q</span> 走 <span class="mono">Or.inr</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">resolve_left</span></dt>
+  <dd><span class="mono">Or.resolve_left : a ∨ b → ¬ a → b</span>。在 <span class="mono">hnq : ¬ q</span> 已知的前提下，從 <span class="mono">h.right : q ∨ r</span> 擠出 <span class="mono">r</span>。<br>
+      這是「從析取中排除掉一個分支」的標準裝備。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hpq / hpr</span></dt>
+  <dd><span class="mono">and_or_distrib_left</span> 反向：<span class="mono">hpq : p ∧ q</span>、<span class="mono">hpr : p ∧ r</span>，由 <span class="mono">h.elim</span> 產生。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hqr</span></dt>
+  <dd><span class="mono">or_and_distrib_left</span> 正向：型別 <span class="mono">q ∧ r</span>，拆出 <span class="mono">hqr.left : q</span>、<span class="mono">hqr.right : r</span>。</dd>
+</dl>
+<div class="warn">
+  <strong>注意：</strong>這兩條分配律<strong>其實直覺主義就可證</strong>（用 <span class="mono">h.right.elim</span> 對析取做分情形即可，不必先對 <span class="mono">q</span> 用排中律）。本庫選了 <span class="mono">em</span> 版本，因此 <span class="mono">#print axioms</span> 會顯示它們依賴 <span class="mono">em</span>。這說明：<strong>「公理依賴」是證明的性質，不必然是命題的性質</strong>。
+</div>
+<h3>10.3 <span class="mono">exists_or_distrib</span>：存在量詞對析取分配</h3>
+<pre class="lean"><code><span class="cm">/-- 存在量詞對析取分配。 -/</span>
+<span class="kw">theorem</span> <span class="bi">exists_or_distrib</span> {⟦s10d-α⟧ : Sort u} {⟦s10d-p⟧ ⟦s10d-q⟧ : ⟦s10d-α⟧ → Prop} :
+    (∃ ⟦s10d-x⟧, ⟦s10d-p⟧ ⟦s10d-x⟧ ∨ ⟦s10d-q⟧ ⟦s10d-x⟧) ↔ (∃ ⟦s10d-x⟧, ⟦s10d-p⟧ ⟦s10d-x⟧) ∨ (∃ ⟦s10d-x⟧, ⟦s10d-q⟧ ⟦s10d-x⟧) :=
+  ⟨<span class="kw">fun</span> ⟦s10d-h⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> ⟦s10d-h⟧.elim <span class="kw">fun</span> ⟦s10d-x⟧ ⟦s10d-hx⟧ =&gt; ?_
+    <span class="kw">cases</span> ⟦s10d-hx⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s10d-hp⟧ =&gt; <span class="kw">exact</span> Or.inl ⟨⟦s10d-x⟧, ⟦s10d-hp⟧⟩
+    | <span class="kw">inr</span> ⟦s10d-hq⟧ =&gt; <span class="kw">exact</span> Or.inr ⟨⟦s10d-x⟧, ⟦s10d-hq⟧⟩,
+   <span class="kw">fun</span> ⟦s10d-h⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> ⟦s10d-h⟧ <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s10d-hx⟧ =&gt; <span class="kw">exact</span> Exists.elim ⟦s10d-hx⟧ <span class="kw">fun</span> ⟦s10d-x⟧ ⟦s10d-hp⟧ =&gt; ⟨⟦s10d-x⟧, Or.inl ⟦s10d-hp⟧⟩
+    | <span class="kw">inr</span> ⟦s10d-hx⟧ =&gt; <span class="kw">exact</span> Exists.elim ⟦s10d-hx⟧ <span class="kw">fun</span> ⟦s10d-x⟧ ⟦s10d-hq⟧ =&gt; ⟨⟦s10d-x⟧, Or.inr ⟦s10d-hq⟧⟩⟩</code></pre>
+<div class="math-block">$$(\exists x.\; P(x) \vee Q(x)) \;\longleftrightarrow\; (\exists x.\; P(x)) \vee (\exists x.\; Q(x))$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd>正向：型別 <span class="mono">∃ x, p x ∨ q x</span>；反向：型別 <span class="mono">(∃ x, p x) ∨ (∃ x, q x)</span>。兩個 <span class="mono">h</span> 是不同變數。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span></dt>
+  <dd>型別 <span class="mono">α</span>，<strong>見證者</strong>。正向由 <span class="mono">h.elim</span> 綁出（<span class="mono">∃</span> 的見證者必須用 <span class="mono">Exists.elim</span> / <span class="mono">h.elim</span> 取出，沒有 <span class="mono">.1</span> 投影可用）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hx</span></dt>
+  <dd>型別 <span class="mono">p x ∨ q x</span>（正向）；反向的 <span class="mono">hx</span> 型別則是 <span class="mono">∃ x, p x</span> 或 <span class="mono">∃ x, q x</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hp / hq</span></dt>
+  <dd>型別分別為 <span class="mono">p x</span>、<span class="mono">q x</span>，由 <span class="mono">cases hx</span> 分出。</dd>
+</dl>
+<h3>10.4 <span class="mono">not_forall</span>：<span class="mono">¬∀</span> 與 <span class="mono">∃¬</span> 的等價</h3>
+<pre class="lean"><code><span class="cm">/-- `¬∀` 與 `∃¬` 的等價，需排中律。 -/</span>
+<span class="kw">theorem</span> <span class="bi">not_forall</span> {⟦s10e-α⟧ : Sort u} {⟦s10e-p⟧ : ⟦s10e-α⟧ → Prop} :
+    ¬ (∀ ⟦s10e-x⟧, ⟦s10e-p⟧ ⟦s10e-x⟧) ↔ ∃ ⟦s10e-x⟧, ¬ ⟦s10e-p⟧ ⟦s10e-x⟧ :=
+  ⟨<span class="kw">fun</span> ⟦s10e-h⟧ =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> <span class="bi">em</span> (∃ ⟦s10e-x⟧, ¬ ⟦s10e-p⟧ ⟦s10e-x⟧) <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s10e-hex⟧ =&gt; <span class="kw">exact</span> ⟦s10e-hex⟧
+    | <span class="kw">inr</span> ⟦s10e-hnex⟧ =&gt;
+      <span class="kw">exact</span> <span class="bi">absurd</span> (<span class="kw">fun</span> ⟦s10e-x⟧ =&gt; <span class="bi">dne</span> <span class="kw">fun</span> ⟦s10e-hnp⟧ =&gt; ⟦s10e-hnex⟧ ⟨⟦s10e-x⟧, ⟦s10e-hnp⟧⟩) ⟦s10e-h⟧,
+   <span class="kw">fun</span> ⟨⟦s10e-x⟧, ⟦s10e-hnp⟧⟩ ⟦s10e-hall⟧ =&gt; ⟦s10e-hnp⟧ (⟦s10e-hall⟧ ⟦s10e-x⟧)⟩</code></pre>
+<div class="math-block">$$\neg(\forall x.\; P(x)) \;\longleftrightarrow\; \exists x.\; \neg P(x)$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd>正向：型別 <span class="mono">¬ (∀ x, p x)</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hex / hnex</span></dt>
+  <dd>排中律套在 <span class="mono">∃ x, ¬ p x</span> 上：<span class="mono">hex : ∃ x, ¬ p x</span>（直接得證）；<span class="mono">hnex : ¬ (∃ x, ¬ p x)</span>（走反證）。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span></dt>
+  <dd>型別 <span class="mono">α</span>，見證者。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hnp</span></dt>
+  <dd>型別 <span class="mono">¬ p x</span>。<strong>兩處</strong>：正向用來構造見證 <span class="mono">⟨x, hnp⟩</span>；反向則是模式匹配 <span class="mono">⟨x, hnp⟩</span> 綁出來的。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hall</span></dt>
+  <dd>型別 <span class="mono">∀ x, p x</span>。<strong>去哪</strong>：<span class="mono">hall x : p x</span>，餵給 <span class="mono">hnp : ¬ p x</span> → 矛盾。</dd>
+</dl>
+<div class="math-block">$$\neg(\forall x.\,P(x)) \;\Longleftrightarrow\; \exists x.\,\neg P(x) \qquad \text{（需要 LEM）}$$</div>
+<div class="warn">
+  <strong>為什麼需要排中律？</strong>直覺主義下「不是全都成立」推不出「有一個不成立」：你不能主動去挑出那個反例的 <span class="mono">x</span>。排中律讓你先把「存在反例」這個命題本身二分。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s11">
+  <h2>11. Peano 公理：直接對接內建 <span class="mono">Nat</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-! ## Peano 公理（由內建 `Nat` 實現）-/</span>
+
+<span class="cm">/-- Peano 第三公理：後續不為零。 -/</span>
+<span class="kw">theorem</span> <span class="bi">succ_ne_zero</span> (⟦s11-n⟧ : Nat) : ⟦s11-n⟧ + 1 ≠ 0 := Nat.succ_ne_zero ⟦s11-n⟧
+
+<span class="cm">/-- Peano 歸納公理。 -/</span>
+<span class="kw">theorem</span> <span class="bi">peano_induction</span> {⟦s11-P⟧ : Nat → Prop} (⟦s11-h0⟧ : ⟦s11-P⟧ 0) (⟦s11-hs⟧ : ∀ ⟦s11-n2⟧, ⟦s11-P⟧ ⟦s11-n2⟧ → ⟦s11-P⟧ (⟦s11-n2⟧ + 1)) :
+    ∀ ⟦s11-n3⟧, ⟦s11-P⟧ ⟦s11-n3⟧ := Nat.rec ⟦s11-h0⟧ ⟦s11-hs⟧</code></pre>
+<div class="math-block">$$\forall n \in \mathbb{N},\; n + 1 \neq 0 \qquad\qquad
+\frac{P(0) \quad \forall n.\; P(n) \to P(n+1)}{\forall n.\; P(n)}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">n</span>（<span class="mono">succ_ne_zero</span>）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(n : Nat)</span>，顯式參數。<strong>型別</strong>：<span class="mono">Nat</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">Nat.succ_ne_zero</span></dt>
+  <dd>核心的定理 <span class="mono">Nat.succ_ne_zero : ∀ n, Nat.succ n ≠ 0</span>。<br>
+      注意 <span class="mono">n + 1</span> 與 <span class="mono">Nat.succ n</span> 在 Lean 裡是<strong>定義相等</strong>（<span class="mono">rfl</span> 可證），所以兩者可以直接配對。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">P</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{P : Nat → Prop}</span>，隱式的「歸納命題」參數。<strong>型別</strong>：<span class="mono">Nat → Prop</span>，把自然數映到命題的函數。<br>
+      <strong>注意</strong>：<span class="mono">P</span> 是<strong>命題族</strong>，不是單一命題——這正是歸納法能運作的原因。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h0</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h0 : P 0)</span>。<strong>型別</strong>：<span class="mono">P 0</span>。<strong>角色</strong>：基底情形（base case）。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hs</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(hs : ∀ n, P n → P (n + 1))</span>。<strong>型別</strong>：歸納步驟。<br>
+      <strong>內部</strong>：<span class="mono">n</span> 是<strong>隱藏</strong>在 <span class="mono">∀</span> 裡的量化變數（不是參數列的一部分），<span class="mono">P n</span> 是歸納假設。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">Nat.rec</span></dt>
+  <dd>核心的<strong>結構遞迴算子</strong>，不是公理。型別：<span class="mono">Nat.rec : {motive : Nat → Sort u} → motive 0 → (∀ n, motive n → motive (n+1)) → ∀ n, motive n</span>。<br>
+      把 <span class="mono">motive</span> 實例化為 <span class="mono">P</span>，就得到本定理。</dd>
+</dl>
+<div class="ok">
+  <strong>為什麼本層不需要 Peano 公理？</strong>因為 Lean 的 <span class="mono">Nat</span> 就是<strong>歸納型別</strong>：<span class="mono">Nat.rec</span> 是 kernel 的一部分（不是 axiom），所以 <span class="mono">#print axioms Minilib.peano_induction</span> 顯示「does not depend on any axioms」。Peano 的第三公理則由核心的 <span class="mono">Nat.succ_ne_zero</span> 提供（它依賴 core 的 <span class="mono">propext</span>，非本庫引入）。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s12">
+  <h2>12. 這層怎麼驅動整個函式庫 <span class="tag">驅動關係</span></h2>
+  <div class="body">
+<p><span class="mono">Minilib.Logic</span> 是所有其他層的地基。上游的每一條「需要分情況討論」的定理，都靠這裡提供的排中律與否定工具。</p>
+<pre class="mermaid">
+flowchart LR
+  L["Logic<br/>em / by_contra / dne<br/>not_forall / not_imp"] --> S["Set<br/>compl_compl, union_compl"]
+  L --> A["Algebra<br/>mul_eq_zero"]
+  L --> C["Calculus<br/>archimedean, 極限"]
+  S --> C
+  A --> C
+  C --> G["Geometry"]
+  C --> P["ProbStat"]
+  S --> P
+</pre>
+<h3>12.1 <span class="mono">Set</span> 層：德摩根與補集</h3>
+<p><span class="mono">Set.lean</span> 的 <span class="mono">compl_compl</span>（雙重補集回到原集合）本質上就是 <span class="mono">not_not</span>：</p>
+<pre class="lean"><code><span class="cm">/-- 雙重補集回到原集合（依賴 `em`）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">compl_compl</span> (s : Set α) : compl (compl s) = s :=
+  <span class="kw">ext</span> <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; (<span class="bi">em</span> (a ∈ s)).elim id <span class="kw">fun</span> hns =&gt; <span class="bi">absurd</span> hns h, <span class="kw">fun</span> h hn =&gt; hn h⟩</code></pre>
+<p>這裡的結構與 <span class="mono">not_not</span> 完全平行：正向用 <span class="mono">em</span> 對「<span class="mono">a ∈ s</span>」二分，反向用 <span class="mono">hn h</span> 直接得矛盾。集合層把命題層的「命題」換成「谓詞 <span class="mono">a ∈ s</span>」而已。</p>
+<h3>12.2 <span class="mono">Algebra</span> 層：無零因子</h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_eq_zero</span> (a b : F) (h : a * b = 0) : a = 0 ∨ b = 0 := <span class="kw">by</span>
+  <span class="kw">cases</span> <span class="bi">em</span> (a = 0) <span class="kw">with</span>
+  | <span class="kw">inl</span> h0 =&gt; <span class="kw">exact</span> Or.inl h0
+  | <span class="kw">inr</span> h0 =&gt;
+    <span class="kw">refine</span> Or.inr ?_
+    <span class="kw">calc</span> b = 1 * b := (one_mul b).symm
+      _ = (inv a * a) * b := <span class="kw">by</span> <span class="kw">rw</span> [inv_mul_cancel a h0]
+      _ = inv a * (a * b) := mul_assoc _ _ _
+      _ = inv a * 0 := <span class="kw">by</span> <span class="kw">rw</span> [h]
+      _ = 0 := mul_zero _</code></pre>
+<p><span class="mono">cases em (a = 0)</span> 是典型的「先二分，再分案」：若 <span class="mono">a = 0</span> 直接得證；否則用 <span class="mono">a</span> 可逆把 <span class="mono">a * b = 0</span> 化為 <span class="mono">b = 0</span>。這正是 <span class="mono">by_contra</span> 的形狀，只是不寫成 <span class="mono">by_contra</span> 而是直接 <span class="mono">cases em</span>。</p>
+<h3>12.3 <span class="mono">Calculus</span> 層：<span class="mono">not_forall</span> 與 <span class="mono">not_imp</span> 的實際戰場</h3>
+<p>Archimedean 性質的證明是本層最吃力的地方，而它正是靠 <span class="mono">not_forall</span> 與 <span class="mono">not_imp</span> 拆開一個否定命題：</p>
+<pre class="lean"><code><span class="kw">have</span> hnotub : ¬ ∀ y ∈ (fun y =&gt; ∃ n : Nat, y = natCast n ∧ y ≤ x), y ≤ L - 1 :=
+  fun hub =&gt; hLt.right (le_antisymm _ _ (hL.right (L - 1) hub) h1).symm
+<span class="kw">have</span> hex := <span class="bi">not_forall</span>.mp hnotub
+<span class="kw">cases</span> hex <span class="kw">with</span>
+| <span class="kw">intro</span> y hy =&gt;
+  <span class="kw">have</span> hyS : ∃ n : Nat, y = natCast n ∧ y ≤ x := (<span class="bi">not_imp</span>.mp hy).left
+  <span class="kw">have</span> hny : ¬ (y ≤ L - 1) := (<span class="bi">not_imp</span>.mp hy).right</code></pre>
+<div class="math-block">$$\neg\bigl(\forall y \in S,\; y \le L-1\bigr) \;\xRightarrow{\;\text{not_forall}\;}\; \exists y \in S,\; \neg(y \le L-1) \;\xRightarrow{\;\text{not_imp}\;}\; y \in S \;\wedge\; \neg(y \le L-1)$$</div>
+<p>這一段展現了量詞否定定理的實用價值：把「對所有 <span class="mono">y</span> 都…」拆成「存在某個 <span class="mono">y</span> 使得…」，才能取出那個反例繼續往下推。</p>
+<h3>12.4 <span class="mono">ProbStat</span> 層：互斥與可加性</h3>
+<p>機率公理 <span class="mono">p_add</span> 要求集合互斥才能相加。這個「互斥」判定大量使用 <span class="mono">em</span> 對命題做二分（<span class="mono">ProbStat.lean</span> 中出現多次 <span class="mono">cases em (a ∈ s)</span>），其形狀與 <span class="mono">by_contra</span> 一致。</p>
+<hr>
+<h3>12.5 公理稽核總表（實測 <span class="mono">#print axioms</span>）</h3>
+<table class="vt">
+<thead><tr><th>定理</th><th>依賴的公理</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td class="mono">em</td><td class="mono">[Minilib.em]</td><td>本層唯一公理</td></tr>
+<tr><td class="mono">by_contra, dne, not_not</td><td class="mono">[Minilib.em]</td><td>經典推理鏈</td></tr>
+<tr><td class="mono">demorgan_and, not_imp, not_forall</td><td class="mono">[Minilib.em]</td><td>需要排中律</td></tr>
+<tr><td class="mono">not_false_iff_true</td><td class="mono">[Minilib.em]</td><td>用 by_contra 當正向</td></tr>
+<tr><td class="mono">and_or_distrib_left, or_and_distrib_left</td><td class="mono">[Minilib.em]</td><td>本庫選用 em 版本（命題本身直覺可證）</td></tr>
+<tr><td class="mono">imp_refl, imp_trans</td><td class="mono">（無）</td><td>純函數組合</td></tr>
+<tr><td class="mono">and_comm, and_assoc, or_comm, or_assoc</td><td class="mono">（無）</td><td>純結構操作</td></tr>
+<tr><td class="mono">demorgan_or, contraposition</td><td class="mono">（無）</td><td>直覺主義即可</td></tr>
+<tr><td class="mono">forall_and_distrib, exists_or_distrib</td><td class="mono">（無）</td><td>純量詞操作</td></tr>
+<tr><td class="mono">succ_ne_zero</td><td class="mono">[propext]</td><td>propext 來自 Lean core，非本庫引入</td></tr>
+<tr><td class="mono">peano_induction</td><td class="mono">（無）</td><td>Nat.rec 是核心遞迴子，不是公理</td></tr>
+</tbody>
+</table>
+  </div>
+</section>
+
+<section class="sec" id="s13">
+  <h2>13. 總結：讀 Logic.lean 的四個層次 <span class="tag">回顧</span></h2>
+  <div class="body">
+<ol class="tight">
+  <li><strong>型別層</strong>：看懂 <span class="mono">¬ p</span>、<span class="mono">p → q</span>、<span class="mono">p ∧ q</span>、<span class="mono">p ∨ q</span>、<span class="mono">p ↔ q</span> 各自是什麼結構（<span class="mono">Not</span> / <span class="mono">→</span> / <span class="mono">And</span> / <span class="mono">Or</span> / <span class="mono">Iff</span>）。</li>
+  <li><strong>綁定層</strong>：每個變數是誰綁定的？型別是什麼？資料往哪流？——這份文件的顏色就是在標示這件事。</li>
+  <li><strong>推理層</strong>：哪些定理用得到 <span class="mono">em</span>，哪些不需要，以及為什麼。</li>
+  <li><strong>系統層</strong>：這一層如何被 <span class="mono">Set</span> / <span class="mono">Algebra</span> / <span class="mono">Calculus</span> / <span class="mono">ProbStat</span> 消費。</li>
+</ol>
+<div class="quote">
+  <p style="margin:0"><strong>一句話</strong></p>
+  <p style="margin:.3rem 0 0">整個 <span class="mono">Logic.lean</span> 只做一件事：<strong>用一條公理（排中律）把「命題邏輯」從直覺主義的底座上撐起來</strong>，其餘全部是定理；而所有其他層的經典推理，最後都回到這裡。</p>
+</div>
+  </div>
+</section>
+
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>綁定圖例</h3>
+  <div class="legend">
+    <div><span class="dot" style="background:var(--r-pi)"></span>隱式參數 <span class="mono">{x : T}</span></div>
+    <div><span class="dot" style="background:var(--r-pe)"></span>顯式參數 <span class="mono">(x : T)</span></div>
+    <div><span class="dot" style="background:var(--r-lambda)"></span><span class="mono">fun</span> 綁定的參數</div>
+    <div><span class="dot" style="background:var(--r-case)"></span>分支綁定 <span class="mono">inl/inr</span></div>
+    <div><span class="dot" style="background:var(--r-local)"></span>局部 <span class="mono">have</span> / 模式匹配</div>
+    <div><span class="dot" style="background:var(--r-hole)"></span>洞 <span class="mono">?_</span></div>
+    <div><span class="dot" style="background:var(--r-builtin)"></span>內建 / 本層定理</div>
+  </div>
+  <h3>檢視器</h3>
+  <div class="box" id="inspector">
+    <div class="empty">點擊程式碼中的彩色變數，這裡會顯示它的型別與資料流。</div>
+  </div>
+</aside>
+</div>
+
+<div id="tip"></div>
+
+
+</body>
+</html>

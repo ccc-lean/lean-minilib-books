@@ -1,0 +1,97 @@
+<section class="sec" id="s0">
+  <h2>0. 閱讀前提：實數怎麼「不從有理數構造」 <span class="tag">核心觀念</span></h2>
+  <div class="body">
+<p>本層是整個函式庫<strong>最深</strong>的地基，也是最抽象的一層。要讀懂它，先要接受一個大膽的決定：</p>
+<div class="quote">
+  <p style="margin:0"><strong>實數<strong>直接公理化</strong>——不從有理數出發構造。</strong></p>
+  <p style="margin:.3rem 0 0">常見的做法是：Cauchy 列 → 等價類 → 實數。那需要<strong>十幾頁</strong>的集合論裝備。本庫的做法是：<strong>直接宣告「有一個型別叫 <span class="mono">Real</span>」</strong>，然後用公理描述它的性質。<br>
+  <strong>代價</strong>：沒有建構過程，所以 <span class="mono">Real</span> 上的運算<strong>不能被求值</strong>（所有定義都要標 <span class="mono">noncomputable</span>）。<br>
+  <strong>好處</strong>：整個微積分層只需要<strong>三條公理</strong>，而且邏輯非常清楚。</p>
+</div>
+<h3>三條公理</h3>
+<table class="vt">
+<thead><tr><th>公理</th><th>敘述</th><th>角色</th></tr></thead>
+<tbody>
+<tr><td class="mono">Real : Type</td><td>有一個型別叫「實數」</td><td>存在性</td></tr>
+<tr><td class="mono">instLinearOrderedFieldReal</td><td>實數是<strong>線性有序域</strong>（域 + 線性序 + 相容性）</td><td>代數與序</td></tr>
+<tr><td class="mono">completeness</td><td>非空且有上界的實數子集<strong>必有最小上界</strong></td><td>完備性</td></tr>
+</tbody>
+</table>
+<div class="math-block">$$\underbrace{\mathbb{R}}_{\text{公理化}} = \text{有序域} + \underbrace{\text{Dedekind 完備性}}_{\text{唯一「超越代數」的公理}}$$</div>
+<div class="warn">
+  <strong>注意「完備性」是本層的關鍵差異。</strong><br>
+  有理數 <span class="mono">ℚ</span> 也是有序域，但<strong>不完備</strong>——「趨近 √2 的有理數序列」在 <span class="mono">ℚ</span> 裡沒有極限。<br>
+  <span class="mono">completeness</span> 正是<strong>排除掉這類漏洞</strong>的那條公理。它也是 <span class="mono">archimedean</span>（§5）與 <span class="mono">sqrt2_exists</span>（§7）能成立的<strong>唯一</strong>原因。
+</div>
+<pre class="mermaid">
+flowchart TD
+  L["Minilib.Logic<br/>em (排中律)"] --> A["Minilib.Algebra<br/>Field, CommRing"]
+  S["Minilib.Set<br/>零公理"] --> C["Minilib.Calculus<br/>Real + 有序域 + 完備性"]
+  A --> C
+  C --> G["Minilib.Geometry<br/>零公理"]
+  C --> P["Minilib.ProbStat<br/>ProbSpace"]
+</pre>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2>1. 檔案骨架與三條公理 <span class="tag">axiom</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_skel}}</code></pre>
+<h3>1.1 <span class="mono">LinearOrderedField</span>：域 + 序的七條欄位</h3>
+<p>回顧 <span class="mono">Algebra.lean</span> 的 <span class="mono">Field</span>：一個域有<strong>加法群</strong>、<strong>乘法么半群</strong>、<strong>分配律</strong>、<strong>乘法可逆</strong>（非零才有反元素）。</p>
+<p><span class="mono">LinearOrderedField</span> 在此之上加了<strong>序</strong>與<strong>相容性</strong>。看它的七個欄位：</p>
+<table class="vt">
+<thead><tr><th>欄位</th><th>敘述</th><th>性質</th></tr></thead>
+<tbody>
+<tr><td class="mono">le_refl</td><td>$a \le a$</td><td>自反性</td></tr>
+<tr><td class="mono">le_trans</td><td>$a \le b \to b \le c \to a \le c$</td><td>傳遞性</td></tr>
+<tr><td class="mono">le_antisymm</td><td>$a \le b \to b \le a \to a = b$</td><td>反對稱性</td></tr>
+<tr><td class="mono">le_total</td><td>$a \le b \vee b \le a$</td><td><strong>全序</strong>（任何兩者可比較）</td></tr>
+<tr><td class="mono">add_le_add_left</td><td>$a \le b \to c + a \le c + b$</td><td>加法保序</td></tr>
+<tr><td class="mono">mul_le_mul_left</td><td>$a \le b \to 0 \le c \to c \cdot a \le c \cdot b$</td><td>非負乘法保序</td></tr>
+<tr><td class="mono">zero_le_one</td><td>$0 \le 1$</td><td>零小於一</td></tr>
+</tbody>
+</table>
+<div class="math-block">$$\underbrace{a \le b}_{\text{非嚴格}} \quad\Longrightarrow\quad \underbrace{a < b}_{\text{嚴格}} \;\equiv\; a \le b \wedge a \neq b$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">F</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">class LinearOrderedField (F : Type)</span> 的類別參數。<br>
+      <strong>型別</strong>：<span class="mono">Type</span>。<br>
+      <strong>作用</strong>：<span class="mono">LinearOrderedField F</span> 的整體型別；<span class="mono">extends Field F, LE F</span> 表示它<strong>同時</strong>繼承域結構與序結構。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">Real</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">axiom Real : Type</span>。<br>
+      <strong>作用</strong>：整個微積分層的<strong>基礎型別</strong>。<br>
+      <strong>為什麼是公理而不是 def？</strong>因為沒有建構過程可寫。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">instLinearOrderedFieldReal</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">axiom instLinearOrderedFieldReal : LinearOrderedField Real</span>。<br>
+      <strong>作用</strong>：提供 <span class="mono">Real</span> 的 <span class="mono">Field</span> 與 <span class="mono">LE</span> 實例。<br>
+      <strong>下一行的作用</strong>：<span class="mono">attribute [instance] instLinearOrderedFieldReal</span> 把它標記為<strong>自動套用</strong>的實例——如此所有以 <span class="mono">Real</span> 為型別的地方都自動獲得域與序的結構。</dd>
+</dl>
+<h3>1.2 自然數嵌入與字面值</h3>
+<pre class="lean"><code>{{c_natcast}}</code></pre>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">natCast</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">noncomputable def natCast : Nat → Real</span>。<br>
+      <strong>型別</strong>：<span class="mono">Nat → Real</span>。<br>
+      <strong>定義</strong>：遞迴——<span class="mono">natCast 0 = 0</span>、<span class="mono">natCast (n+1) = natCast n + 1</span>。<br>
+      <strong>為什麼「零新公理」？</strong>因為這個定義<strong>不需要</strong>任何新公理——它只是把自然數<strong>逐個</strong>塞進實數，靠的是「加一」這個已有的運算。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">OfNat Real 2</span></dt>
+  <dd><strong>作用</strong>：讓實數也能寫字面值 <span class="mono">2</span>（回顧 <span class="mono">Algebra.lean</span> §1 的 <span class="mono">scoped instance</span>）。<br>
+      <strong>注意</strong>：<span class="mono">0</span> 與 <span class="mono">1</span> 由 <span class="mono">Zero</span> / <span class="mono">One</span> 實例提供（繼承自 <span class="mono">Field</span>），但 <span class="mono">2</span> 到 <span class="mono">9</span> 必須<strong>額外</strong>宣告——因為它們不是域的標準結構。</dd>
+  <dt><span class="mono" style="color:var(--r-builtin)">completeness</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">axiom completeness (s : Set Real) : …</span>。<br>
+      <strong>型別</strong>：<span class="mono">(Set Real) → ((∃ x, x ∈ s) → (∃ b, ∀ x ∈ s, x ≤ b) → ∃ L, (∀ x ∈ s, x ≤ L) ∧ (∀ b, (∀ x ∈ s, x ≤ b) → L ≤ b))</span>。<br>
+      <strong>拆解</strong>：<br>
+      ① <span class="mono">∃ x, x ∈ s</span>——集合<strong>非空</strong>；<br>
+      ② <span class="mono">∃ b, ∀ x ∈ s, x ≤ b</span>——集合<strong>有上界</strong>；<br>
+      ③ <span class="mono">∃ L, (∀ x ∈ s, x ≤ L) ∧ (∀ b, (∀ x ∈ s, x ≤ b) → L ≤ b)</span>——存在 <span class="mono">L</span>，它<strong>是上界</strong>（第一部分）<strong>且是最小上界</strong>（第二部分：任何上界都不小於 <span class="mono">L</span>）。<br>
+      <strong>這就是 Dedekind 完備性</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">s</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">axiom completeness (s : Set Real)</span> 的顯式參數。<br>
+      <strong>型別</strong>：<span class="mono">Set Real</span>——回顧 <span class="mono">Set.lean</span>：集合就是<strong>謂詞</strong> <span class="mono">Real → Prop</span>。<br>
+      <strong>作用</strong>：待取上界的集合。</dd>
+</dl>
+<div class="math-block">$$\forall s \subseteq \mathbb{R}:\quad s \neq \varnothing \;\wedge\; s \text{ 有上界} \;\Longrightarrow\; \exists \sup s$$</div>
+  </div>
+</section>

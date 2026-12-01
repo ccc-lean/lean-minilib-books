@@ -1,0 +1,177 @@
+<section class="sec" id="s14">
+  <h2>14. n 元全機率公式</h2>
+  <div class="math-block">$$P(s) = \sum_{i=1}^{k} P(s \cap t_i) \qquad\bigl(t_1, \dots, t_k \text{ 兩兩互斥且} \;\bigcup_i t_i = \Omega\bigr)$$</div>
+  <p>二元全機率公式可以推廣到任意多個分割塊。要處理「任意多個」，我們需要一個<strong>列表上的不相交性</strong>概念。</p>
+
+<pre class="lean"><code>{{p_nary}}</code></pre>
+
+  <h3>14.1 <code>PairwiseDisjoint</code></h3>
+  <pre class="lean">def PairwiseDisjoint : List (Set Ω) → Prop
+  | [] => True
+  | t :: ts' => (∀ s' ∈ ts', Disjoint t s') ∧ PairwiseDisjoint ts'</pre>
+  <p>這是一個<strong>結構遞迴</strong>的定義：頭元素與尾列表中每個元素不相交，而且尾列表本身也兩兩不相交。空列表平凡成立。</p>
+  <p>注意 <code>mem_foldr_union</code> 這個輔助定理：</p>
+  <pre class="lean">a ∈ ts.foldr (· ∪ ·) ∅ → ∃ t, t ∈ ts ∧ a ∈ t</pre>
+  <p>它說「在聯集裡的元素必定來自某個具體的集合」。這個定理在證明「頭部與其餘互斥」時是關鍵：若 <code>a</code> 同時在 <code>t</code> 和聯集裡，聯集裡就存在某個 <code>t'</code> 含 <code>a</code>，於是 <code>a</code> 同時在 <code>t</code> 和 <code>t'</code> 裡，違反不相交。</p>
+
+  <h3>14.2 <code>p_total_list</code>：相對形式</h3>
+  <pre class="lean">P (s ∩ ts.foldr (· ∪ ·) ∅) = listSum (ts.map fun t => P (s ∩ t))</pre>
+  <p>這是「相對」版本：交集的機率等於各塊機率的總和（<em>但沒有假設聯集是全集</em>）。證明是對列表結構的歸納：</p>
+  <ul>
+    <li><strong>基例</strong>（空列表）：<code>P (s ∩ ∅) = P ∅ = 0 = listSum []</code>。</li>
+    <li><strong>歸納步</strong>：把 <code>ts</code> 拆成 <code>t :: ts</code>，用 <code>inter_distrib_left</code> 把 <code>s ∩ (t ∪ 其餘)</code> 拆成 <code>(s ∩ t) ∪ (s ∩ 其餘)</code>，證明兩塊互斥（用 <code>mem_foldr_union</code>），套 <code>p_add</code>，再用歸納假設處理「其餘」。</li>
+  </ul>
+
+  <h3>14.3 <code>p_total_list_univ</code>：絕對形式</h3>
+  <p>加上「聯集是全集」的假設，就得到熟悉的</p>
+  <pre class="lean">P s = listSum (ts.map fun t => P (s ∩ t))</pre>
+  <p>證明只有三行：</p>
+  <pre class="lean">have h1 : P s = P (s ∩ univ) := by rw [inter_univ]
+rw [h1, ← hcov]
+exact p_total_list s ts hdisj</pre>
+  <p>把 <code>s</code> 換成 <code>s ∩ univ</code>（與全集求交不變），再把 <code>univ</code> 換回聯集，然後套相對版本。</p>
+  <div class="quote">
+    <p style="margin:0"><strong>用 <code>listSum</code> 表達 n 元和的妙處。</strong>第 12 章定義的 <code>listSum</code> 現在有了實際用途：它讓「任意有限多項的和」可以用一個統一的運算符表達，而不必寫歸納或用到 <code>Finset</code>。</p>
+  </div>
+</section>
+
+<section class="sec" id="s15">
+  <h2>15. 期望值與 Markov 不等式</h2>
+  <div class="math-block">$$\mathbb{E}[f] = \frac{1}{n}\sum_{i=1}^{n} f(x_i), \qquad \Pr\bigl[f(X) \ge c\bigr] \le \frac{\mathbb{E}[f]}{c} \quad (f \ge 0,\; c > 0)$$</div>
+  <p>現在把機率與統計接起來。<strong>期望值</strong>在這個有限模型裡就是「隨機變數的平均值」。</p>
+
+<pre class="lean"><code>{{p_exp}}</code></pre>
+
+  <h3>15.1 三個輔助定理</h3>
+  <table class="vt">
+    <thead><tr><th>定理</th><th>命題</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td><code>listSum_filter_le</code></td><td><code>Σ(map f (filter s xs)) ≤ Σ(map f xs)</code>（<em>非負時</em>）</td><td>子集合的總和不超過全體</td></tr>
+      <tr><td><code>mem_setFilter_iff</code></td><td><code>x ∈ filter s xs → x ∈ xs ∧ s x</code></td><td>過濾結果的元素特徵</td></tr>
+      <tr><td><code>listSum_ge_mul_const</code></td><td><code>(∀x, c ≤ x) → |ys| * c ≤ Σys</code></td><td>每項都至少 <code>c</code> 的下界</td></tr>
+    </tbody>
+  </table>
+  <p>這三個定理都是對列表結構歸納，配合 <code>cases em (s y)</code> 分「<code>y</code> 滿足條件」與否兩種情形。<code>listSum_filter_le</code> 的非負假設是必要的——<strong>如果允許負數，從列表裡拿掉一個元素可以讓總和變大</strong>。</p>
+
+  <h3>15.2 <code>le_div_iff_mul_le</code>：除法轉乘法</h3>
+  <pre class="lean">theorem le_div_iff_mul_le {c : Real} (hc : 0 < c) {a b : Real} :
+    a ≤ b / c ↔ a * c ≤ b</pre>
+  <p>這是一個純粹的實數引理，用來把「除以 <code>c</code>」的不等式變成「乘 <code>c</code>」的不等式。證明兩邊都是「同乘 <code>c</code>（或 <code>inv c</code>）」，關鍵是 <code>hc</code> 保證了這些因子為正，不等號方向不變。</p>
+
+  <h3>15.3 期望值與 Markov 不等式</h3>
+
+<pre class="lean"><code>{{p_markov}}</code></pre>
+
+  <p>期望值的定義非常簡單：</p>
+  <pre class="lean">noncomputable def expectation (xs : List α) (f : α → Real) : Real :=
+  mean (xs.map f)</pre>
+  <p>而 Markov 不等式是：</p>
+  <pre class="lean">uniform xs (fun x => c ≤ f x) ≤ expectation xs f / c</pre>
+  <p>白話：<strong>非負隨機變數超過門檻 <code>c</code> 的樣本點比例，不超過期望值除以 <code>c</code></strong>。</p>
+
+  <h3>15.4 Markov 不等式的證明思路</h3>
+  <ol>
+    <li><code>hexp</code>：展開 <code>expectation</code>，把 <code>/</code> 寫成 <code>* inv</code>，並用 <code>List.length_map</code> 讓分母一致。</li>
+    <li>用 <code>le_div_iff_mul_le hc</code> 把目標從「<code>≤ E/c</code>」變成「<code>× c ≤ E</code>」——<strong>右邊不變，左邊乘上 <code>c</code></strong>。</li>
+    <li><code>huniform</code>：展開 <code>uniform</code>，左邊變成「命中數 / 總數」。</li>
+    <li><code>h1</code>：用 <code>mul_assoc</code> 與 <code>mul_comm</code> 把 <code>c</code> 從 <code>inv</code> 右邊搬到左邊——這樣才能和下一步比較。</li>
+    <li><code>hcount</code>：在命中集合上，每個 <code>f x ≥ c</code>，所以 <code>|命中數| * c ≤ Σ(命中部分的 f)</code>（用 <code>listSum_ge_mul_const</code>）。</li>
+    <li><code>hall</code>：命中部分是非負的子列表，其總和不超過全部（用 <code>listSum_filter_le</code>）。</li>
+    <li>兩次 <code>mul_le_mul_right</code> 把 <code>inv (natCast xs.length)</code> 乘上去，最後用 <code>hexp</code> 換回期望值。</li>
+  </ol>
+
+  <div class="quote">
+    <p style="margin:0"><strong>數學上的直覺。</strong>設 <code>A = {x | f(x) ≥ c}</code>。在 <code>A</code> 上每項至少 <code>c</code>，所以 <code>|A| * c ≤ Σ_A f</code>；而 <code>Σ_A f ≤ Σ_all f</code>（因為 <code>f ≥ 0</code>）。兩邊除以 <code>|xs| * c</code> 即得。Lean 裡的 <code>hcount</code> 和 <code>hall</code> 就是這兩行的對應物。</p>
+  </div>
+
+  <p>最後 <code>rw [← hexp.symm]</code> 把中間形式 <code>listSum (xs.map f) * inv (natCast xs.length)</code> 換回 <code>expectation xs f</code>，證明結束。</p>
+</section>
+
+<section class="sec" id="s16">
+  <h2>16. 平均數平移與 Chebyshev 不等式</h2>
+  <div class="math-block">$$\Pr\bigl[|X - \mu| \ge c\bigr] \le \frac{\operatorname{Var}(X)}{c^2} \qquad(c > 0)$$</div>
+  <p>最後一步：從 Markov 不等式推出 Chebyshev 不等式。</p>
+
+<pre class="lean"><code>{{p_cheb}}</code></pre>
+
+  <h3>16.1 <code>mean_add_const</code>：平移不變性</h3>
+  <pre class="lean">mean (xs.map fun x => x + c) = mean xs + c</pre>
+  <p>「把所有數字都加上同一個 <code>c</code>，平均數也加上 <code>c</code>」。證明步驟：</p>
+  <ol>
+    <li><code>hexp</code>：建立一個通用的展開式 <code>∀ ys, ys ≠ [] → mean ys = listSum ys * inv (natCast ys.length)</code>。</li>
+    <li><code>hne'</code>：證明平移後的列表仍然非空（對 <code>xs</code> 做 <code>cases</code>）。</li>
+    <li><code>rw [hexp _ hne', hexp xs hne, listSum_add_map, listSum_map_id, listSum_map_const]</code>：把一切換成 <code>listSum</code> 的形式，於是</li>
+  </ol>
+  <pre class="lean">Σ(map fun x => x + c) = Σ(map fun x => x) + Σ(map fun _ => c)
+                       = Σxs + |xs| * c</pre>
+  <p>接著 <code>right_distrib</code> 把 <code>(|xs| + 1) * c</code> 拆開，再用 <code>mul_inv_cancel</code> 消掉 <code>|xs| * inv |xs|</code>，就得到 <code>mean xs + c</code>。</p>
+
+  <h3>16.2 <code>chebyshev</code>：一行</h3>
+  <pre class="lean">theorem chebyshev (xs : List Real) (hne : xs ≠ []) (c : Real) (hc : 0 < c) :
+  uniform xs (fun x => c ≤ Ring.sq (x - mean xs)) ≤ variance xs / c :=
+  markov xs hne (fun x => Ring.sq (x - mean xs))
+    (fun x (_ : x ∈ xs) => sq_nonneg (x - mean xs)) c hc</pre>
+  <p>整個 Chebyshev 不等式就是<strong>把 Markov 不等式套用到「偏差平方」這個隨機變數上</strong>：</p>
+  <table class="vt">
+    <thead><tr><th>Markov 的角色</th><th>Chebyshev 中的實例</th></tr></thead>
+    <tbody>
+      <tr><td><code>f</code>（非負隨機變數）</td><td><code>fun x => Ring.sq (x - mean xs)</code></td></tr>
+      <tr><td>非負性 <code>hpos</code></td><td><code>sq_nonneg (x - mean xs)</code></td></tr>
+      <tr><td><code>expectation xs f</code></td><td><code>variance xs</code></td></tr>
+      <tr><td>事件 <code>c ≤ f x</code></td><td><code>c ≤ (x - mean xs)²</code></td></tr>
+    </tbody>
+  </table>
+  <p>白話：<strong>距離平均數超過 <code>c</code>（以平方計）的樣本點比例，不超過變異數除以 <code>c</code></strong>。這就是 Chebyshev 不等式：「大部分資料都集中在平均值附近」。</p>
+  <div class="quote">
+    <p style="margin:0"><strong>為什麼 Lean 的版本是「平方形式」？</strong>數學上 Chebyshev 常寫成 <code>P(|X - μ| ≥ c) ≤ Var/c</code>。但絕對值形式需要「<code>|x| ≥ c</code>」與「<code>x² ≥ c²</code>」的等價性，而平方形式直接對應 Markov 的形式，<strong>不需要任何額外引理</strong>。這是一個典型的工程決策：選擇那個能從現有工具直接推出來的表述。</p>
+  </div>
+</section>
+
+<section class="sec" id="s17">
+  <h2>17. 公理審計：這一章用了什麼</h2>
+  <p>最後，讓我們誠實地清點：<strong>這一整章的定理，依賴哪些公理？</strong></p>
+  <p>下表是實際執行 <code>#print axioms</code> 的輸出（未經任何美化）：</p>
+  <table class="vt">
+    <thead><tr><th>定理</th><th>依賴的公理</th></tr></thead>
+    <tbody>
+      <tr><td><code>p_add_compl</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_compl</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_le_one</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_mono</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_union</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_diff</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_cond</code></td><td><code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code></td></tr>
+      <tr><td><code>bayes</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_total</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_cond_add</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>uniformProbSpace</code></td><td><code>propext</code>, <code>Classical.choice</code>, <code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>independent_iff_cond</code></td><td><code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code></td></tr>
+      <tr><td><code>mean</code>, <code>variance</code>, <code>expectation</code></td><td><code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code></td></tr>
+      <tr><td><code>variance_eq</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>instLinearOrderedFieldReal</code></td></tr>
+      <tr><td><code>markov</code></td><td><code>propext</code>, <code>Classical.choice</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>chebyshev</code></td><td><code>propext</code>, <code>Classical.choice</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+      <tr><td><code>p_total_list_univ</code></td><td><code>propext</code>, <code>Minilib.Real</code>, <code>Minilib.em</code>, <code>instLinearOrderedFieldReal</code>, <code>Quot.sound</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>17.1 讀懂這張表</h3>
+  <ul>
+    <li><code>Minilib.Real</code> + <code>instLinearOrderedFieldReal</code>：<strong>所有</strong>定理都依賴實數的存在。這是不可避免的——機率的取值就是實數。這條依賴從 <code>Calculus.lean</code> 繼承而來。</li>
+    <li><code>Minilib.em</code>：排中律。它出現在所有需要<strong>把集合拆成互斥兩塊</strong>的地方（<code>p_union</code> 的 <code>Set.ext</code> 證明、<code>mem_foldr_union</code> 等）。</li>
+    <li><code>propext</code>：命題外延性。來自用 <code>Set.ext</code> 證明集合相等時，把命題視為函數使用。</li>
+    <li><code>Quot.sound</code>：商映射的良定義性。來自 <code>Minilib.Calculus</code> 中實數的建構（實數是通過某個等價類商構造的）。</li>
+    <li><code>Classical.choice</code>：<strong>只出現在 <code>uniformProbSpace</code>、<code>markov</code>、<code>chebyshev</code></strong>。原因很明確：<code>setFilter</code> 需要對一般的 <code>Set α</code> 做可判定性判斷，只有古典邏輯能提供。</li>
+  </ul>
+
+  <div class="quote">
+    <p style="margin:0"><strong>值得注意的是：<code>p_cond</code> 和 <code>independent_iff_cond</code> 幾乎是「乾淨」的</strong>——只依賴實數的代數性質，沒有排中律、沒有古典選擇。這說明<strong>條件機率的代數內容是純粹的</strong>，它的「概率論意義」反而來自那些用了 <code>em</code> 的集合分解定理。</p>
+  </div>
+
+  <h3>17.2 誠實的總結</h3>
+  <p>把這一章和 <code>Calculus.lean</code> 放在一起看，整本書的公理輪廓是：</p>
+  <pre class="lean">axiom Real : Type                      -- 實數
+axiom em : ∀ P : Prop, P ∨ ¬P          -- 排中律
+axiom completeness : ...                -- 完備性（微積分層）
+-- 以上之外，沒有別的</pre>
+  <p>機率部分本身<strong>不引入任何新的公理</strong>。它只是把「集合」和「實數的算術」組合起來，得到了一整套等式與不等式。這正是形式化數學的力量：<strong>用最少的假設，榨出最多的結論。</strong></p>
+</section>

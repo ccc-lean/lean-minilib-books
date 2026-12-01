@@ -1,0 +1,122 @@
+<section class="sec" id="s7">
+  <h2>7. 均勻分佈：把公理真的實現出來</h2>
+  <p>到目前為止，<code>ProbSpace</code> 都只是一個「假設」。我們還不知道這樣的東西<strong>是否真的存在</strong>。如果五條公理互相矛盾，那麼前面所有定理都是空話（原理上仍成立，但毫無意義）。</p>
+  <p>本章的任務就是<strong>造出一個具體的例子</strong>。</p>
+
+<pre class="lean"><code>{{p_uniform}}</code></pre>
+
+  <h3>7.1 <code>setFilter</code>：依條件過濾列表</h3>
+  <pre class="lean">noncomputable def setFilter (s : Set α) : List α → List α
+  | [] => []
+  | x :: xs => if s x then x :: setFilter s xs else setFilter s xs</pre>
+  <p>這就是「保留所有滿足 <code>s</code> 的元素」。它的遞迴定義很直觀，但有一個細節：<code>if s x</code> 需要一個可判定性，而一般的 <code>Set α</code> 沒有。因此這個定義是 <code>noncomputable</code>——Lean 用<strong>古典可判定性</strong>（基於 <code>Classical.choice</code>）來決定分支。</p>
+  <div class="quote">
+    <p style="margin:0"><strong>「noncomputable」不是「不能寫」，而是「不能跑」。</strong>它表示這個函數在邏輯上完全合法、可以拿來證明任何事，但在程式語言的意義上沒有可執行的實作。這是 Lean 裡處理「存在但不可計算」的對象的標準手段。</p>
+  </div>
+
+  <h3>7.2 三個計數引理</h3>
+  <table class="vt">
+    <thead><tr><th>定理</th><th>命題</th><th>白話</th></tr></thead>
+    <tbody>
+      <tr><td><code>setFilter_empty</code></td><td><code>setFilter ∅ xs = []</code></td><td>沒有任何元素滿足空集，所以什麼都留不下</td></tr>
+      <tr><td><code>length_setFilter_univ</code></td><td><code>|filter univ xs| = |xs|</code></td><td>過濾全集，原樣保留</td></tr>
+      <tr><td><code>length_setFilter_union</code></td><td><code>|filter (s ∪ t) xs| = |filter s xs| + |filter t xs|</code></td><td>互斥時計數可加</td></tr>
+    </tbody>
+  </table>
+  <p>第三個定理是公理可加性的<strong>列表版本</strong>，它的證明用了對列表結構的歸納，每一步分「<code>x ∈ s</code>」「<code>x ∈ t</code>」「都不在」三種情形，與 <code>p_union</code> 裡用 <code>em</code> 分支是同一個思路。</p>
+  <p>在 <code>length_setFilter_union</code> 裡還能看到一個細節：當 <code>x ∈ s</code> 且 <code>x ∉ s</code> 不成立時，由互斥性立刻得到 <code>¬ t x</code>（<code>htn</code>）——<strong>互斥性在這裡被「消費」掉了，讓 <code>ite</code> 的三個分支都能用 <code>ite_eq_left</code> / <code>ite_eq_right</code> 化簡</strong>。</p>
+
+  <h3>7.3 <code>uniform</code> 與它的兩個基本值</h3>
+  <pre class="lean">noncomputable def uniform (xs : List α) (s : Set α) : Real :=
+  natCast (setFilter s xs).length / natCast xs.length</pre>
+  <p>這就是最直覺的機率：<strong>命中事件的比例</strong>。用 <code>natCast</code> 把 <code>Nat</code> 的計數提升到 <code>Real</code>（Minilib 的 <code>Calculus.lean</code> 提供了這個提升及其基本性質）。</p>
+  <p><code>uniform_empty</code> 與 <code>uniform_full</code> 分別對應公理的 <code>p_empty</code> 與 <code>p_full</code>。它們都是把 <code>uniform</code> 展開成 <code>show</code>，然後用 <code>rw</code> 消掉過濾，再處理除法。</p>
+</section>
+
+<section class="sec" id="s8">
+  <h2>8. <code>uniformProbSpace</code>：公理的模型</h2>
+  <p>現在可以做那個關鍵的組裝了：把 <code>uniform</code> 當作 <code>P</code>，驗證五條公理全部成立。</p>
+
+<pre class="lean"><code>{{p_model}}</code></pre>
+
+  <h3>8.1 五個欄位逐一檢查</h3>
+  <pre class="lean">noncomputable def uniformProbSpace (xs : List α) (hne : xs ≠ []) : ProbSpace α where
+  P := uniform xs
+  p_nonneg := by ...                    -- 商非負
+  p_empty := uniform_empty xs            -- P ∅ = 0
+  p_full := uniform_full xs hne          -- P univ = 1
+  p_add := by ...                        -- 計數可加性</pre>
+  <p>前兩個欄位直接複用前面證好的定理。第三個（<code>p_nonneg</code>）需要一點算術：</p>
+  <pre class="lean">refine mul_nonneg (natCast_nonneg _) ?_
+exact le_of_lt (inv_pos (natCast_pos _ (list_length_pos hne)))</pre>
+  <p>即「被除數非負（計數）且除數的倒數非負（長度為正）」，所以商非負。這裡 <code>list_length_pos hne</code> 是關鍵：它保證 <code>xs.length > 0</code>，因此倒數存在且為正。</p>
+
+  <h3>8.2 可加性的驗證</h3>
+  <p><code>p_add</code> 的驗證是整個模型的核心：</p>
+  <pre class="lean">natCast (setFilter s xs).length * inv (natCast xs.length)
+  + natCast (setFilter t xs).length * inv (natCast xs.length)
+  = natCast (setFilter (s ∪ t) xs).length * inv (natCast xs.length)</pre>
+  <p>處理順序很講究：</p>
+  <ol>
+    <li><code>rw [length_setFilter_union hd]</code>：把左邊的兩個計數換成聯集的一個計數。</li>
+    <li><code>rw [natCast_add]</code>：把 <code>natCast a + natCast b</code> 合併成 <code>natCast (a + b)</code>。</li>
+    <li><code>rw [Ring.right_distrib]</code>：分配律把 <code>inv (natCast xs.length)</code> 提出來。</li>
+  </ol>
+  <p>做完之後，兩邊都是 <code>natCast (setFilter (s ∪ t) xs).length * inv (natCast xs.length)</code>，正好是 <code>uniform xs (s ∪ t)</code> 展開後的形式。</p>
+
+  <h3>8.3 為什麼這很重要</h3>
+  <div class="quote">
+    <p style="margin:0"><strong>相對一致性。</strong>我們沒有證明「存在一個真實的機率空間」（那需要無限集合與測度論），但我們證明了「<strong>若五條公理可滿足，則它們至少彼此不矛盾</strong>」——具體地，存在一個 <code>ProbSpace</code> 實例。在實務上，這意味著前面所有定理都不會因為公理系統本身有問題而失去意義。</p>
+  </div>
+  <p>順帶一提，<code>uniform_pos</code> 給出更強的結論：如果事件確實命中了某個樣本點，那麼機率<strong>嚴格大於零</strong>（不僅是非負）。這在有限樣本模型裡是顯然的——命中意味著計數至少是 1。</p>
+</section>
+
+<section class="sec" id="s9">
+  <h2>9. 獨立性</h2>
+  <div class="math-block">$$\mathrm{Ind}(s,t) :\equiv\; P(s \cap t) = P(s) \cdot P(t)$$</div>
+  <p>兩個事件「獨立」的意思是：知道其中一個發生，不影響另一個的機率。形式化為：</p>
+
+<pre class="lean"><code>{{p_indep}}</code></pre>
+
+  <h3>9.1 定義與三個性質</h3>
+  <pre class="lean">def Independent (s t : Set Ω) : Prop := P (s ∩ t) = P s * P t</pre>
+  <table class="vt">
+    <thead><tr><th>定理</th><th>命題</th><th>直覺</th></tr></thead>
+    <tbody>
+      <tr><td><code>independent_symm</code></td><td><code>Ind(s,t) → Ind(t,s)</code></td><td>獨立是對稱的</td></tr>
+      <tr><td><code>independent_compl_left</code></td><td><code>Ind(s,t) → Ind(sᶜ,t)</code></td><td>對一邊取補集仍獨立</td></tr>
+      <tr><td><code>independent_compl_right</code></td><td><code>Ind(s,t) → Ind(s,tᶜ)</code></td><td>對另一邊取補集仍獨立</td></tr>
+      <tr><td><code>independent_iff_cond</code></td><td><code>Ind(s,t) ↔ P(s|t) = P s</code></td><td>「獨立」就是「條件化不改變機率」</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.2 對稱性：一行</h3>
+  <p><code>independent_symm</code> 的證明只要兩個 <code>rw</code>：</p>
+  <pre class="lean">show P (t ∩ s) = P t * P s
+rw [inter_comm t s, h, mul_comm]</pre>
+  <p>第一個 <code>rw</code> 把交集換成另一個順序，第二個用獨立性假設，第三個交換乘法。這說明<strong>交集與乘法都是對稱的</strong>，所以獨立性也是。</p>
+
+  <h3>9.3 取補集：需要 <code>p_diff</code></h3>
+  <p><code>independent_compl_left</code> 稍微有趣一點。核心是把 <code>compl s ∩ t</code> 改寫成 <code>t \ s</code>：</p>
+  <pre class="lean">have h1 : compl s ∩ t = t \ s := by
+  refine ext fun a => ?_
+  constructor
+  · intro hh; exact ⟨hh.right, hh.left⟩   -- a ∈ t 且 ¬ a ∈ s
+  · intro hh; exact ⟨hh.right, hh.left⟩</pre>
+  <p>然後用 <code>p_diff</code> 得到 <code>P (t \ s) = P t - P (s ∩ t)</code>，再代入獨立性 <code>P (s ∩ t) = P s * P t</code>：</p>
+  <pre class="lean">P t - P s * P t = (1 - P s) * P t = P (compl s) * P t</pre>
+  <p>中間那一串 <code>sub_eq_add_neg</code>、<code>right_distrib</code>、<code>one_mul</code>、<code>neg_mul</code> 就是在做「把減法展開成加負數，再用分配律」的機械操作。</p>
+
+  <h3>9.4 最重要的定理：獨立 ⟺ 條件化不改變機率</h3>
+  <p><code>independent_iff_cond</code> 把「獨立」這個代數條件和「條件機率等於無條件機率」這個概率論直覺連結起來：</p>
+  <pre class="lean">Independent s t ↔ p_cond s t ht = P s</pre>
+  <p>雙向證明的寫法值得看：</p>
+  <ul>
+    <li><strong>正向</strong>：從 <code>P (s ∩ t) = P s * P t</code> 出發，兩邊同乘 <code>inv (P t)</code>，用 <code>mul_assoc</code> 與 <code>mul_comm</code> 把 <code>P t * inv (P t)</code> 湊到一起，再用 <code>mul_inv_cancel</code> 消掉。</li>
+    <li><strong>反向</strong>：從 <code>P (s ∩ t) * inv (P t) = P s</code> 出發，兩邊同乘 <code>P t</code>，同樣用 <code>mul_assoc</code> 重組，再用 <code>inv_mul_cancel</code> 消掉。</li>
+  </ul>
+  <p>兩個方向都是「同乘（或同除）<code>P t</code>」。<strong>這正是「條件化」在代數上的全部意義：把機率除以 <code>P t</code>。</strong></p>
+  <div class="quote">
+    <p style="margin:0"><strong>為什麼需要 <code>ht : P t ≠ 0</code>？</strong>因為條件機率是<em>除法</em>。若 <code>P t = 0</code>，條件機率無法定義，「獨立」這個概念也就沒有意義（<code>P (s ∩ t) = 0 = P s * 0</code> 對任何 <code>s</code> 都成立，毫無資訊量）。</p>
+  </div>
+</section>

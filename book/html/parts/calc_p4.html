@@ -1,0 +1,186 @@
+<section class="sec" id="s8">
+  <h2>8. 絕對值 <span class="mono">abs</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_abs}}</code></pre>
+<div class="math-block">$$|x| = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">abs</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">noncomputable def abs (x : F) : F := if 0 ≤ x then x else -x</span>。<br>
+      <strong>型別</strong>：<span class="mono">F → F</span>。<br>
+      <strong>定義</strong>：<span class="mono">if 0 ≤ x then x else -x</span>——<strong>用 if-then-else</strong> 定義分支。<br>
+      <strong>為什麼 noncomputable？</strong>因為 <span class="mono">if</span> 需要<strong>判定</strong> <span class="mono">0 ≤ x</span>，而一般的有序域上無法計算。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">x</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：取絕對值的元素。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span>（<span class="mono">abs_of_nonneg</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">0 ≤ x</span>。<br>
+      <strong>作用</strong>：推出 <span class="mono">abs x = x</span>——<span class="mono">if</span> 的分支被確定。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">x, y</span>（<span class="mono">abs_le</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：<span class="mono">abs x ≤ y</span> 的兩端。<br>
+      <strong>這條定理很重要</strong>：它說「<span class="mono">|x| ≤ y</span>」等價於「<span class="mono">-y ≤ x ≤ y</span>」——<strong>把絕對值不等式變成兩個普通不等式</strong>。</dd>
+</dl>
+<h3>8.1 三角不等式</h3>
+<pre class="lean"><code>{{c_tri}}</code></pre>
+<div class="math-block">$$|a + b| \le |a| + |b|$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">a, b</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：三角不等式的兩項。</dd>
+</dl>
+<div class="warn">
+  <strong>三角不等式是整個分析的<strong>工作馬</strong>。</strong><br>
+  沒有它，極限的加法／乘法法則都推不出來——因為「兩個函數的誤差相加」需要把誤差<strong>合併</strong>，而合併的界就是三角不等式。<br>
+  回顧 §11 的 <span class="mono">lim_add</span>：<span class="mono">htri</span> 那一行正是三角不等式。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2>9. <span class="mono">min</span> / <span class="mono">max</span> 與 <span class="mono">half</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_mm}}</code></pre>
+<h3>9.1 <span class="mono">min</span> / <span class="mono">max</span></h3>
+<table class="vt">
+<thead><tr><th>定理</th><th>敘述</th></tr></thead>
+<tbody>
+<tr><td class="mono">min_le_left</td><td>$\min(a, b) \le a$</td></tr>
+<tr><td class="mono">min_le_right</td><td>$\min(a, b) \le b$</td></tr>
+<tr><td class="mono">lt_min</td><td>$a &lt; b \wedge a &lt; c \Rightarrow a &lt; \min(b, c)$</td></tr>
+<tr><td class="mono">le_max_left</td><td>$a \le \max(a, b)$</td></tr>
+<tr><td class="mono">le_max_right</td><td>$b \le \max(a, b)$</td></tr>
+<tr><td class="mono">max_lt</td><td>$a &lt; c \wedge b &lt; c \Rightarrow \max(a, b) &lt; c$</td></tr>
+</tbody>
+</table>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">hb, hc</span>（<span class="mono">lt_min</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a &lt; b</span>、<span class="mono">a &lt; c</span>。<br>
+      <strong>作用</strong>：<span class="mono">a</span> 同時小於兩個數，所以小於它們的最小值。<br>
+      <strong>用途</strong>：極限證明裡要取 <span class="mono">min δ1 δ2</span>——<span class="mono">δ</span> 要<strong>同時</strong>滿足兩個條件。</dd>
+</dl>
+<h3>9.2 <span class="mono">half</span>：ε-δ 的靈魂</h3>
+<div class="math-block">$$\text{half}\ \varepsilon = \varepsilon \cdot (1+1)^{-1} = \frac{\varepsilon}{2}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">half</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">noncomputable def half (ε : F) : F := ε * inv (1 + 1)</span>。<br>
+      <strong>型別</strong>：<span class="mono">F → F</span>。<br>
+      <strong>定義</strong>：<span class="mono">ε * inv (1 + 1)</span>——<strong>用 <span class="mono">1 + 1</span> 而不是 <span class="mono">2</span></strong>！<br>
+      <strong>為什麼？</strong>因為 <span class="mono">2</span> 需要 <span class="mono">OfNat</span> 實例與 <span class="mono">natCast</span>，而 <span class="mono">1 + 1</span> <strong>永遠存在</strong>（<span class="mono">One</span> 與 <span class="mono">Add</span> 是域的結構）。<br>
+      <strong>這是「一般化」思維的漂亮例子</strong>：在<strong>任何</strong>有序域裡都可以定義「一半」。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">ε</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：要被折半的量。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span>（<span class="mono">half_pos</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">0 &lt; ε</span>。<br>
+      <strong>作用</strong>：推出 <span class="mono">0 &lt; half ε</span>——正數的一半仍為正。</dd>
+</dl>
+<div class="ok">
+  <strong>「ε/2 技巧」的意義。</strong><br>
+  極限的加法法則要處理兩個誤差，於是每個都給 <span class="mono">ε/2</span>，加起來正好是 <span class="mono">ε</span>。<br>
+  <span class="mono">half_add</span>（<span class="mono">half ε + half ε = ε</span>）正是這個技巧的<strong>代數核心</strong>。<br>
+  <strong>沒有 <span class="mono">half</span> 就沒有 ε-δ 證明</strong>——這是本章最重要的工具之一。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s10">
+  <h2>10. 極限 <span class="mono">TendsTo</span>：ε-δ 語言 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_lim}}</code></pre>
+<div class="math-block">$$f(x) \to L \;\text{當}\; x \to a \quad\equiv\quad \forall \varepsilon > 0,\; \exists \delta > 0,\; \forall x,\; x \neq a \Rightarrow |x - a| < \delta \Rightarrow |f(x) - L| < \varepsilon$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-builtin)">TendsTo</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">def TendsTo (f : F → F) (a L : F) : Prop</span>。<br>
+      <strong>型別</strong>：<span class="mono">(F → F) → F → F → Prop</span>。<br>
+      <strong>四層量化</strong>：<br>
+      ① <span class="mono">∀ ε</span>——對<strong>所有</strong>精度；<br>
+      ② <span class="mono">0 < ε →</span>——只考慮正的；<br>
+      ③ <span class="mono">∃ δ, 0 < δ ∧ ∀ x, …</span>——<strong>依賴 ε</strong> 選一個鄰域半徑；<br>
+      ④ <span class="mono">x ≠ a → |x-a| < δ → |f x - L| < ε</span>——在這個鄰域裡，<strong>除了 a 本身</strong>，函數值都接近極限。<br>
+      <strong>為什麼排除 <span class="mono">x = a</span>？</strong>因為極限只看<strong>附近</strong>的行為，不看點本身的函數值（否則 <span class="mono">x = a</span> 處的不連續會妨礙極限存在）。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">f</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F → F</span>。<br>
+      <strong>作用</strong>：被考察的函數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">a, L</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：極限點與極限值。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">ε</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">intro ε hε</span> 的量化變數。<br>
+      <strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：逼近精度。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hε</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">0 &lt; ε</span>。<br>
+      <strong>作用</strong>：<span class="mono">ε</span> 為正。</dd>
+</dl>
+<h3>10.1 <span class="mono">lim_const</span>：常函數的極限</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">c, a</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：常數值與極限點。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
+      <strong>作用</strong>：<span class="mono">intro x _ _</span>——<strong>後兩個假設用底線略過</strong>，因為常函數的極限跟 <span class="mono">x</span> 無關。</dd>
+</dl>
+<div class="math-block">$$\lim_{x \to a} c = c$$</div>
+  </div>
+</section>
+
+<section class="sec" id="s11">
+  <h2>11. 極限的運算律：<span class="mono">lim_add</span> <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code>{{c_limadd}}</code></pre>
+<div class="math-block">$$\lim_{x \to a} (f(x) + g(x)) = \lim f + \lim g$$</div>
+<h3>11.1 證明的骨架</h3>
+<table class="vt">
+<thead><tr><th>步驟</th><th>內容</th></tr></thead>
+<tbody>
+<tr><td>① 取半個 ε</td><td><span class="mono">hh : 0 &lt; half ε</span>——給兩個函數各用 <span class="mono">ε/2</span></td></tr>
+<tr><td>② 取得 δ₁, δ₂</td><td>對 <span class="mono">f</span> 與 <span class="mono">g</span> 各用 <span class="mono">half ε</span> 問一次</td></tr>
+<tr><td>③ 取最小 δ</td><td><span class="mono">min δ1 δ2</span>——同時滿足兩個條件</td></tr>
+<tr><td>④ 分別逼近</td><td><span class="mono">hd1</span>、<span class="mono">hd2</span>——用 <span class="mono">min_le_left</span> / <span class="mono">min_le_right</span></td></tr>
+<tr><td>⑤ 誤差相加</td><td><span class="mono">hsum</span>——兩個 &lt; half ε 加起來 &lt; ε</td></tr>
+<tr><td>⑥ 三角不等式</td><td><span class="mono">htri</span>——把總誤差壓到兩項誤差之和</td></tr>
+</tbody>
+</table>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">f, g</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{f g : F → F}</span>，<strong>隱式</strong>參數。<br>
+      <strong>型別</strong>：<span class="mono">F → F</span>。<br>
+      <strong>作用</strong>：兩個被相加的函數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hf, hg</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">TendsTo f a L</span>、<span class="mono">TendsTo g a M</span>。<br>
+      <strong>作用</strong>：兩個極限假設。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hh</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">0 &lt; half ε</span>。<br>
+      <strong>作用</strong>：<strong>ε/2 技巧的起點</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">δ1, h1</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">cases hf (half ε) hh with | intro δ1 h1</span> 的分支綁定。<br>
+      <strong>型別</strong>：<span class="mono">h1 : 0 < δ1 ∧ ∀ x, …</span>。<br>
+      <strong>作用</strong>：<span class="mono">f</span> 的逼近控制。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">δ2, h2</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">h2 : 0 < δ2 ∧ ∀ x, …</span>。<br>
+      <strong>作用</strong>：<span class="mono">g</span> 的逼近控制。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hd1, hd2</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">abs (x - a) < δ1</span>、<span class="mono">abs (x - a) < δ2</span>。<br>
+      <strong>作用</strong>：<span class="mono">min δ1 δ2</span> 的兩個下界，分別推出 <span class="mono">x</span> 對兩個函數都夠近。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hfε, hgε</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">abs (f x - L) &lt; half ε</span>、<span class="mono">abs (g x - M) &lt; half ε</span>。<br>
+      <strong>作用</strong>：兩個函數各自的逼近結論。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">hsum</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">abs (f x - L) + abs (g x - M) &lt; half ε + half ε</span>。<br>
+      <strong>作用</strong>：誤差之和 &lt; ε。</dd>
+  <dt><span class="mono" style="color:var(--r-local)">htri</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">abs (f x + g x - (L + M)) ≤ abs (f x - L) + abs (g x - M)</span>。<br>
+      <strong>作用</strong>：<strong>三角不等式</strong>——把「整體誤差」壓到「兩項誤差之和」。<br>
+      <strong>技巧</strong>：<span class="mono">rw [CommRing.add_sub_add]</span> 先把 <span class="mono">f x + g x - (L + M)</span> 展開成 <span class="mono">(f x - L) + (g x - M)</span>，才能套 <span class="mono">abs_triangle</span>。</dd>
+</dl>
+<div class="ok">
+  <strong>「取 min」的通用套路。</strong><br>
+  當一個 <span class="mono">δ</span> 要同時滿足多個條件時，正確做法是：<br>
+  ① 每個條件各自取得一個 <span class="mono">δᵢ</span>；<br>
+  ② 取 <span class="mono">min δ₁ δ₂ ⋯</span>；<br>
+  ③ 用 <span class="mono">min_le_left</span> / <span class="mono">min_le_right</span> 從「小於 min」推出「小於每個 <span class="mono">δᵢ</span>」。<br>
+  <strong>這是整個 ε-δ 證明最常見的樣板</strong>，後面的 <span class="mono">lim_mul</span>（三個條件）會用到同一招。
+</div>
+  </div>
+</section>
