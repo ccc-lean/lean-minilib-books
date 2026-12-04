@@ -4,6 +4,8 @@ Books for [lean-minilib](https://github.com/lean-minilib).
 
 ## 電子書（`html/`）
 
+線上閱讀： https://ccc-lean.github.io/lean-minilib-books/html/
+
 總目錄：[`html/index.html`](html/index.html)
 
 | 書 | 說明 |
