@@ -1,0 +1,108 @@
+<section class="sec" id="s1">
+  <h2>10.1 大數法則的問題 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">擲 1000 次硬幣，「正面的比例」會是多少？</p>
+
+    <p>第 9 章告訴我們：$E[X]=np$、$\mathrm{Var}(X)=np(1-p)$。
+    所以如果只看<strong>絕對</strong>偏差，$X$ 的典型波動是 $\sqrt{np(1-p)}$——
+    隨 $n$ 變大而變大。</p>
+
+    <p>但我們真正關心的是<strong>比例</strong> $X/n$：它會不會愈來愈接近 $p$？</p>
+
+    <div class="box def">
+      <div class="hd">定義（偏差機率）</div>
+      <p>$$\mathrm{devProb}(n,p,\varepsilon) = P\bigl(|X - np| \ge n\varepsilon\bigr).$$</div>
+      <p>這正是「$|X/n - p|\ge\varepsilon$」的機率。</p>
+    </div>
+
+    {{lean:dp_devProb|對照：偏差機率的定義}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 弱大數法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（弱大數法則，有限形式）</div>
+      <p>若 $0\le p\le 1$ 且 $\varepsilon>0$，則</p>
+      <div class="math-block">$$n\,\varepsilon^2\,\mathrm{devProb}(n,p,\varepsilon) \le p(1-p).$$</div>
+    </div>
+
+    {{lean:dp_weak_lln|對照：弱大數法則（有限形式）}}
+
+    <h3>證明的 idea</h3>
+    <p>直接用第 9 章的 Chebyshev 不等式，除以 $n^2$：</p>
+    <div class="math-block">$$
+  P\bigl(|X-np|\ge n\varepsilon\bigr)
+  \le \frac{np(1-p)}{n^2\varepsilon^2}
+  = \frac{p(1-p)}{n\varepsilon^2}.
+  $$</div>
+    <p>移項即得定理的式子。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（弱大數法則，極限形式）</div>
+      <p>對每個固定的 $\varepsilon>0$，</p>
+      <div class="math-block">$$\mathrm{devProb}(n,p,\varepsilon)\ \longrightarrow\ 0 \qquad (n\to\infty).$$</div>
+    </div>
+
+    {{lean:dp_weak_lln_tendsTo|對照：弱大數法則（極限形式）}}
+
+    <h3>證明的 idea：夾擠</h3>
+    <p>由有限形式：</p>
+    <div class="math-block">$$
+  0 \le \mathrm{devProb}(n,p,\varepsilon) \le \frac{p(1-p)}{n\varepsilon^2}.
+  $$</div>
+    <p>右邊 $\to 0$（因為 $1/n\to 0$），所以由<strong>夾擠定理</strong>，中間也 $\to 0$。</p>
+
+    <div class="box note">
+      <div class="hd">夾擠定理在 Lean 裡</div>
+      <p><code>weak_lln_tendsTo</code> 的最後一行是
+      <code>exact seq_squeeze hnn hupper (seq_const 0) hw</code>——
+      <code>seq_squeeze</code> 就是夾擠定理。</p>
+      <p>這是本庫第一次出現「序列趨近某個極限」的敘述，
+      也預告了第 11 章中央極限定理的寫法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 大數法則的意義 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">「頻數 ≈ 機率 × 次數」</div>
+      <p>弱大數法則說：擲 $n$ 次，正面的<strong>比例</strong>幾乎必然接近 $p$。</p>
+      <p>所以我們可以用「實驗得到的比例」來<strong>估計</strong>機率 $p$。
+      這是<strong>統計推論</strong>最基本的手法——也是統計學存在的理由。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：估計 $\pi$</div>
+      <p>在單位圓內隨機取點，落在圓內的比例趨近 $\pi/4$。
+      取 $10^6$ 個點，比例的標準差是 $\sqrt{p(1-p)/n}\approx 0.00028$——
+      所以「盧谷恭親手算圓周率」這類方法的<strong>精度</strong>是可以算出來的。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">弱大數法則<strong>不</strong>保證什麼</div>
+      <p>它只說「對<strong>每個固定的</strong> $\varepsilon$，偏差機率趨於 0」。
+      它<strong>不</strong>保證：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>偏差一定會<strong>趨於</strong> 0（事實上通常不會——它會一直抖動）；</li>
+        <li>對<strong>所有</strong> $\varepsilon$ 同時成立（$n$ 與 $\varepsilon$ 會互相牽制）。</li>
+      </ul>
+      <p>第 11 章的中央極限定理會告訴你「抖動」的<strong>確切大小</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>偏差機率</strong> $\mathrm{devProb}(n,p,\varepsilon)=P(|X-np|\ge n\varepsilon)$。</li>
+      <li><strong>弱大數法則</strong>：$n\varepsilon^2\,\mathrm{devProb}\le p(1-p)$，且 $\mathrm{devProb}\to0$。</li>
+      <li>證明用 Chebyshev + <strong>夾擠</strong>。</li>
+      <li>意義：可以用實驗比例<strong>估計</strong>機率。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　Lebesgue 測度 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="半直線可測、λ((p,q]) = q − p、λ(ℝ) = 1">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 10 章　Lebesgue 測度</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 半直線的可測性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">最難的一步：證明 $(-\infty,c]$ 是可測的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（半直線）</div>
+      <p>$$(-\infty,c] = \{x : x\le c\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半直線的定義<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Iic</span> (c : <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; x ≤ c</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這是最難的一步</div>
+      <p>因為 $\lambda^*$ 是用「區間覆蓋」定義的，而 $(-\infty,c]$ 是<strong>無界的</strong>——
+      要覆蓋它，總長必須無窮大。</p>
+      <p>所以必須證明：不管怎麼覆蓋 $\lambda^*(t)$，
+      切開之後的兩塊加起來<strong>不會超過</strong> $\lambda^*(t)$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">引理（切開區間）</div>
+      <p>區間 $(a,b)$ 可以在 $c$ 處切成兩段，總長至多 $(b-a)+\delta$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：在 c 處切開區間<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">split_length</span> (a b c δ : <span class="bi">Real</span>) (hab : a ≤ b) (hδ : <span class="num">0</span> &lt; δ) :
+    ∃ p : (<span class="bi">Real</span> × <span class="bi">Real</span>) × (<span class="bi">Real</span> × <span class="bi">Real</span>), p.<span class="num">1</span>.<span class="num">1</span> ≤ p.<span class="num">1</span>.<span class="num">2</span> ∧ p.<span class="num">2</span>.<span class="num">1</span> ≤ p.<span class="num">2</span>.<span class="num">2</span> ∧
+      (p.<span class="num">1</span>.<span class="num">2</span> - p.<span class="num">1</span>.<span class="num">1</span>) + (p.<span class="num">2</span>.<span class="num">2</span> - p.<span class="num">2</span>.<span class="num">1</span>) ≤ (b - a) + δ ∧
+      (∀ x, a &lt; x → x &lt; b → x ≤ c → p.<span class="num">1</span>.<span class="num">1</span> &lt; x ∧ x &lt; p.<span class="num">1</span>.<span class="num">2</span>) ∧
+      (∀ x, a &lt; x → x &lt; b → c &lt; x → p.<span class="num">2</span>.<span class="num">1</span> &lt; x ∧ x &lt; p.<span class="num">2</span>.<span class="num">2</span>) := <span class="kw">by</span>
+  by_cases h1 : b ≤ c
+  · <span class="kw">exact</span> ⟨((a, b), (b, b)), hab, le_refl b, <span class="kw">by</span> grind, <span class="kw">fun</span> x h2 h3 _ =&gt; ⟨h2, h3⟩, <span class="kw">fun</span> x _ h3 h4 =&gt; <span class="kw">by</span> grind⟩
+  · by_cases h2 : c ≤ a
+    · <span class="kw">exact</span> ⟨((a, a), (a, b)), le_refl a, hab, <span class="kw">by</span> grind, <span class="kw">fun</span> x h3 _ h5 =&gt; <span class="kw">by</span> grind, <span class="kw">fun</span> x h3 h4 _ =&gt; ⟨h3, h4⟩⟩
+    · <span class="kw">exact</span> ⟨((a, c + δ), (c, b)), <span class="kw">by</span> grind, <span class="kw">by</span> grind, <span class="kw">by</span> grind, <span class="kw">fun</span> x h3 _ h5 =&gt; ⟨h3, <span class="kw">by</span> grind⟩,
+        <span class="kw">fun</span> x _ h4 h5 =&gt; ⟨h5, h4⟩⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（半直線可測）</div>
+      <p>$(-\infty,c]$ 是 Carathéodory 可測的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半直線可測<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_Iic</span> (c : <span class="bi">Real</span>) : lebOuterMeasure.<span class="bi">IsCara</span> (<span class="bi">Iic</span> c) := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">OuterMeasure</span>.isCara_of_le; <span class="kw">intro</span> t
+  <span class="kw">show</span> lebOuter (t ∩ <span class="bi">Iic</span> c) + lebOuter (t \ <span class="bi">Iic</span> c) ≤ lebOuter t
+  <span class="kw">apply</span> <span class="bi">le_of_forall_pos_le2</span>; <span class="kw">intro</span> ε hε
+  obtain ⟨<span class="bi">S</span>, ⟨a, b, ⟨hab, hcov⟩, hS⟩, hSlt⟩ := exists_cover_lt t hε
+  obtain ⟨w, hw, hwS⟩ := exists_pos_weights hε
+  obtain ⟨<span class="bi">P</span>, hP⟩ := <span class="bi">Classical</span>.axiomOfChoice <span class="kw">fun</span> n =&gt; <span class="bi">split_length</span> (a n) (b n) c (w n) (hab n) (hw n)
+  <span class="kw">have</span> hl1 : ∀ n, <span class="num">0</span> ≤ (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">1</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hP n).<span class="num">1</span>; grind
+  <span class="kw">have</span> hl2 : ∀ n, <span class="num">0</span> ≤ (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">1</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hP n).<span class="num">2</span>.<span class="num">1</span>; grind
+  <span class="kw">have</span> hbig : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; (b n - a n) + w n) (<span class="bi">S</span> + ε) := <span class="kw">by</span>
+    <span class="kw">have</span> := seq_add hS hwS
+    <span class="kw">intro</span> δ hδ; obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> δ hδ
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">rw</span> [partialSum_add]; <span class="kw">exact</span> hN n hn⟩
+  <span class="kw">have</span> hbig0 : ∀ n, <span class="num">0</span> ≤ (b n - a n) + w n := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := hab n; <span class="kw">have</span> := hw n; grind
+  <span class="kw">have</span> hsumle : ∀ n, partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n ≤ <span class="bi">S</span> + ε :=
+    <span class="kw">fun</span> n =&gt; le_trans _ _ _ (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; (hP k).<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span>) n)
+      (le_lim_of_mono (partialSum_mono hbig0) hbig n)
+  obtain ⟨<span class="bi">S1</span>, hS1, _⟩ := <span class="bi">exists_hasSum_le</span> hl1 (<span class="bi">B</span> := <span class="bi">S</span> + ε) <span class="kw">fun</span> n =&gt; le_trans _ _ _
+    (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">have</span> := hl2 k; grind) n) (hsumle n)
+  obtain ⟨<span class="bi">S2</span>, hS2, _⟩ := <span class="bi">exists_hasSum_le</span> hl2 (<span class="bi">B</span> := <span class="bi">S</span> + ε) <span class="kw">fun</span> n =&gt; le_trans _ _ _
+    (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">have</span> := hl1 k; grind) n) (hsumle n)
+  <span class="kw">have</span> h12 : <span class="bi">S1</span> + <span class="bi">S2</span> ≤ <span class="bi">S</span> + ε := <span class="kw">by</span>
+    <span class="kw">have</span> hs := seq_add hS1 hS2
+    <span class="kw">refine</span> lim_le_of_le (u := <span class="kw">fun</span> n =&gt; partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n)
+      hsumle ?_
+    <span class="kw">intro</span> δ hδ; obtain ⟨<span class="bi">N</span>, hN⟩ := hs δ hδ
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> := hN n hn
+      <span class="kw">show</span> abs (partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n - (<span class="bi">S1</span> + <span class="bi">S2</span>)) &lt; δ
+      <span class="kw">rw</span> [partialSum_add]; <span class="kw">exact</span> <span class="kw">this</span>⟩
+  <span class="kw">have</span> c1 : <span class="bi">S1</span> ∈ coverSums (t ∩ <span class="bi">Iic</span> c) := ⟨<span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">1</span>, <span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">2</span>,
+    ⟨<span class="kw">fun</span> n =&gt; (hP n).<span class="num">1</span>, <span class="kw">fun</span> x hx h0 h1 =&gt; <span class="kw">by</span>
+      obtain ⟨n, hn1, hn2⟩ := hcov x hx.<span class="num">1</span> h0 h1
+      <span class="kw">exact</span> ⟨n, (hP n).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span> x hn1 hn2 hx.<span class="num">2</span>⟩⟩, hS1⟩
+  <span class="kw">have</span> c2 : <span class="bi">S2</span> ∈ coverSums (t \ <span class="bi">Iic</span> c) := ⟨<span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">1</span>, <span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">2</span>,
+    ⟨<span class="kw">fun</span> n =&gt; (hP n).<span class="num">2</span>.<span class="num">1</span>, <span class="kw">fun</span> x hx h0 h1 =&gt; <span class="kw">by</span>
+      obtain ⟨n, hn1, hn2⟩ := hcov x hx.<span class="num">1</span> h0 h1
+      <span class="kw">exact</span> ⟨n, (hP n).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span> x hn1 hn2 (lt_of_not_ge hx.<span class="num">2</span>)⟩⟩, hS2⟩
+  <span class="kw">have</span> := lebOuter_le c1; <span class="kw">have</span> := lebOuter_le c2
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取一個覆蓋 $t$ 的區間列 $(a_n,b_n)$，總長 $&lt;\lambda^*(t)+\varepsilon$；</li>
+      <li>把每個區間在 $c$ 處切成兩段，多出的長度 $\delta_n$ 讓
+      $\sum_n\delta_n = \varepsilon$；</li>
+      <li>切出來的兩組區間分別覆蓋 $t\cap(-\infty,c]$ 與 $t\setminus(-\infty,c]$；</li>
+      <li>所以 $\lambda^*(t\cap(-\infty,c])+\lambda^*(t\setminus(-\infty,c])\le\lambda^*(t)+\varepsilon$；</li>
+      <li>令 $\varepsilon\to0$。</li>
+    </ol>
+
+    <details class="lean">
+<summary>對照：ε-引理（兩側版）<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">le_of_forall_pos_le2</span> {x y : <span class="bi">Real</span>} (h : ∀ ε, <span class="num">0</span> &lt; ε → x ≤ y + (ε + ε)) : x ≤ y := <span class="kw">by</span>
+  <span class="kw">apply</span> le_of_forall_pos_le; <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 : (<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> := h (ε * inv (<span class="num">1</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos h2))
+  <span class="kw">have</span> e : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, i2, mul_one]
+  rwa [e] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">需要一個技術引理</div>
+      <p>第 5 步需要：非負數列的部分和有界 ⇒ 級數收斂到某個不超過該界的值。
+      這是實數完备性（單調收斂定理）的應用。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有界非負級數收斂<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_hasSum_le</span> {u : Nat → <span class="bi">Real</span>} (hu : ∀ n, <span class="num">0</span> ≤ u n) {<span class="bi">B</span> : <span class="bi">Real</span>} (hB : ∀ n, partialSum u n ≤ <span class="bi">B</span>) :
+    ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> ∧ <span class="bi">S</span> ≤ <span class="bi">B</span> := <span class="kw">by</span>
+  obtain ⟨<span class="bi">S</span>, hS, _⟩ := monotone_convergence (partialSum_mono hu) ⟨<span class="bi">B</span>, hB⟩
+  <span class="kw">exact</span> ⟨<span class="bi">S</span>, hS, lim_le_of_le hB hS⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 區間與 Lebesgue 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（半開區間）</div>
+      <p>$$(p,q] = \{x : p&lt;x\le q\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半開區間的定義<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Ioc</span> (p q : <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; p &lt; x ∧ x ≤ q</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$(p,q]$ 是 Carathéodory 可測的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半開區間可測<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_Ioc</span> (p q : <span class="bi">Real</span>) : lebOuterMeasure.<span class="bi">IsCara</span> (<span class="bi">Ioc</span> p q) := <span class="kw">by</span>
+  <span class="kw">have</span> h := lebOuterMeasure.isCara_diff (<span class="bi">isCara_Iic</span> q) (<span class="bi">isCara_Iic</span> p)
+  <span class="kw">have</span> e : <span class="bi">Iic</span> q \ <span class="bi">Iic</span> p = <span class="bi">Ioc</span> p q := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> h =&gt; ⟨lt_of_not_ge h.<span class="num">2</span>, h.<span class="num">1</span>⟩, <span class="kw">fun</span> h =&gt; ⟨h.<span class="num">2</span>, <span class="kw">fun</span> h' =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 : p &lt; x := h.<span class="num">1</span>; <span class="kw">have</span> h2 : x ≤ p := h'; grind⟩⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <p>因為 $(p,q] = (-\infty,q]\setminus(-\infty,p]$，用差集的封閉性即可。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 測度）</div>
+      <p>$$\lambda := \lambda^*\big|_{\mathcal{M}_{\lambda^*}}$$——限制在 Carathéodory σ-代數上。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 測度<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">lebesgue</span> : <span class="bi">FiniteMeasure</span> lebOuterMeasure.caraSigma := lebOuterMeasure.toMeasure</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：LebesgueMeasure.lean 的檔頭<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">LebesgueMeasure</span>
+
+**`[<span class="num">0</span>, <span class="num">1</span>]` 上的 <span class="bi">Lebesgue</span> 測度**。**本層零公理**（用到完備性），依賴 `<span class="bi">IntervalLength</span>`、`<span class="bi">CaraTheorem</span>`。
+
+- **`<span class="bi">isCara_Iic</span>`**：半直線 `(−∞, c]` 是 <span class="bi">Carath</span>éodory 可測的——覆蓋 `t` 的每個區間 `(a, b)` 依 `c` 切成兩段
+  （跨過 `c` 時取 `(a, c + δ)` 與 `(c, b)`），總長只多 `Σ δₙ = ε`。
+- `<span class="bi">Ioc</span> p q = (p, q]` 可測，**`<span class="bi">lebesgue_Ioc</span>`**：其測度為 `q − p`（`<span class="num">0</span> ≤ p ≤ q ≤ <span class="num">1</span>`）。
+- **`<span class="bi">lebesgue</span>`**：<span class="bi">Carath</span>éodory σ-代數上的 <span class="bi">Lebesgue</span> 測度；**`<span class="bi">lebesgue_isProb</span>`**：`λ(ℝ) = λ([<span class="num">0</span>, <span class="num">1</span>]) = <span class="num">1</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">IntervalLength</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">CaraTheorem</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（區間的測度）</div>
+      <p>若 $0\le p\le q\le 1$，則</p>
+      <div class="math-block">$$\lambda((p,q]) = q-p.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：λ((p,q]) = q − p<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_Ioc</span> {p q : <span class="bi">Real</span>} (hp : <span class="num">0</span> ≤ p) (hpq : p ≤ q) (hq : q ≤ <span class="num">1</span>) : <span class="bi">lebesgue</span>.μ (<span class="bi">Ioc</span> p q) = q - p := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter (<span class="bi">Ioc</span> p q) = q - p
+  <span class="kw">apply</span> le_antisymm
+  · <span class="kw">have</span> := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Ioc</span> p q) (<span class="bi">B</span> := <span class="bi">Icc</span> p q) (<span class="kw">fun</span> x h =&gt; ⟨le_of_lt h.<span class="num">1</span>, h.<span class="num">2</span>⟩)
+    rwa [lebOuter_Icc hp hpq hq] <span class="kw">at</span> <span class="kw">this</span>
+  · <span class="kw">have</span> h1 := lebOuterMeasure.union_le (<span class="bi">Ioc</span> p q) (<span class="bi">Icc</span> p p)
+    <span class="kw">have</span> h2 := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Icc</span> p q) (<span class="bi">B</span> := <span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) (<span class="kw">fun</span> x h =&gt;
+      <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hx : p &lt; x =&gt; <span class="bi">Or</span>.inl ⟨hx, h.<span class="num">2</span>⟩) (<span class="kw">fun</span> hx =&gt; <span class="bi">Or</span>.inr ⟨h.<span class="num">1</span>, <span class="kw">by</span> grind⟩))
+    <span class="kw">have</span> h3 := lebOuter_Icc hp (le_refl p) (le_trans _ _ _ hpq hq)
+    <span class="kw">show</span> q - p ≤ lebOuter (<span class="bi">Ioc</span> p q)
+    <span class="kw">rw</span> [lebOuter_Icc hp hpq hq] <span class="kw">at</span> h2
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q) = lebOuter (<span class="bi">Ioc</span> p q) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">從外測度到測度</div>
+      <p>外測度只給出上界 $\lambda^*((p,q])\le q-p$。
+      要得到<strong>等號</strong>，需要反向的估計——
+      用可數次可加：$\lambda((p,q])+\lambda([p,p])\ge\lambda([p,q])$，
+      而 $\lambda([p,p])=0$。</p>
+      <p>這說明「外測度 + 可測性」如何把上界變成精確值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 Lebesgue 測度是機率測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda(\mathbb{R}) = \lambda([0,1]) = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 測度是機率測度<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_isProb</span> : <span class="bi">lebesgue</span>.<span class="bi">IsProb</span> := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter univ = <span class="num">1</span>
+  <span class="kw">have</span> e : coverSums univ = coverSums (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := funext <span class="kw">fun</span> <span class="bi">S</span> =&gt; propext
+    ⟨<span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x (mem_univ x) h0 h1⟩, hS⟩,
+     <span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x ⟨h0, h1⟩ h0 h1⟩, hS⟩⟩
+  <span class="kw">have</span> : lebOuter univ = lebOuter (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := <span class="kw">by</span> unfold lebOuter; <span class="kw">simp</span> only [e]
+  <span class="kw">rw</span> [<span class="kw">this</span>, lebOuter_Icc (le_refl <span class="num">0</span>) (le_of_lt zero_lt_one) (le_refl <span class="num">1</span>)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的意義</div>
+      <p>它把 Lebesgue 測度<strong>正規化</strong>成了機率測度——
+      於是「在 $[0,1]$ 上隨機取一點」這件事，
+      就可以用 $\lambda$ 當作機率分布。</p>
+      <p>這正是機率統計書第 12 章的 Lebesgue 測度章節的基礎。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">整條推導鏈</div>
+      <pre class="mermaid">
+flowchart TD
+  A["區間覆蓋"] --> B["Lebesgue 外測度 λ*"]
+  B --> C["λ* 的可數次可加<br/>（第 8 章）"]
+  B --> D["λ*([p,q]) = q−p<br/>（第 9 章）"]
+  C --> E["Carathéodory 定理<br/>外測度 → 測度<br/>（第 7 章）"]
+  D --> F["半直線可測<br/>（第 10.1 節）"]
+  F --> G["λ((p,q]) = q−p<br/>（第 10.2 節）"]
+  E --> H["Lebesgue 測度 λ"]
+  G --> H
+  H --> I["λ(ℝ) = 1<br/>是機率測度"]
+      </pre>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>半直線可測</strong>是 Lebesgue 理論最難的一步：用「切開區間」控制誤差。</li>
+      <li>$(p,q]$ 可測；<strong>Lebesgue 測度</strong> $\lambda$ = $\lambda^*$ 限制在 Carathéodory σ-代數上。</li>
+      <li>$\lambda((p,q])=q-p$：外測度給上界，可測性給等號。</li>
+      <li>$\lambda(\mathbb{R})=1$：Lebesgue 測度是<strong>機率測度</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>區間的長度</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>可測函數</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html" class="active"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　逆矩陣與 Cramer 法則 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="反矩陣公式、可逆判準、Cramer 法則">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 8 章　逆矩陣與 Cramer 法則</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 逆矩陣 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">$\det A \ne 0$ 就有反矩陣。</p>
+
+    <div class="box def">
+      <div class="hd">定義（反矩陣）</div>
+      <p>$A^{-1}$ 滿足 $A A^{-1} = I = A^{-1} A$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（反矩陣的公式）</div>
+      <p>在域 $F$ 上，若 $\det A \ne 0$，則</p>
+      <div class="math-block">$$A^{-1} = \det(A)^{-1}\cdot\mathrm{adj}\,A.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：反矩陣公式<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_inv</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">F</span>) (h : det (n + <span class="num">1</span>) <span class="bi">A</span> ≠ <span class="num">0</span>) :
+    <span class="bi">A</span> * smul (<span class="bi">Field</span>.inv (det (n + <span class="num">1</span>) <span class="bi">A</span>)) (<span class="bi">adj</span> <span class="bi">A</span>) = one := <span class="kw">by</span>
+  <span class="kw">rw</span> [mul_smul, <span class="bi">mul_adj</span>, smul_smul, mul_comm, <span class="bi">Field</span>.mul_inv_cancel _ h, one_smul]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">怎麼推出來的</div>
+      <p>直接從伴隨矩陣恆等式出發：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：A·adj A = det(A) I<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_adj</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) : <span class="bi">A</span> * <span class="bi">adj</span> <span class="bi">A</span> = smul (det (n + <span class="num">1</span>) <span class="bi">A</span>) one := <span class="kw">by</span>
+  <span class="kw">apply</span> ext; <span class="kw">intro</span> i k
+  <span class="cm">-- 第 `k` 列換成第 `i` 列，沿第 `k` 列展開</span>
+  <span class="kw">have</span> hL := <span class="bi">det_laplace_row</span> (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) k
+  <span class="kw">have</span> hm : ∀ j, <span class="bi">minorRC</span> (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) k j = <span class="bi">minorRC</span> <span class="bi">A</span> k j := <span class="kw">fun</span> j =&gt; <span class="kw">by</span>
+    funext r c; <span class="kw">show</span> updateRow <span class="bi">A</span> k _ (skip k r) _ = _; <span class="kw">rw</span> [updateRow_ne <span class="bi">A</span> (skip_ne k r)]; <span class="kw">rfl</span>
+  <span class="kw">simp</span> only [hm, updateRow_same] <span class="kw">at</span> hL
+  <span class="kw">rw</span> [mul_apply]
+  <span class="kw">show</span> _ = det (n + <span class="num">1</span>) <span class="bi">A</span> * (<span class="kw">if</span> i = k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+  <span class="kw">have</span> hsum : sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> i j * <span class="bi">adj</span> <span class="bi">A</span> j k) = det (n + <span class="num">1</span>) (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) := <span class="kw">by</span>
+    <span class="kw">rw</span> [hL]; <span class="kw">apply</span> sumFin_congr; <span class="kw">intro</span> j; <span class="kw">show</span> <span class="bi">A</span> i j * (_ * _ * _) = _; grind
+  <span class="kw">rw</span> [hsum]
+  by_cases hik : i = k
+  · <span class="kw">subst</span> hik; <span class="kw">rw</span> [updateRow_self, ite_eq_left <span class="kw">rfl</span>]; grind
+  · <span class="kw">rw</span> [ite_eq_right hik, <span class="bi">det_alternating</span> (n + <span class="num">1</span>) _ i k hik
+      (<span class="kw">by</span> <span class="kw">rw</span> [updateRow_ne <span class="bi">A</span> hik, updateRow_same])]; grind</code></pre>
+</details>
+
+    <p>兩邊乘上 $\det(A)^{-1}$ 即可。</p>
+
+    <div class="box ex">
+      <div class="hd">例：$2\times2$ 的反矩陣</div>
+      <p>對 $A = \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}$：</p>
+      <div class="math-block">$$A^{-1} = \frac{1}{ad-bc}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：2×2 反矩陣公式<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_inv2</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">F</span>) (h : <span class="bi">det2</span> <span class="bi">A</span> ≠ <span class="num">0</span>) :
+    <span class="bi">A</span> * <span class="bi">smul</span> (<span class="bi">Field</span>.inv (<span class="bi">det2</span> <span class="bi">A</span>)) (<span class="bi">adj2</span> <span class="bi">A</span>) = <span class="bi">one</span> := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">mul_smul</span>, <span class="bi">mul_adj2</span>, <span class="bi">smul_smul</span>, mul_comm, <span class="bi">Field</span>.mul_inv_cancel _ h, <span class="bi">one_smul</span>]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 可逆的判準 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>在域上：$A$ 有右反矩陣 $\iff \det A \ne 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可逆判準<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_right_inv_iff</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">F</span>) :
+    (∃ <span class="bi">B</span>, <span class="bi">A</span> * <span class="bi">B</span> = one) ↔ det (n + <span class="num">1</span>) <span class="bi">A</span> ≠ <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · rintro ⟨<span class="bi">B</span>, hB⟩ h0
+    <span class="kw">have</span> := <span class="bi">det_mul_eq_one</span> hB
+    <span class="kw">rw</span> [h0, <span class="bi">Ring</span>.zero_mul] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> zero_ne_one <span class="kw">this</span>
+  · <span class="kw">intro</span> h; <span class="kw">exact</span> ⟨_, <span class="bi">mul_inv</span> <span class="bi">A</span> h⟩</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>$(\Rightarrow)$：若 $AB = I$，則 $\det A\det B = \det I = 1$，
+    所以 $\det A$ 是可逆元、$\det A \ne 0$。</p>
+
+    <details class="lean">
+<summary>對照：AB = I ⇒ det A · det B = 1<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_mul_eq_one</span> {n : Nat} {<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> n <span class="bi">R</span>} (h : <span class="bi">A</span> * <span class="bi">B</span> = one) : det n <span class="bi">A</span> * det n <span class="bi">B</span> = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">rw</span> [← det_mul, h, det_one]</code></pre>
+</details>
+
+    <p>$(\Leftarrow)$：用反矩陣公式。</p>
+
+    <div class="box note">
+      <div class="hd">一個重要的副產品</div>
+      <p><code>det_mul_eq_one</code> 在<strong>任意交換環</strong>上成立（不只是域）：
+      若 $AB = I$，則 $\det A$ 與 $\det B$ 互為反元素。</p>
+      <p>在域上這就是 $\det A \ne 0$；在一般的環上它說
+      「$\det A$ 必須是<strong>單位</strong>」——這是更強的結論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Cramer 法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">解方程組，直接算出答案。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cramer 法則）</div>
+      <p>考慮方程組</p>
+      <div class="math-block">$$\begin{cases} ax + by = e,\\ cx + dy = f,\end{cases}$$</div>
+      <p>若 $D = ad-bc \ne 0$，則</p>
+      <div class="math-block">$$x = \frac{ed-bf}{D}, \qquad y = \frac{af-ec}{D}$$</div>
+      <p>是它的解。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cramer 法則（2×2）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cramer2</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] (a b c d e f : <span class="bi">F</span>) (h : a * d - b * c ≠ <span class="num">0</span>) :
+    a * ((e * d - b * f) * <span class="bi">Field</span>.inv (a * d - b * c)) + b * ((a * f - e * c) * <span class="bi">Field</span>.inv (a * d - b * c)) = e ∧
+    c * ((e * d - b * f) * <span class="bi">Field</span>.inv (a * d - b * c)) + d * ((a * f - e * c) * <span class="bi">Field</span>.inv (a * d - b * c)) = f := <span class="kw">by</span>
+  <span class="kw">have</span> key : ∀ (p q <span class="bi">X</span> <span class="bi">Y</span> t : <span class="bi">F</span>), p * (<span class="bi">X</span> * t) + q * (<span class="bi">Y</span> * t) = (p * <span class="bi">X</span> + q * <span class="bi">Y</span>) * t := <span class="kw">by</span>
+    <span class="kw">intro</span> p q <span class="bi">X</span> <span class="bi">Y</span> t; grind
+  <span class="kw">have</span> h1 : a * (e * d - b * f) + b * (a * f - e * c) = e * (a * d - b * c) := <span class="kw">by</span> grind
+  <span class="kw">have</span> h2 : c * (e * d - b * f) + d * (a * f - e * c) = f * (a * d - b * c) := <span class="kw">by</span> grind
+  <span class="kw">refine</span> ⟨?_, ?_⟩
+  · <span class="kw">rw</span> [key, h1, <span class="bi">Ring</span>.<span class="bi">mul_assoc</span>, <span class="bi">Field</span>.mul_inv_cancel _ h, <span class="bi">Ring</span>.<span class="bi">mul_one</span>]
+  · <span class="kw">rw</span> [key, h2, <span class="bi">Ring</span>.<span class="bi">mul_assoc</span>, <span class="bi">Field</span>.mul_inv_cancel _ h, <span class="bi">Ring</span>.<span class="bi">mul_one</span>]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>任何解 $(x,y)$ 都滿足 $xD = ed-bf$ 與 $yD = af-ec$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cramer 解的唯一性<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cramer2_unique</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] (a b c d e f x y : <span class="bi">F</span>)
+    (h1 : a * x + b * y = e) (h2 : c * x + d * y = f) :
+    x * (a * d - b * c) = e * d - b * f ∧ y * (a * d - b * c) = a * f - e * c := <span class="kw">by</span>
+  <span class="kw">subst</span> h1 h2
+  <span class="kw">constructor</span> &lt;;&gt; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個公式怎麼「想」出來</div>
+      <p>把方程組寫成矩陣形式 $Ax = b$，其中</p>
+      <div class="math-block">$$A = \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}, \quad x = \begin{pmatrix}x\\y\end{pmatrix},
+      \quad b = \begin{pmatrix}e\\f\end{pmatrix}.$$</div>
+      <p>由 $Ax=b$ 得 $A^{-1}b = x$，代入反矩陣公式：</p>
+      <div class="math-block">$$
+  x = \frac{1}{D}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}\begin{pmatrix}e\\f\end{pmatrix}
+  = \frac{1}{D}\begin{pmatrix}de-bf\\-ce+af\end{pmatrix}.
+  $$</div>
+      <p>正是 Cramer 的公式。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「唯一性」定理其實比 Cramer 公式更強</div>
+      <p>它說：<strong>任何</strong>解都必須滿足那兩個等式。
+      所以不只是「Cramer 的答案是解」，而是「<strong>只有</strong>這個解」。</p>
+      <p>本庫把它們分成兩個定理：先證存在，再證唯一——
+      這樣即使在沒有「$D\ne0$ 所以可除」的假設下也能用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>反矩陣公式</strong>：$A^{-1} = \det(A)^{-1}\mathrm{adj}\,A$（域上、$\det A\ne0$）。</li>
+      <li><strong>可逆判準</strong>：$A$ 有右反矩陣 $\iff \det A\ne 0$。</li>
+      <li>$\det(AB)=1$ 蘊含 $\det A$ 是<strong>單位</strong>——在任意交換環上成立。</li>
+      <li><strong>Cramer 法則</strong>：$x=\frac{ed-bf}{D}$，$y=\frac{af-ec}{D}$，且解唯一。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>任意列展開與伴隨矩陣</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>內積空間</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html" class="active"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

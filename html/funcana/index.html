@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>從測度到頻譜</h2>
+    <p class="tagline">從集合與測度出發，經過無限維空間與算子，最後收束在傅立葉分析的具體應用。</p>
+    <div class="math">$$\sigma\text{-代數}\to L^p\to\text{Banach 空間}\to
+      \text{Hilbert 空間}\to\text{傅立葉級數}$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的泛函分析教科書。
+  每一章先講清楚「這個概念是什麼、為什麼要這樣定義、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的六個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>一條主線。</strong>從最底層的 $\sigma$-代數與測度出發，
+      一路建構到希爾伯特空間幾何，最後收束在傅立葉分析——
+      每一步都說明「上一章為什麼是這一章的前提」。</li>
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>誠實標示邊界。</strong>凡是本庫<strong>還沒有</strong>形式化的部分
+      （伴隨算子、譜理論、傅立葉轉換、分布理論），
+      都用警示框明確標出——這本書同時是一張研究路線圖。</li>
+      <li><strong>幾何回歸。</strong>第 7、8 章把「垂直」「角度」「最短距離投影」
+      找回來，並說明為什麼 Riesz 表示定理讓對偶空間回到自身。</li>
+      <li><strong>收斂定理為樞紐。</strong>單調收斂、控制收斂、Hölder
+      在第 12 章匯聚成「現代科學中的泛函與頻譜」。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照 Lean 原始碼」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">12 章 + 3 附錄</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 2 章（測度）、第 6 章（三大定理）、第 7 章（Hilbert 空間）、
+    第 8 章（Riesz 與 Parseval）、第 10 章（傅立葉級數）是五個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">從有限到無限</span></div>
+    <p>線性代數在有限維裡幾乎是「白送的」——直到它不再是。</p>
+    <div class="card-foot"><span class="d">有限維的免費午餐為何失效、逐點 vs 均勻收斂、黎曼積分的極限難題</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">σ-代數與測度空間</span></div>
+    <p>先決定「哪些集合值得量」。</p>
+    <div class="card-foot"><span class="d">可測集合族、測度的三條公理、Carathéodory 判準與 Lebesgue 測度</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">可測函數與 Lebesgue 積分</span></div>
+    <p>「幾乎所有點」的可測性。</p>
+    <div class="card-foot"><span class="d">分層和定義的積分、兩個必備不等式、$L^p$ 空間的誕生</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">賦範空間與 Banach 空間</span></div>
+    <p>把「長度」搬到任意向量空間上。</p>
+    <div class="card-foot"><span class="d">範數、Cauchy 數列與完備性、無限維的奇異幾何</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">線性泛函與對偶空間</span></div>
+    <p>「量測器」與「變換器」。</p>
+    <div class="card-foot"><span class="d">有界線性算子、算子範數、對偶空間 $X^*$ 與 Riesz 表示定理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">有界線性算子與三大定理</span></div>
+    <p>「一個完备空間不能被 countable 個閉的、都不含開球的集合吃掉」。</p>
+    <div class="card-foot"><span class="d">Baire 範疇、一致有界、開映射與閉圖、Banach 不動點</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">內積空間與希爾伯特空間</span></div>
+    <p>把「點積」推廣到任意向量空間，並且認真對待它的對稱性。</p>
+    <div class="card-foot"><span class="d">內積、Cauchy–Schwarz 與平行四邊形法則、$L^2$ 為何與眾不同</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">正交性、投影與 Parseval</span></div>
+    <p>「垂直」在無限維仍然說得清。</p>
+    <div class="card-foot"><span class="d">正交投影定理、Riesz 表示定理、Bessel 不等式與能量守恆</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">希爾伯特空間上的算子</span></div>
+    <p>把第 5 章的算子理論搬到有內積的空間。</p>
+    <div class="card-foot"><span class="d">伴隨、自伴與酉、緊算子與譜、最佳逼近</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">傅立葉級數</span></div>
+    <p>把 $[0,2\pi]$ 上的函數空間變成一個內積空間。</p>
+    <div class="card-foot"><span class="d">三角函數系的正交性、傅立葉係數即投影、吉布斯現象</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">傅立葉轉換與分布</span></div>
+    <p>把 $\cos,\sin$ 打包成一個函數：$e^{ix}$。</p>
+    <div class="card-foot"><span class="d">複指數、傅立葉轉換、Plancherel 定理、狄拉克 $\delta$</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">現代科學中的泛函與頻譜</span></div>
+    <p>把「求一個解」換成「最小化一個能量」。</p>
+    <div class="card-foot"><span class="d">變分法與弱解、量子力學的數學語言、濾波與小波</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="appA.html">
+    <div class="card-head"><span class="n">A</span><span class="t">集合論與點集拓撲</span></div>
+    <p>本書用到的集合運算，全部由外延性決定。</p>
+    <div class="card-foot"><span class="d">集合代數、開閉集、連續性與緊緻性的速查</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="appB.html">
+    <div class="card-head"><span class="n">B</span><span class="t">函數空間對照表</span></div>
+    <p>四類空間，四種「完备性」的來源。</p>
+    <div class="card-foot"><span class="d">$C[a,b]$、$\ell^p$、$L^p$、$H^k$ 的比較</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="appC.html">
+    <div class="card-head"><span class="n">C</span><span class="t">習題提示與解答</span></div>
+    <p>每章三題，答案在下一節。</p>
+    <div class="card-foot"><span class="d">各章習題、解答提示與四個動手做挑戰</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的泛函分析與傅立葉層。
+    整條依賴鏈是<strong>零公理</strong>的——所有結論都是實數的代數、
+    完备性與測度的推論。</p>
+    <div class="math-block">$$
+    \underbrace{\sigma\text{-代數}\text{與測度}}_{\text{SigmaAlgebra / Measure}}
+    \;\longrightarrow\;
+    \underbrace{L^p\text{ 的核心機制}}_{\text{LebesgueInt / BanachSeries}}
+    \;\longrightarrow\;
+    \underbrace{\text{賦範與 Banach 空間}}_{\text{NormedSpace / BoundedOps}}
+    \;\longrightarrow\;
+    \underbrace{\text{Baire 與三大定理}}_{\text{Baire / UniformBound / OpenMapping}}
+    \;\longrightarrow\;
+    \underbrace{\text{Hilbert 空間}}_{\text{InnerProduct / Hilbert / Riesz / Parseval}}
+    \;\longrightarrow\;
+    \underbrace{\text{傅立葉級數}}_{\text{FourierOrtho / FourierBessel}}
+    $$</div>
+    <p>第 6 章是全書的引擎室：Baire 範疇定理先建立，
+    一致有界原理、開映射定理與 Banach 不動點定理都由它推出——
+    這四條定理共用同一個「完备性 + 套疊球」的機制。</p>
+    <p>第 8 章是幾何的高峰：正交投影把「最近點」變成「正交落腳」，
+    Riesz 表示定理讓每個連續線性泛函都成為一次內積，
+    Parseval 恆等式則給出「能量守恆」——三者把前三部的工具完全接上。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/SigmaAlgebra.lean</code>、
+    <code>Measure.lean</code>、<code>LebesgueMeasure.lean</code>、
+    <code>LebesgueInt.lean</code>、<code>MeasClosure.lean</code>、
+    <code>IntegralCS.lean</code>、<code>BanachSeries.lean</code>、
+    <code>NormedSpace.lean</code>、<code>BoundedOps.lean</code>、
+    <code>Baire.lean</code>、<code>UniformBound.lean</code>、
+    <code>OpenMapping.lean</code>、<code>BanachFixed.lean</code>、
+    <code>InnerProduct.lean</code>、<code>Hilbert.lean</code>、
+    <code>Riesz.lean</code>、<code>Parseval.lean</code>、<code>BestApprox.lean</code>、
+    <code>FourierOrtho.lean</code>、<code>FourierBessel.lean</code>、
+    <code>FejerKernel.lean</code>、<code>RiemannLebesgue.lean</code>、
+    <code>Complex.lean</code>、<code>Eigen.lean</code>、
+    <code>VectorCalculus.lean</code>、<code>MCT.lean</code>、
+    <code>DCT.lean</code>、<code>Holder.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

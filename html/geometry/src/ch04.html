@@ -1,0 +1,97 @@
+<section class="sec" id="s1">
+  <h2>4.1 共線的代數刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「三點在一直線上」有一個漂亮的代數判準。</p>
+
+    <div class="box def">
+      <div class="hd">定義（共線）</div>
+      <p>三點 $p, q, r$ <strong>共線</strong>，若</p>
+      <div class="math-block">$$(q-p)\times(r-p) = 0.$$</div>
+    </div>
+
+    <p>用白話說：從 $p$ 指向 $q$ 的向量，和從 $p$ 指向 $r$ 的向量，
+    它們張成的平行四邊形<strong>面積為零</strong>——也就是說它們平行（或其中一個是零向量）。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這個判準好用？</div>
+      <ol style="margin:.2rem 0 0">
+        <li>它<strong>對三個點對稱</strong>（其實只對前兩個對稱，但加上其他性質就完全對稱了）；</li>
+        <li>它是<strong>一個等式</strong>，不是一個不等式或「存在 $\lambda$ 使……」；
+        <li>它<strong>不需要分類討論</strong>（不需要說「$q$ 在 $p$ 與 $r$ 之間」還是「在外面」）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 零向量的情況 <span class="tag">細節</span></h2>
+  <div class="body">
+    <p class="lead">三點共線的定義包含了「其中兩點重合」的情形。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\mathrm{collinear}(p,q,p)$、$\mathrm{collinear}(p,p,q)$、$\mathrm{collinear}(p,q,q)$ 都成立。</p>
+    </div>
+    <p>理由：$q - p = 0$ 或 $r - p = 0$ 時，外積自動為零。</p>
+
+    {{lean:geo_collinear_left|對照：共線的退化情形}}
+
+    {{lean:geo_subP_self|對照：向量與自身之差為零}}
+
+    {{lean:geo_subP_zero_left|對照：零向量}}
+
+    <div class="box note">
+      <div class="hd">這是刻意的選擇</div>
+      <p>如果我們要求「三個<strong>相異</strong>的點共線」，
+      定義會變複雜（要寫「$p \ne q \wedge q \ne r \wedge p \ne r$」）。</p>
+      <p>而在<strong>幾何</strong>裡，「三點共線」通常<strong>允許</strong>重合——
+      兩點重合當然「在任何一直線上」。所以本庫的選擇符合幾何直覺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 共線的刻劃 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（共線的等價刻劃）</div>
+      <p>三點 $p,q,r$ 共線 $\iff$ 存在實數 $\lambda$ 使得 $r - p = \lambda\,(q - p)$。</p>
+    </div>
+
+    <p>這是「共線」最常見的用法形式。證明的 idea：</p>
+    <ul style="margin:.3rem 0">
+      <li>（$\Rightarrow$）若 $(q-p)\times(r-p)=0$，則兩個向量平行，
+      也就是其中一個是另一個的實數倍（這需要一個二維的引理：
+      行列式為零 $\iff$ 兩向量相依）。</li>
+      <li>（$\Leftarrow$）若 $r-p = \lambda(q-p)$，則外積對 $\lambda$ 線性，
+      所以 $(q-p)\times(r-p) = \lambda\,((q-p)\times(q-p)) = 0$。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">這個刻劃在 Lean 裡的形狀</div>
+      <p>本庫的 <code>collinear</code> 用的是<strong>行列式為零</strong>那一版——
+      因為它是可以<strong>直接計算</strong>的。</p>
+      <p>「$\exists\lambda$」那一版比較難在 Lean 裡寫（要處理 $\lambda=0$ 的情形），
+      但在<strong>敘述</strong>的時候更好用。兩者等價。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用法：求參數方程的交點</div>
+      <p>兩條直線 $p + \lambda u$ 與 $q + \mu v$ 相交，
+      就是要找 $\lambda,\mu$ 使 $p + \lambda u = q + \mu v$。
+      這是一個二元一次方程組——第 8 章求外心時正是這樣做的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>共線</strong> $\iff$ $(q-p)\times(r-p)=0$（外積為零）。</li>
+      <li>這個判準是<strong>一個等式</strong>，可直接計算，且不需分類討論。</li>
+      <li>它容許兩點重合（三點共線的退化情形），符合幾何直覺。</li>
+      <li>等價刻劃：$\exists\lambda,\ r-p = \lambda(q-p)$。</li>
+    </ul>
+  </div>
+</section>

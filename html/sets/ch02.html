@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　集合代數 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="冪等・交換・結合・吸收、兩種分配律、De Morgan、排中律">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 2 章　集合代數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 冪等律與恆等元 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">集合的「代數律」，和數的代數律幾乎一樣。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（冪等與恆等）</div>
+      <p>$$s\cap s = s, \qquad s\cup s = s, \qquad s\cap\mathrm{univ} = s, \qquad
+      s\cap\varnothing = \varnothing, \qquad s\cup\varnothing = s, \qquad s\setminus s=\varnothing.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：冪等律（交集）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_self</span> (s : <span class="bi">Set</span> α) : s ∩ s = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.left, <span class="kw">fun</span> h =&gt; ⟨h, h⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：冪等律（並集）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_self</span> (s : <span class="bi">Set</span> α) : s ∪ s = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.elim id id, <span class="kw">fun</span> h =&gt; <span class="bi">Or</span>.inl h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：與全集的交集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_univ</span> (s : <span class="bi">Set</span> α) : s ∩ <span class="bi">univ</span> = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.left, <span class="kw">fun</span> h =&gt; ⟨h, trivial⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：與空集的交集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_empty</span> (s : <span class="bi">Set</span> α) : s ∩ ∅ = ∅ :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; absurd h.right (<span class="bi">not_mem_empty</span> _), <span class="kw">fun</span> h =&gt; absurd h (<span class="bi">not_mem_empty</span> _)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：與空集的並集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_empty</span> (s : <span class="bi">Set</span> α) : s ∪ ∅ = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; h.elim id <span class="kw">fun</span> h =&gt; absurd h (<span class="bi">not_mem_empty</span> _), <span class="kw">fun</span> h =&gt; <span class="bi">Or</span>.inl h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：s \ s = ∅<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">diff_self</span> (s : <span class="bi">Set</span> α) : s \ s = ∅ :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.right h.left, <span class="kw">fun</span> h =&gt; absurd h (<span class="bi">not_mem_empty</span> _)⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這些定理的證明有多短</div>
+      <p>每個都是兩行：<code>ext</code> 然後用邏輯恆等式。</p>
+      <p>例如 $s\cap s=s$：</p>
+      <div class="math-block">$$a\in s\cap s \iff (a\in s\land a\in s)\iff a\in s.$$</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 交換律與結合律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$s\cap t = t\cap s, \qquad s\cup t = t\cup s,$$</p>
+      <p>$$(s\cap t)\cap u = s\cap(t\cap u), \qquad (s\cup t)\cup u = s\cup(t\cup u).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：交集交換律<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_comm</span> (s t : <span class="bi">Set</span> α) : s ∩ t = t ∩ s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; ⟨h.right, h.left⟩, <span class="kw">fun</span> h =&gt; ⟨h.right, h.left⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：並集交換律<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_comm</span> (s t : <span class="bi">Set</span> α) : s ∪ t = t ∪ s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="bi">Or</span>.symm, <span class="bi">Or</span>.symm⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：交集結合律<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_assoc</span> (s t u : <span class="bi">Set</span> α) : (s ∩ t) ∩ u = s ∩ (t ∩ u) :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; ⟨h.left.left, h.left.right, h.right⟩,
+    <span class="kw">fun</span> h =&gt; ⟨⟨h.left, h.right.left⟩, h.right.right⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：並集結合律<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_assoc</span> (s t u : <span class="bi">Set</span> α) : (s ∪ t) ∪ u = s ∪ (t ∪ u) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl h1 =&gt;
+      <span class="kw">cases</span> h1 <span class="kw">with</span>
+      | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+      | inr ht =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr (<span class="bi">Or</span>.inl ht)
+    | inr hu =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr (<span class="bi">Or</span>.inr hu)
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl (<span class="bi">Or</span>.inl hs)
+    | inr h1 =&gt;
+      <span class="kw">cases</span> h1 <span class="kw">with</span>
+      | inl ht =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl (<span class="bi">Or</span>.inr ht)
+      | inr hu =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr hu</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這些「很明顯」</div>
+      <p>因為並集是 $\vee$、交集是 $\wedge$，而 $\vee$、$\wedge$ 是<strong>交換且結合</strong>的。</p>
+      <p>所以整個集合代數，其實就是<strong>命題邏輯的兩個連接詞</strong>的片段。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">吸收律</div>
+      <p>$$s\cup(s\cap t)=s, \qquad s\cap(s\cup t)=s.$$</p>
+      <p>讀法：「$s$ 加上任何包含 $s$ 的東西，還是 $s$」。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：吸收律（並）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_inter_self</span> (s t : <span class="bi">Set</span> α) : s ∪ (s ∩ t) = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.elim id <span class="kw">fun</span> hst =&gt; hst.left, <span class="kw">fun</span> h =&gt; <span class="bi">Or</span>.inl h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：吸收律（交）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_union_self</span> (s t : <span class="bi">Set</span> α) : s ∩ (s ∪ t) = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.left, <span class="kw">fun</span> h =&gt; ⟨h, <span class="bi">Or</span>.inl h⟩⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 分配律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（分配律）</div>
+      <p>$$s\cap(t\cup u) = (s\cap t)\cup(s\cap u), \qquad
+      s\cup(t\cap u) = (s\cup t)\cap(s\cup u).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：∩ 對 ∪ 分配<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_distrib_left</span> (s t u : <span class="bi">Set</span> α) : s ∩ (t ∪ u) = (s ∩ t) ∪ (s ∩ u) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> <span class="kw">fun</span> a =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h.right <span class="kw">with</span>
+    | inl ht =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨h.left, ht⟩
+    | inr hu =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨h.left, hu⟩
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl ht =&gt; <span class="kw">exact</span> ⟨ht.left, <span class="bi">Or</span>.inl ht.right⟩
+    | inr hu =&gt; <span class="kw">exact</span> ⟨hu.left, <span class="bi">Or</span>.inr hu.right⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：∪ 對 ∩ 分配<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_distrib_left</span> (s t u : <span class="bi">Set</span> α) : s ∪ (t ∩ u) = (s ∪ t) ∩ (s ∪ u) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> <span class="kw">fun</span> a =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl hs =&gt; <span class="kw">exact</span> ⟨<span class="bi">Or</span>.inl hs, <span class="bi">Or</span>.inl hs⟩
+    | inr h1 =&gt; <span class="kw">exact</span> ⟨<span class="bi">Or</span>.inr h1.left, <span class="bi">Or</span>.inr h1.right⟩
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h.left <span class="kw">with</span>
+    | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+    | inr ht =&gt;
+      <span class="kw">cases</span> h.right <span class="kw">with</span>
+      | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+      | inr hu =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨ht, hu⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">哪個分配哪個？</div>
+      <p>在邏輯裡，$\wedge$ 對 $\vee$ 分配（$p\land(q\lor r)\iff(p\land q)\lor(p\land r)$）。
+      在集合裡，兩種方向都成立——這是布林代數的特色。</p>
+      <p>所以「$\cap$ 對 $\cup$ 分配」與「$\cup$ 對 $\cap$ 分配」是<strong>兩個不同的</strong>定理，
+      都需要證明。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這個區別在用處上很重要</div>
+      <p>第 4 章的 Lebesgue 外測度要用到
+      「$\cap$ 對 $\cup$ 分配」把一個大集合<strong>拆開</strong>算；
+      而 Kuratowski 式的論證要用「$\cup$ 對 $\cap$ 分配」做<strong>合併</strong>。</p>
+      <p>這不是形式主義——兩者真的給出不同的等式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 De Morgan 律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（De Morgan）</div>
+      <p>$$(s\cap t)^c = s^c\cup t^c, \qquad (s\cup t)^c = s^c\cap t^c.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：De Morgan（交集）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_inter</span> (s t : <span class="bi">Set</span> α) : <span class="bi">compl</span> (s ∩ t) = <span class="bi">compl</span> s ∪ <span class="bi">compl</span> t := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> <span class="kw">fun</span> a =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> em (a ∈ s) <span class="kw">with</span>
+    | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr <span class="kw">fun</span> ht =&gt; h ⟨hs, ht⟩
+    | inr hns =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hns
+  · <span class="kw">intro</span> h hp
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl hns =&gt; <span class="kw">exact</span> hns hp.left
+    | inr hnt =&gt; <span class="kw">exact</span> hnt hp.right</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：De Morgan（並集）<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_union</span> (s t : <span class="bi">Set</span> α) : <span class="bi">compl</span> (s ∪ t) = <span class="bi">compl</span> s ∩ <span class="bi">compl</span> t :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; ⟨<span class="kw">fun</span> hs =&gt; h (<span class="bi">Or</span>.inl hs), <span class="kw">fun</span> ht =&gt; h (<span class="bi">Or</span>.inr ht)⟩,
+     <span class="kw">fun</span> h hp =&gt; <span class="kw">by</span>
+       <span class="kw">cases</span> hp <span class="kw">with</span>
+       | inl hs =&gt; <span class="kw">exact</span> h.left hs
+       | inr ht =&gt; <span class="kw">exact</span> h.right ht⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的威力</div>
+      <p>它是「否定」的翻譯器。任何帶否定的集合恆等式，
+      都可以用 De Morgan 把它<strong>全部變成沒有否定</strong>的式子。</p>
+      <p>例如「$A$ 不在 $B$ 中」的條件，可以用兩次 De Morgan 變成
+      「$B\subseteq A^c$」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>$$s\cup s^c = \mathrm{univ}, \qquad s\cap s^c = \varnothing, \qquad (s^c)^c = s,$$</p>
+      <p>$$\varnothing^c = \mathrm{univ}, \qquad \mathrm{univ}^c = \varnothing.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：排中律的集合版本<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_compl</span> (s : <span class="bi">Set</span> α) : s ∪ <span class="bi">compl</span> s = <span class="bi">univ</span> :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt; ⟨<span class="kw">fun</span> _h =&gt; trivial, <span class="kw">fun</span> _ =&gt; em (a ∈ s)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：s ∩ sᶜ = ∅<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_compl_self</span> (s : <span class="bi">Set</span> α) : s ∩ <span class="bi">compl</span> s = ∅ :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.right h.left, <span class="kw">fun</span> h =&gt; absurd h (<span class="bi">not_mem_empty</span> a)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：補集的補集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_compl</span> (s : <span class="bi">Set</span> α) : <span class="bi">compl</span> (<span class="bi">compl</span> s) = s :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; (em (a ∈ s)).elim id <span class="kw">fun</span> hns =&gt; absurd hns h, <span class="kw">fun</span> h hn =&gt; hn h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：空集的補集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_empty</span> : <span class="bi">compl</span> (∅ : <span class="bi">Set</span> α) = <span class="bi">univ</span> :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> _ =&gt; trivial, <span class="kw">fun</span> _ h =&gt; h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：全集的補集<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_univ</span> : <span class="bi">compl</span> (<span class="bi">univ</span> : <span class="bi">Set</span> α) = ∅ :=
+  <span class="bi">ext</span> <span class="kw">fun</span> _a =&gt; ⟨<span class="kw">fun</span> h =&gt; h trivial, <span class="kw">fun</span> h =&gt; absurd h (<span class="bi">not_mem_empty</span> _)⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">排中律的集合版本</div>
+      <p>$s\cup s^c=\mathrm{univ}$ 就是邏輯的<strong>排中律</strong>：
+      每個元素「在 $s$ 裡」或「不在 $s$ 裡」，二者必居其一。</p>
+      <p>這條「集合版」的排中律，正是邏輯書第 2 章的主題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 差集與分割 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s\subseteq t$，則</p>
+      <div class="math-block">$$t = s\cup(t\setminus s), \qquad s\cup(t\setminus s)=s\cup t.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：分割 t = s ∪ (t \ s)<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eq_union_diff</span> {s t : <span class="bi">Set</span> α} (h : s ⊆ t) : t = s ∪ (t \ s) :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> ha =&gt; (em (a ∈ s)).elim <span class="bi">Or</span>.inl <span class="kw">fun</span> hns =&gt; <span class="bi">Or</span>.inr ⟨ha, hns⟩,
+     <span class="kw">fun</span> hst =&gt; hst.elim (<span class="kw">fun</span> hs =&gt; h hs) <span class="kw">fun</span> hd =&gt; hd.left⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：s ∪ (t \ s) = s ∪ t<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_diff_self</span> (s t : <span class="bi">Set</span> α) : s ∪ (t \ s) = s ∪ t :=
+  <span class="bi">ext</span> <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; h.elim <span class="bi">Or</span>.inl <span class="kw">fun</span> hd =&gt; <span class="bi">Or</span>.inr hd.left,
+     <span class="kw">fun</span> h =&gt;
+       (em (a ∈ s)).elim <span class="bi">Or</span>.inl <span class="kw">fun</span> hns =&gt; <span class="bi">Or</span>.inr ⟨h.resolve_left hns, hns⟩⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「分割」這個想法</div>
+      <p>$t = s\sqcup(t\setminus s)$ 是把 $t$ 分成「在 $s$ 裡的」與「不在 $s$ 裡的」兩塊。</p>
+      <p>這個想法在整個專案裡反覆出現：
+      測度論書的「分層」$D_{n+1}=A_{n+1}\setminus A_n$、
+      機率書的全機率公式，都是它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>2.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>冪等律、交換律、結合律、吸收律——和數的代數律平行。</li>
+      <li><strong>兩種分配律</strong>都成立（布林代數的特色）。</li>
+      <li><strong>De Morgan 律</strong>是「否定」的翻譯器。</li>
+      <li>$s\cup s^c=\mathrm{univ}$ 就是<strong>排中律</strong>的集合版本。</li>
+      <li>「分割」$t=s\sqcup(t\setminus s)$ 是反覆出現的技巧。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>集合的語言</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>像與原像</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html" class="active"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

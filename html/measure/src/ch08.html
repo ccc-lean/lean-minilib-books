@@ -1,0 +1,145 @@
+<section class="sec" id="s1">
+  <h2>8.1 用覆蓋定義長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把集合用區間蓋起來，取總長的最小值」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（區間覆蓋）</div>
+      <p>一列開區間 $(a_n,b_n)$（$a_n\le b_n$）<strong>覆蓋</strong> $A\cap[0,1]$，
+      若每個 $x\in A\cap[0,1]$ 都落在某個 $(a_n,b_n)$ 裡。</p>
+    </div>
+
+    {{lean:lo_covers|對照：區間覆蓋的定義}}
+
+    <div class="box def">
+      <div class="hd">定義（覆蓋的總長）</div>
+      <p>$$\mathrm{coverSums}\,A = \Bigl\{\textstyle\sum_n(b_n-a_n) : (a_n,b_n)\text{ 覆蓋 } A\cap[0,1]\Bigr\}.$$</p>
+    </div>
+
+    {{lean:lo_coversums|對照：覆蓋總長的集合}}
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 外測度）</div>
+      <p>$$\lambda^*(A) = \inf\Bigl\{\textstyle\sum_n(b_n-a_n) : (a_n,b_n)\text{ 覆蓋 } A\cap[0,1]\Bigr\}.$$</p>
+    </div>
+
+    {{lean:lo_lebouter|對照：Lebesgue 外測度的定義}}
+
+    <div class="box note">
+      <div class="hd">直覺</div>
+      <p>要量一個集合的「體積」，就用盒子把它裝起來，
+      然後取<strong>最省體積</strong>的那種裝法。</p>
+      <p>這正是幾何書裡「把圖形裝進盒子」的極限版本——
+      只是現在可以裝進<strong>任意多個</strong>盒子。</p>
+    </div>
+
+    {{lean:lo_file_head|對照：LebesgueOuter.lean 的檔頭}}
+
+    {{lean:lo_exists_glb|對照：下確界存在}}
+
+    {{lean:lo_coversums_nonempty|對照：覆蓋總長的集合非空}}
+
+    {{lean:lo_hassum_nonneg|對照：非負項的級數和非負}}
+
+    {{lean:lo_lebouter_spec|對照：外測度是下確界}}
+
+    {{lean:lo_lebouter_le|對照：外測度不超過任何覆蓋總長}}
+
+    <div class="box note">
+      <div class="hd">「下確界」而不是「最小值」</div>
+      <p>可能根本沒有<strong>最小</strong>的覆蓋總長（只有下確界）。
+      所以用 $\inf$。</p>
+      <p>本庫用「對 $-S$ 取上確界」來構造下確界——
+      這是實數完备性的一個應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 基本性質 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda^*(A)\ge 0, \qquad \lambda^*(\varnothing)=0, \qquad
+      A\subseteq B\Rightarrow\lambda^*(A)\le\lambda^*(B).$$</p>
+    </div>
+
+    {{lean:lo_lebouter_nonneg|對照：Lebesgue 外測度非負}}
+
+    {{lean:lo_lebouter_empty|對照：空集的外測度為零}}
+
+    {{lean:lo_lebouter_mono|對照：Lebesgue 外測度的單調性}}
+
+    <div class="box note">
+      <div class="hd">單調性的證明很直接</div>
+      <p>若 $A\subseteq B$，則任何覆蓋 $B$ 的區間列也覆蓋 $A$——
+      所以 $\mathrm{coverSums}\,B\subseteq\mathrm{coverSums}\,A$，
+      下確界自然變大。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（可逼近性）</div>
+      <p>對任何 $\varepsilon>0$，存在一個覆蓋，其總長 $&lt;\lambda^*(A)+\varepsilon$。</p>
+    </div>
+
+    {{lean:lo_exists_cover_lt|對照：可逼近性}}
+
+    <div class="box note">
+      <div class="hd">可逼近性為什麼重要</div>
+      <p>它是「外測度是可以<strong>算出</strong>的」的技術保證：
+      給定 $\varepsilon$，我們能<strong>具體構造</strong>一個夠好的上界。</p>
+      <p>第 10 章證明 Lebesgue 測度是機率測度時，正是用它把
+      $\lambda(\mathbb{R})\le 1+\varepsilon$ 壓成 $\lambda(\mathbb{R})\le 1$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 可數次可加 <span class="tag">核心</span></h2>
+  <div class="box thm">
+    <div class="hd">定理</div>
+    <p>若 $\sum_n\lambda^*(A_n)=S$，則</p>
+    <div class="math-block">$$\lambda^*\Bigl(\bigcup_n A_n\Bigr)\le S.$$</div>
+    </div>
+
+    {{lean:lo_lebouter_iunion_le|對照：Lebesgue 外測度的可數次可加}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>對每個 $A_n$，找一個總長 $&lt;\lambda^*(A_n)+w_n$ 的覆蓋，
+      其中權重 $w_n>0$ 且 $\sum_n w_n = \varepsilon$；</li>
+      <li>把所有這些覆蓋<strong>接成一個</strong>（用對角線列舉）；</li>
+      <li>這個大覆蓋的總長 $&lt;\sum_n(\lambda^*(A_n)+w_n) = S+\varepsilon$；</li>
+      <li>令 $\varepsilon\to0$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">權重的技巧</div>
+      <p>「對每個 $A_n$ 找一個 $\varepsilon_n$ 級的近似」是標準做法。
+      關鍵是 $\sum_n\varepsilon_n$ 要能<strong>任意小</strong>——
+      所以取 $\varepsilon_n = \varepsilon\cdot 2^{-(n+1)}$。</p>
+    </div>
+
+    {{lean:lo_exists_pos_weights|對照：和為 ε 的正權重}}
+
+    {{lean:lo_leboutermeasure|對照：Lebesgue 外測度是外測度}}
+
+    <div class="box note">
+      <div class="hd">至此我們有了</div>
+      <p>$\lambda^*$ 是 $\mathbb{R}$ 上的<strong>外測度</strong>。
+      下一章：$\lambda^*$ 在哪些集合上是精確的？</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Lebesgue 外測度</strong> $\lambda^*(A)$ = 覆蓋 $A\cap[0,1]$ 的區間列的總長之下確界。</li>
+      <li>非負、空集為零、單調、<strong>可逼近性</strong>（$&lt;\lambda^*+\varepsilon$）。</li>
+      <li><strong>可數次可加</strong>：用「權重 $\varepsilon_n$」把多個覆蓋接成一個。</li>
+      <li>於是 $\lambda^*$ 是一個外測度。</li>
+    </ul>
+  </div>
+</section>

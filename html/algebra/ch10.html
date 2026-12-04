@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　多項式與因式定理 — 代數學：從運算律到群論</title>
+<meta name="description" content="多項式的表示、求值、因式定理、根數上界">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 10 章　多項式與因式定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 多項式是什麼 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">有限個係數的加權和。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>環 $R$ 上的多項式是形如</p>
+      <div class="math-block">$$a_0 + a_1 x + a_2 x^2 + \dots + a_n x^n \qquad (a_i \in R)$$</div>
+      <p>的表達式。同一個多項式可以有<strong>無數種寫法</strong>（例如 $x + 1 = 1 + x$），
+      所以要定義「什麼叫相等」。</p>
+    </div>
+
+    <p>本庫用<strong>係數清單</strong>來表示多項式：</p>
+
+    <details class="lean">
+<summary>對照：多項式的表示與求值<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">eval</span> : <span class="bi">Poly</span> <span class="bi">R</span> → <span class="bi">R</span> → <span class="bi">R</span>
+  | [], _ =&gt; <span class="num">0</span>
+  | a :: p, x =&gt; a + x * <span class="bi">eval</span> p x
+
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_nil</span> (x : <span class="bi">R</span>) : <span class="bi">eval</span> ([] : <span class="bi">Poly</span> <span class="bi">R</span>) x = <span class="num">0</span> := <span class="kw">rfl</span>
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_cons</span> (a : <span class="bi">R</span>) (p : List <span class="bi">R</span>) (x : <span class="bi">R</span>) :
+    <span class="bi">eval</span> (a :: p : <span class="bi">Poly</span> <span class="bi">R</span>) x = a + x * <span class="bi">eval</span> p x := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼用清單？</div>
+      <p>因為清單是<strong>有限</strong>的資料結構，可以直接程式化操作
+      （相加、相乘都變成清單操作）。</p>
+      <p>而「多項式」這個概念是<strong>無窮</strong>的（冪可以任意大），
+      所以用清單來做「有限表示」是最自然的做法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 求值：多項式就是函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $x$ 換成一個實際的數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（求值）</div>
+      <p>對多項式 $p$ 與元素 $x \in R$：</p>
+      <div class="math-block">$$\mathrm{eval}(p, x) = a_0 + a_1 x + a_2 x^2 + \dots + a_n x^n.$$</div>
+    </div>
+
+    <p>本庫的 <code>eval</code> 是<strong>遞迴</strong>定義的（Horner 法）：</p>
+
+    <details class="lean">
+<summary>對照：多項式的表示與求值<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">eval</span> : <span class="bi">Poly</span> <span class="bi">R</span> → <span class="bi">R</span> → <span class="bi">R</span>
+  | [], _ =&gt; <span class="num">0</span>
+  | a :: p, x =&gt; a + x * <span class="bi">eval</span> p x
+
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_nil</span> (x : <span class="bi">R</span>) : <span class="bi">eval</span> ([] : <span class="bi">Poly</span> <span class="bi">R</span>) x = <span class="num">0</span> := <span class="kw">rfl</span>
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_cons</span> (a : <span class="bi">R</span>) (p : List <span class="bi">R</span>) (x : <span class="bi">R</span>) :
+    <span class="bi">eval</span> (a :: p : <span class="bi">Poly</span> <span class="bi">R</span>) x = a + x * <span class="bi">eval</span> p x := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">Horner 法</div>
+      <p>Horner 法把 $a_0 + a_1x + \dots + a_nx^n$ 算成</p>
+      <div class="math-block">$$(\dots((a_0 + x\cdot a_1)x + x\cdot a_2)x + \dots)x + x\cdot a_n.$$</div>
+      <p>好處：只需要 $n$ 次乘法（不用算冪），而且是遞迴的——天然適合程式化。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（求值保持運算）</div>
+      <p>$$\mathrm{eval}(p+q, x) = \mathrm{eval}(p,x)+\mathrm{eval}(q,x), \qquad
+      \mathrm{eval}(p\cdot q, x) = \mathrm{eval}(p,x)\cdot\mathrm{eval}(q,x).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：求值保持乘法<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eval_mul</span> (p q : <span class="bi">Poly</span> <span class="bi">R</span>) (x : <span class="bi">R</span>) : <span class="bi">eval</span> (<span class="bi">mul</span> p q) x = <span class="bi">eval</span> p x * <span class="bi">eval</span> q x := <span class="kw">by</span>
+  <span class="kw">induction</span> p <span class="kw">with</span>
+  | nil =&gt; <span class="kw">simp</span> only [<span class="bi">mul</span>, <span class="bi">eval_nil</span>, zero_mul]
+  | cons a p ih =&gt;
+    <span class="kw">show</span> <span class="bi">eval</span> (<span class="bi">add</span> (<span class="bi">smul</span> a q) ((<span class="num">0</span> : <span class="bi">R</span>) :: <span class="bi">mul</span> p q)) x = _
+    <span class="kw">simp</span> only [<span class="bi">eval_add</span>, <span class="bi">eval_smul</span>, <span class="bi">eval_cons</span>, ih]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條定理的意義</div>
+      <p>它說明「求值」是從<strong>多項式環</strong>到 $R$ 的<strong>環同態</strong>！
+      （第 9 章的 $\mathrm{eval}: R[x] \to R$。）</p>
+      <p>第 9 章說過：同態的核是理想。所以「$p$ 在 $a$ 處為零」
+      意味著 $p$ 落在某個理想裡——這是因式定理的代数解讀。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 因式定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">有根 ⇔ 能因式分解。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（因式定理）</div>
+      <p>若 $\mathrm{eval}(p, a) = 0$，則 $p$ 可以被「一次因子 $(x-a)$」整除。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：因式定理<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">factor_of_root</span> {p : <span class="bi">Poly</span> <span class="bi">R</span>} {a : <span class="bi">R</span>} (h : <span class="bi">eval</span> p a = <span class="num">0</span>) :
+    ∀ x, <span class="bi">eval</span> p x = (x - a) * <span class="bi">eval</span> (<span class="bi">divLin</span> p a) x := <span class="kw">by</span>
+  <span class="kw">intro</span> x
+  <span class="kw">rw</span> [<span class="bi">eval_eq_divLin</span> p a x, h, add_zero]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>用帶餘除法：任何多項式都可以寫成 $p = q\cdot(x-a) + r$，
+      其中 $r$ 是<strong>常數</strong>。求值於 $a$：$0 = p(a) = q(a)\cdot 0 + r = r$。
+      所以 $r = 0$，即 $p = q\cdot(x-a)$。</p>
+      <p>這是「除法算法 + 代入」的漂亮結合。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <p>$p(x) = x^3 - 6x^2 + 11x - 6$。因為 $p(1) = 1-6+11-6 = 0$，
+      所以 $(x-1)$ 整除它。繼續除：$p = (x-1)(x^2-5x+6) = (x-1)(x-2)(x-3)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 根的個數不超過次數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">$n$ 次多項式最多有 $n$ 個根。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>設 $F$ 是域，$p$ 是 $F$ 上次數為 $n$ 的多項式。則 $p$ 的根<strong>不超過 $n$ 個</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：根數不超過次數<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">card_roots_le</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] (n : Nat) :
+    ∀ (q : List <span class="bi">F</span>) (k : <span class="bi">F</span>), q.length = n → k ≠ <span class="num">0</span> →
+    ∀ rs : List <span class="bi">F</span>, rs.<span class="bi">Nodup</span> → (∀ r ∈ rs, <span class="bi">eval</span> (q ++ [k]) r = <span class="num">0</span>) → rs.length ≤ n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">intro</span> q k hq hk rs _ hroot
+    <span class="kw">cases</span> rs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> Nat.le_refl <span class="num">0</span>
+    | cons r _ =&gt;
+      <span class="kw">have</span> hq0 : q = [] := List.eq_nil_of_length_eq_zero hq
+      <span class="kw">have</span> h := hroot r (List.mem_cons_self ..)
+      <span class="kw">rw</span> [hq0] <span class="kw">at</span> h
+      <span class="kw">simp</span> only [List.nil_append, <span class="bi">eval_cons</span>, <span class="bi">eval_nil</span>, mul_zero, add_zero] <span class="kw">at</span> h
+      <span class="kw">exact</span> absurd h hk
+  | succ n ih =&gt;
+    <span class="kw">intro</span> q k hq hk rs hnd hroot
+    <span class="kw">cases</span> rs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> Nat.zero_le _
+    | cons r rs =&gt;
+      <span class="kw">have</span> hqne : q ≠ [] := <span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h] <span class="kw">at</span> hq; <span class="kw">simp</span> <span class="kw">at</span> hq
+      obtain ⟨q', k', hd, hk', hl⟩ := <span class="bi">divLin_append</span> q k r hqne
+      <span class="kw">have</span> hfac := <span class="bi">factor_of_root</span> (hroot r (List.mem_cons_self ..))
+      <span class="kw">rw</span> [hd] <span class="kw">at</span> hfac
+      <span class="kw">have</span> hnd' := List.nodup_cons.mp hnd
+      <span class="kw">have</span> hrs : ∀ r' ∈ rs, <span class="bi">eval</span> (q' ++ [k']) r' = <span class="num">0</span> := <span class="kw">by</span>
+        <span class="kw">intro</span> r' hr'
+        <span class="kw">have</span> h0 := hroot r' (List.mem_cons_of_mem r hr')
+        <span class="kw">rw</span> [hfac r'] <span class="kw">at</span> h0
+        <span class="kw">cases</span> <span class="bi">Field</span>.mul_eq_zero _ _ h0 <span class="kw">with</span>
+        | inl h =&gt; <span class="kw">exact</span> absurd (<span class="kw">by</span> <span class="kw">rw</span> [← sub_eq_zero h]; <span class="kw">exact</span> hr') hnd'.left
+        | inr h =&gt; <span class="kw">exact</span> h
+      <span class="kw">have</span> := ih q' k' (<span class="kw">by</span> <span class="kw">rw</span> [hq] <span class="kw">at</span> hl; <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">rw</span> [hk']; <span class="kw">exact</span> hk) rs hnd'.right hrs
+      <span class="kw">simp</span> only [List.length_cons]; <span class="kw">omega</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea（歸納法）</div>
+      <p>對次數歸納。若 $p$ 有 $n+1$ 個<strong>互異</strong>根 $a_1,\dots,a_{n+1}$，
+      則因式定理給出 $(x-a_1)$ 整除 $p$；同理 $(x-a_2)$ 整除 $p$。
+      因為 $a_1 \ne a_2$，$(x-a_1)$ 與 $(x-a_2)$ 互質，所以它們的乘積整除 $p$——
+      也就是 $p$ 被一個 $n+1$ 次的多項式整除，這不可能。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">這條定理的實用價值</div>
+      <p>當我們知道一個 $n$ 次多項式有 $n$ 個根時，就<strong>確定了它</strong>——
+      例如第 5 章的二次求根公式給出兩個根，兩根之和與積也確定了（Vieta）。</p>
+      <p>另一個應用：證明「非常數的多項式在實數上只有有限個根」，
+      從而可以對「$p(x) = 0$ 的解的個數」做各種計數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>多項式 = 係數清單；<code>eval</code> 用 Horner 法遞迴計算。</li>
+      <li>求值是<strong>環同態</strong> $\mathrm{eval}: R[x] \to R$。</li>
+      <li><strong>因式定理</strong>：$p(a)=0 \Rightarrow (x-a)$ 整除 $p$。</li>
+      <li><strong>根數 ≤ 次數</strong>（域上）——所以知道 $n$ 個根就確定了多項式。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>環同態與理想</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>結語：代數的地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html" class="active"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

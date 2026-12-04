@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　連續性 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="連續的定義、局部有界、「縫隙」引理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 3 章　連續性</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 連續的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「極限等於函數值」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$f$ 在 $a$ <strong>連續</strong>，若 $f(x)\to f(a)$（$x\to a$）。</p>
+      <p>$f$ 在 $[a,b]$ 上<strong>連續</strong>，若它在 $[a,b]$ 的每一點都連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續的定義<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">ContinuousAt</span> (f : <span class="bi">X</span> → <span class="bi">F</span>) (a : <span class="bi">X</span>) : Prop :=
+  <span class="bi">TendsTo</span> f a (f a)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：區間上連續的定義<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">ContinuousOn</span> (f : <span class="bi">F</span> → <span class="bi">F</span>) (a b : <span class="bi">F</span>) : Prop :=
+  ∀ x, a ≤ x → x ≤ b → <span class="bi">ContinuousAt</span> f x</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「連續 $\iff$ 極限存在且等於函數值」</div>
+      <p>這個定義<strong>只</strong>用極限語言——這是分析學的特色：
+      連續性被還原成極限性。</p>
+      <p>好處是所有關於極限的定理（運算律、唯一性、夾擠）<strong>立刻</strong>對連續函數也成立。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（連續的運算律）</div>
+      <p>若 $f,g$ 在 $a$ 連續，則 $f+g$、$f-g$、$fg$、$cf$、$g\circ f$ 都在 $a$ 連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續對加法封閉<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_add</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>}
+    (hf : <span class="bi">ContinuousAt</span> f a) (hg : <span class="bi">ContinuousAt</span> g a) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x =&gt; f x + g x) a :=
+  <span class="bi">lim_add</span> hf hg</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：連續對取負封閉<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_neg</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} (hf : <span class="bi">ContinuousAt</span> f a) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x =&gt; -f x) a :=
+  <span class="bi">lim_neg</span> hf</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：連續對減法封閉<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_sub</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>}
+    (hf : <span class="bi">ContinuousAt</span> f a) (hg : <span class="bi">ContinuousAt</span> g a) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x =&gt; f x - g x) a :=
+  <span class="bi">lim_sub</span> hf hg</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：連續對乘法封閉<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_mul</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>}
+    (hf : <span class="bi">ContinuousAt</span> f a) (hg : <span class="bi">ContinuousAt</span> g a) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x =&gt; f x * g x) a :=
+  <span class="bi">lim_mul</span> hf hg</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：連續對合成封閉<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_comp</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {g : <span class="bi">F</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>}
+    (hf : <span class="bi">ContinuousAt</span> f a) (hg : <span class="bi">ContinuousAt</span> g (f a)) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x =&gt; g (f x)) a :=
+  <span class="bi">tendsTo_comp</span> hf hg <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：常數函數連續<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_const</span> (c : <span class="bi">F</span>) (a : <span class="bi">X</span>) : <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; c) a :=
+  <span class="bi">lim_const</span> c a</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：恆等函數連續<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_id</span> (a : <span class="bi">F</span>) : <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x : <span class="bi">F</span> =&gt; x) a :=
+  <span class="bi">lim_id</span> a</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 連續 ⇒ 局部有界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">連續函數在附近不會跑到天上去。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（局部有界）</div>
+      <p>若 $f$ 在 $x$ 連續，則存在 $\delta>0$ 與 $M$ 使得
+      $d(y,x)&lt;\delta\Rightarrow f(y)\le M$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續函數局部有界<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_local_bound</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {x : <span class="bi">X</span>}
+    (hx : <span class="bi">ContinuousAt</span> f x) :
+    ∃ δ, <span class="num">0</span> &lt; δ ∧ ∃ <span class="bi">M</span>, ∀ y, <span class="bi">dist</span> y x &lt; δ → f y ≤ <span class="bi">M</span> := <span class="kw">by</span>
+  obtain ⟨δ, hδ, h⟩ := hx <span class="num">1</span> zero_lt_one
+  <span class="kw">refine</span> ⟨δ, hδ, abs (f x) + <span class="num">1</span>, <span class="kw">fun</span> y hy =&gt; ?_⟩
+  by_cases hyx : y = x
+  · <span class="kw">rw</span> [hyx]; grind [abs]
+  · <span class="kw">have</span> := h y hyx hy; grind [abs]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（「縫隙」引理）</div>
+      <p>若 $f$ 在 $x$ 連續且 $f(x)&lt;M$，則存在 $\delta>0$ 與 $C&lt;M$ 使得
+      $d(y,x)&lt;\delta\Rightarrow f(y)\le C$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：「縫隙」引理<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_gap</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {x : <span class="bi">X</span>} {<span class="bi">M</span> : <span class="bi">F</span>}
+    (hx : <span class="bi">ContinuousAt</span> f x) (hxM : f x &lt; <span class="bi">M</span>) :
+    ∃ δ, <span class="num">0</span> &lt; δ ∧ ∃ <span class="bi">C</span>, <span class="bi">C</span> &lt; <span class="bi">M</span> ∧ ∀ y, <span class="bi">dist</span> y x &lt; δ → f y ≤ <span class="bi">C</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hpos : <span class="num">0</span> &lt; <span class="bi">M</span> - f x := sub_pos hxM
+  obtain ⟨δ, hδ, h⟩ := hx (half (<span class="bi">M</span> - f x)) (half_pos hpos)
+  <span class="kw">have</span> := half_pos hpos
+  <span class="kw">have</span> := half_lt_self hpos
+  <span class="kw">refine</span> ⟨δ, hδ, f x + half (<span class="bi">M</span> - f x), <span class="kw">by</span> grind, <span class="kw">fun</span> y hy =&gt; ?_⟩
+  by_cases hyx : y = x
+  · <span class="kw">rw</span> [hyx]; grind
+  · <span class="kw">have</span> := h y hyx hy; grind [abs]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「縫隙」引理為什麼關鍵</div>
+      <p>它是<strong>極值定理</strong>（第 4 章）的核心技巧。</p>
+
+      <p>想法：設 $M=\sup f$。取一個數列 $x_n$ 使 $f(x_n)\to M$。
+      若 $M$ 沒有被取到，則某個 $x_n$ 滿足 $f(x_n)&lt;M$——
+      由連續性，在 $x_n$ 附近 $f$ 都被某個 $C&lt;M$ 壓住。
+      但 $f(x_n)\to M$，所以 $M\le C&lt;M$，矛盾。</p>
+      <p>這就是「連續函數不會跳過一個值」的局部版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 可導 ⇒ 連續（再說一次） <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$f$ 在 $a$ 可導 $\Rightarrow$ $f$ 在 $a$ 連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可導 ⇒ 連續<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_of_deriv</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') : <span class="bi">ContinuousAt</span> f a :=
+  <span class="bi">deriv_continuous</span> hf</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">三個層次</div>
+      <table class="vt">
+        <thead><tr><th>概念</th><th>刻劃</th></tr></thead>
+        <tbody>
+          <tr><td>連續</td><td>$f(x)\to f(a)$</td></tr>
+          <tr><td>可導</td><td>$\frac{f(x)-f(a)}{x-a}\to f'(a)$</td></tr>
+          <tr><td>Lipschitz</td><td>$|f(x)-f(y)|\le C\,|x-y|$</td></tr>
+        </tbody>
+      </table>
+      <p>層次越強，能推出的結論越多；但 Lipschitz 連續<strong>不</strong>蕴含可導
+      （$f(x)=|x|$ 是 1-Lipschitz 但不可導）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>連續</strong> = 極限等於函數值；<code>ContinuousOn</code> = 逐點連續。</li>
+      <li>連續函數對代數運算與合成封閉。</li>
+      <li><strong>局部有界</strong>與<strong>縫隙引理</strong>——極值定理的引擎。</li>
+      <li>可導 ⇒ 連續；連續 ⇏ 可導。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>導數</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>極值定理與中間值定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html" class="active"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,146 @@
+<section class="sec" id="s1">
+  <h2>8.1 把群「商掉」一個子群 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">有時我們想把群裡某個子群「當成不存在」。</p>
+
+    <p>舉例：$(\mathbb{Z}/6\mathbb{Z})^\times = \{1,5\}$ 是 $2$ 元的群。
+    它的元素 $\{1,5\}$ 構成子群。如果我們想研究「剩下的部分」，
+    也就是 $\{1,3\}$——注意 $\{1,3\}$ <strong>不是</strong>乘法封閉的子群！</p>
+
+    <div class="box note">
+      <div class="hd">商群的idea</div>
+      <p>我們不想「把元素分成子群」，而是想<strong>把子群本身當成一個元素</strong>。</p>
+      <p>在 $(\mathbb{Z}/6\mathbb{Z})^\times$ 裡，$\{1,5\}$ 與 $\{1,3\}$ 是兩個「類」，
+      把它們當成兩個新元素，就得到一個 $2$ 元的群。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">但這樣做不一定能行</div>
+      <p>「$a$ 與 $b$ 同類」必須是<strong>等價關係</strong>，才敢做商。
+      而陪集關係只有在子群<strong>正規</strong>時才是等價關係。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 正規子群 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「左右陪集一樣」的子群。</p>
+
+    <div class="box def">
+      <div class="hd">定義（正規子群）</div>
+      <p>$N \le G$ 是正規子群，若 $N$ 是子群，且對所有 $g \in G$、$n \in N$：</p>
+      <div class="math-block">$$g\cdot n\cdot g^{-1} \in N.$$</div>
+    </div>
+
+    {{lean:qg_isnormal|對照：正規子群的定義}}
+
+    <div class="box note">
+      <div class="hd">直覺</div>
+      <p>正規子群是「不管你怎麼左右平移，它還是同一個集合」的子群。</p>
+      <p>等價的說法：$gN = Ng$ 對所有 $g$ 成立；此時 $gNg^{-1} = N$。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <ul style="margin:.2rem 0 0">
+        <li>任何群的<strong>中心</strong> $Z(G)$ 都是正規子群。</li>
+        <li>任何群的<strong>交換子子群</strong> $[G,G]$ 都是正規子群。</li>
+        <li>交換群裡<strong>每個</strong>子群都是正規的（因為 $gng^{-1} = n$）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 商群 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把陪集當成新的元素。</p>
+
+    <div class="box def">
+      <div class="hd">定義（商群）</div>
+      <p>若 $N \trianglelefteq G$，則 <strong>商群</strong> $G/N$ 的元素是 $G$ 的陪集，
+      運算定義為</p>
+      <div class="math-block">$$(aN)\cdot(bN) = (ab)N.$$</div>
+    </div>
+
+    {{lean:qg_qg|對照：商群的定義}}
+
+    <div class="box note">
+      <div class="hd">「商」這個字的意思</div>
+      <p>英文叫 <em>quotient</em>——「商」或「商群」。
+      意思是「把 $N$ 裡的差異<strong>除掉</strong>之後剩下的結構」。</p>
+      <p>Lean's <code>Quotient</code> 型別正是這個構造的通用版本：
+      給一個等價關係 <code>Setoid</code>，它就產出「等價類」的型別。</p>
+    </div>
+
+    <p>投射 $\pi : G \to G/N$ 把每個元素映到它所在的陪集：</p>
+
+    {{lean:qg_proj|對照：到商群的投射}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\pi(a) = 1 \;\Longleftrightarrow\; a \in N$。</p>
+      <p>也就是說：<strong>核就是 $N$</strong>。</p>
+    </div>
+
+    {{lean:qg_ker_proj|對照：投射的核}}
+
+    <div class="box ex">
+      <div class="hd">例子：$\mathbb{Z}/n\mathbb{Z}$</div>
+      <p>取 $G = \mathbb{Z}$（加法群）、$N = n\mathbb{Z}$（正規，因為 $\mathbb{Z}$ 是交換群）。
+      陪集就是「模 $n$ 同餘的整數」，商群就是 $\mathbb{Z}/n\mathbb{Z}$。</p>
+      <p>這正是「模運算」的來源。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 第一同型定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">本章最重要的結論。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（第一同型定理）</div>
+      <p>若 $\varphi : G \to H$ 是同態，則 $\ker\varphi$ 是正規子群，
+      且 $\mathrm{range}\,\varphi \cong G/\ker\varphi$。</p>
+    </div>
+
+    {{lean:qg_first_iso|對照：第一同型定理}}
+
+    <div class="box note">
+      <div class="hd">它在說什麼？</div>
+      <p>「$G$ 被壓成 $H$ 的樣子」這件事，可以完整地描述為：
+      $G$ 先除以一個正規子群（$\ker\varphi$），然後同構於一個子群（$\mathrm{range}\,\varphi$）。</p>
+      <p>用一句話：<strong>一個同態的故事，由「商掉什麼」和「剩下什麼」兩件事完全決定。</strong></p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子：$2\mathbb{Z}$ 是 $\mathbb{Z}$ 的子群但不是正規子群？</div>
+      <p>不對——$\mathbb{Z}$ 是交換群，所以每個子群都正規。
+      這裡沒有反例。</p>
+      <p>真正的反例在第 7 節：$S_3$ 中的 $A_3$ 是正規的，但 $S_3$ 中階為 $2$ 的子群不是。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子：數論中的應用</div>
+      <p>$\varphi : \mathbb{Z} \to \mathbb{Z}/n\mathbb{Z}$ 是同態，核是 $n\mathbb{Z}$。
+      第一同型定理說 $\mathbb{Z}/n\mathbb{Z} \cong \mathbb{Z}/n\mathbb{Z}$——</p>
+      <p>更實用的版本是：任何 $\mathbb{Z}/n\mathbb{Z} \to \mathbb{Z}/m\mathbb{Z}$ 的同態，
+      都由「$n$ 乘以某個數」給出。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>正規子群</strong>：$gng^{-1}\in N$ 對所有 $g,n$；交換群裡每個子群都正規。</li>
+      <li><strong>商群</strong> $G/N$：元素是陪集，$(aN)(bN) = (ab)N$。</li>
+      <li>投射 $\pi$ 的核就是 $N$。</li>
+      <li><strong>第一同型定理</strong>：$\mathrm{range}\,\varphi \cong G/\ker\varphi$——
+      「壓掉什麼」與「剩下什麼」完全決定一個同態。</li>
+    </ul>
+  </div>
+</section>

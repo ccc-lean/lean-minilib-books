@@ -1,0 +1,110 @@
+<section class="sec" id="s1">
+  <h2>6.1 Cauchy 均值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 MVT 的「斜率」換成兩個函數的斜率之比。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cauchy 均值定理）</div>
+      <p>若 $f,g$ 在 $[a,b]$ 上連續、在 $(a,b)$ 上可導，則存在 $c\in(a,b)$ 使</p>
+      <div class="math-block">$$(f(b)-f(a))\,g'(c) = (g(b)-g(a))\,f'(c).$$</div>
+    </div>
+
+    {{lean:ra_cauchy_mvt|對照：Cauchy 均值定理}}
+
+    <h3>證明的 idea</h3>
+    <p>令 $h(x)=(f(b)-f(a))\,g(x)-(g(b)-g(a))\,f(x)$。
+    則 $h(a)=h(b)=0$，由 Rolle 定理存在 $c$ 使 $h'(c)=0$，
+    即 $(f(b)-f(a))g'(c)-(g(b)-g(a))f'(c)=0$。</p>
+
+    <div class="box note">
+      <div class="hd">Cauchy MVT ⊃ MVT</div>
+      <p>取 $g(x)=x$ 就得到普通的 MVT。</p>
+      <p>所以 Cauchy MVT 是<strong>更強</strong>的版本——
+      而 L'Hôpital 法則又是從它推出來的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 L'Hôpital 法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（L'Hôpital 法則）</div>
+      <p>設 $f(a)=g(a)=0$，$g'(x)\ne0$（$x\ne a$），且</p>
+      <div class="math-block">$$\lim_{x\to a}\frac{f'(x)}{g'(x)}=L.$$</div>
+      <p>則</p>
+      <div class="math-block">$$\lim_{x\to a}\frac{f(x)}{g(x)}=L.$$</div>
+    </div>
+
+    {{lean:ra_lhopital|對照：L'Hôpital 法則}}
+
+    <div class="box thm">
+      <div class="hd">定理（單側版本）</div>
+      <p>對 $a&lt;x$ 與 $x&lt;a$ 兩個方向各有對應的版本。</p>
+    </div>
+
+    {{lean:ra_lhopital_right|對照：L'Hôpital 法則（右側）}}
+
+    {{lean:ra_lhopital_left|對照：L'Hôpital 法則（左側）}}
+
+    <h3>證明的 idea</h3>
+    <p>對 $x>a$，令</p>
+    <div class="math-block">$$F(t)=\frac{f(t)-f(a)}{g(t)-g(a)}.$$</div>
+    <p>由 Cauchy MVT，存在 $c\in(a,x)$ 使</p>
+    <div class="math-block">$$F(x)=\frac{f(x)-f(a)}{g(x)-g(a)}=\frac{f'(c)}{g'(c)}.$$</div>
+    <p>而 $c\to a$（因為 $a&lt;c&lt;x$），所以 $\frac{f'(c)}{g'(c)}\to L$。</p>
+
+    <div class="box note">
+      <div class="hd">L'Hôpital 的注意事項</div>
+      <ul style="margin:.2rem 0 0">
+        <li>它給出的是<strong>充分</strong>條件，不是必要條件；
+        $f'/g'$ 沒有極限時，$f/g$ 仍可能有極限。</li>
+        <li>必須確認 $g'(x)\ne0$（否則不能除）。</li>
+        <li>本庫的版本比教科書稍強：它要求 $f,g$ 在 $a$ 處<strong>也可導</strong>。</li>
+      </ul>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$\lim\limits_{x\to0}\frac{\sin x}{x}=1$</div>
+      <p>這裡 $f(0)=g(0)=0$，$f'=\cos$、$g'=1$，
+      所以 $\frac{f'}{g'}=\cos\to1$。由 L'Hôpital，極限是 $1$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 二階 Taylor 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（二階 Taylor 定理，Lagrange 餘項）</div>
+      <p>若 $f,f',f''$ 在 $[a,x]$ 上適當可微，則存在 $\xi\in(a,x)$ 使</p>
+      <div class="math-block">$$2\bigl(f(x)-f(a)-f'(a)(x-a)\bigr)=f''(\xi)\,(x-a)^2.$$</div>
+    </div>
+
+    {{lean:ra_taylor2|對照：二階 Taylor 定理}}
+
+    <h3>證明的 idea</h3>
+    <p>對 $g(t)=f(x)-f(t)-f'(t)(x-t)-M(x-t)^2$ 用 Rolle 定理，
+    其中 $M$ 選得使 $g(a)=0$。</p>
+
+    <div class="box note">
+      <div class="hd">這是第 11 章的一般 Taylor 定理的預告</div>
+      <p>本庫在 <code>RealAnalysis.lean</code> 給了二階版本，
+    在 <code>TaylorN.lean</code> 給了 <strong>任意階</strong>的版本
+    （Lagrange 餘項）。</p>
+    <p>二階版本的好處是可以<strong>手算</strong>：
+    展開到二階，餘項裡只有 $f''(\xi)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Cauchy 均值定理</strong>：$(f(b)-f(a))g'(c)=(g(b)-g(a))f'(c)$。</li>
+      <li><strong>L'Hôpital 法則</strong>：$f/g$ 的極限 $=$ $f'/g'$ 的極限（充分條件）。</li>
+      <li><strong>二階 Taylor 定理</strong>：$2(f(x)-f(a)-f'(a)(x-a))=f''(\xi)(x-a)^2$。</li>
+    </ul>
+  </div>
+</section>

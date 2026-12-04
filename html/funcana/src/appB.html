@@ -1,0 +1,76 @@
+<section class="sec" id="s1">
+  <h2>B.1 對照表 <span class="tag">速查</span></h2>
+  <div class="body">
+    <p class="lead">四類空間，四種「完备性」的來源。</p>
+
+    <div class="math-block">$$
+    \begin{array}{c|c|c|c}
+    \text{空間} & \text{向量結構} & \text{範數} & \text{完备?}\\ \hline
+    C[a,b] & \text{連續實函數} & \sup\text{-範數} & \text{否}\\
+    \ell^p & \text{數列} & (\sum|x_n|^p)^{1/p} & \text{是 }(p\ge1)\\
+    L^p & \text{可測函數(模零)} & (\int|f|^p)^{1/p} & \text{是 }(p\ge1)\\
+    H^k & \text{弱導數平方可積} & \|u\|_{H^k} & \text{是}
+    \end{array}$$</div>
+
+    <div class="box note">
+      <div class="hd">$C[a,b]$ 的問題</div>
+      <p>連續函數的極限可能不連續，所以 $C[a,b]$ <strong>不完备</strong>。
+      把它換成「連續函數的完备化」，就得到 $L^2[a,b]$。</p>
+    </div>
+
+    {{lean:ab_metricsp}}
+
+    {{lean:ab_normedvs}}
+
+    {{lean:ab_realnormed}}
+
+    {{lean:ab_real_complete}}
+
+    <div class="box note">
+      <div class="hd">$H^k$（Sobolev 空間）初探</div>
+      <p>$$H^k(\Omega)=\Bigl\{u\in L^2(\Omega):\ \text{$u$ 的 $k$ 階弱導數都在 }L^2(\Omega)\Bigr\}.$$</p>
+      <p>它是 Hilbert 空間（內積由所有低階導數的 $L^2$ 內積給出），
+      是第 12.1 節弱解的天然舞臺。</p>
+    </div>
+
+    {{lean:ab_innervs}}
+
+    {{lean:ab_realinner}}
+
+    {{lean:ab_hilbertvs}}
+
+    {{lean:ab_cfun}}
+
+    {{lean:ab_cfun_inner}}
+
+    <div class="box note">
+      <div class="hd">從範數到內積</div>
+      <p>Hilbert 空間比 Banach 空間多了一個「角度」；
+      範數在兩者都有。兩者的關係：內積決定範數，
+      但範數一般<strong>不</strong>決定內積（平行四邊形法則是分水嶺）。</p>
+    </div>
+
+    {{lean:ab_norm_neg}}
+
+    {{lean:ab_bessel}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>B.2 本書的主要定理速查 <span class="tag">速查</span></h2>
+  <div class="body">
+    <div class="math-block">$$
+    \begin{array}{c|l}
+    \text{章} & \text{核心定理}\\ \hline
+    2 & \text{Carathéodory 定理；}\lambda((p,q])=q-p\\
+    3 & \text{積分的 Cauchy–Schwarz；Riesz–Fischer}\\
+    4 & \text{序列緊緻}\Rightarrow\text{完备；Heine–Borel}\\
+    5 & \text{算子範數；有界線性算子空間完备}\\
+    6 & \text{Baire；一致有界；開映射；Banach 不動點}\\
+    7 & \text{Cauchy–Schwarz；平行四邊形；最近點存在}\\
+    8 & \text{正交投影；Riesz 表示；Parseval}\\
+    10 & \text{三角系正交；Bessel；Riemann–Lebesgue}\\
+    12 & \text{MCT；DCT；Hölder；變分原理}
+    \end{array}$$</div>
+  </div>
+</section>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minilib 電子書</title>
+<meta name="description" content="以數學為主體、Lean 形式化為參照的教科書系列">
+<link rel="stylesheet" href="common.css">
+<style>
+.hero{text-align:center;padding:2.8rem 1.2rem 2rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.8rem}
+.hero h2{margin:0 0 .45rem;font-size:2rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.05rem;margin:0 0 1.2rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:46em;margin:0 auto 1.8rem;font-size:1.04rem;text-align:center}
+
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1.1rem;
+  max-width:1180px;margin:0 auto}
+a.book{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.book:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.book-head{display:flex;align-items:baseline;gap:.55rem;padding:.7rem .95rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.book-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.book-head .t{font-weight:700;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.book-body{padding:.8rem .95rem;flex:1;font-size:.89rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.75;color:var(--fg)}
+.book-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.55rem .95rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.book-foot .tag{border:1px solid var(--line);border-radius:99px;padding:.05rem .5rem}
+.book-foot .go{margin-left:auto;color:var(--accent);font-weight:600}
+a.book:hover .book-foot .go{text-decoration:underline}
+
+.legacy{margin-top:1.2rem;border-top:1px dashed var(--line);padding-top:1rem}
+.legacy h3{font-size:.86rem;color:var(--muted);letter-spacing:.04em;margin:0 0 .7rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;text-transform:uppercase}
+.howto{max-width:54em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.4rem}}
+</style>
+<script src="common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>Minilib 電子書</h1>
+  <span class="sub">以數學為主體、Lean 形式化為參照</span>
+  <span class="spacer"></span>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>Minilib 電子書</h2>
+    <p class="tagline">同一批定理，兩個版本：給人讀的，和給機器檢查的。</p>
+    <div class="row">
+      <a class="btn current" href="#books">看全部書籍</a>
+    </div>
+  </div>
+
+  <p class="lead-in">每一本書的正文都是<strong>純數學</strong>：定義、定理、證明的想法。
+  旁邊附上的 Lean 版本<strong>預設收合</strong>——想確認「這話到底對不對」時才打開。
+  程式碼逐字取自 <code>Minilib</code> 函式庫，與原始碼完全一致。</p>
+</section>
+
+<section class="sec" id="books">
+  <h2>書籍 <span class="tag">10 本</span></h2>
+  <div class="body">
+    <div class="books">
+  <a class="book" href="calculus/index.html">
+    <div class="book-head"><span class="n">01</span><span class="t">微積分：從直覺到形式化</span></div>
+    <div class="book-body">微積分：以數學為主體、Lean 形式化為參照的教科書</div>
+    <div class="book-foot"><span class="tag">數學 · 微積分</span><span class="tag">12 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="logic/index.html">
+    <div class="book-head"><span class="n">02</span><span class="t">邏輯：從命題到形式化</span></div>
+    <div class="book-body">邏輯：以數學為主體、Lean 形式化為參照的教科書</div>
+    <div class="book-foot"><span class="tag">數學 · 邏輯</span><span class="tag">8 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="algebra/index.html">
+    <div class="book-head"><span class="n">03</span><span class="t">代數學：從運算律到群論</span></div>
+    <div class="book-body">代數學：以數學為主體、Lean 形式化為參照的教科書</div>
+    <div class="book-foot"><span class="tag">數學 · 代數</span><span class="tag">11 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="geometry/index.html">
+    <div class="book-head"><span class="n">04</span><span class="t">幾何學：從座標到定理</span></div>
+    <div class="book-body">幾何學：把點變成實數對，用內積與外積取代角度</div>
+    <div class="book-foot"><span class="tag">數學 · 幾何</span><span class="tag">11 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="probstat/index.html">
+    <div class="book-head"><span class="n">05</span><span class="t">機率統計：從公理到中央極限定理</span></div>
+    <div class="book-body">機率統計：整個機率論只有五條公理，其餘全是推論</div>
+    <div class="book-foot"><span class="tag">數學 · 機率統計</span><span class="tag">13 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="linalg/index.html">
+    <div class="book-head"><span class="n">06</span><span class="t">線性代數：從矩陣到特徵值</span></div>
+    <div class="book-body">線性代數：矩陣、行列式、唯一性定理與 Cayley–Hamilton</div>
+    <div class="book-foot"><span class="tag">數學 · 線性代數</span><span class="tag">14 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="measure/index.html">
+    <div class="book-head"><span class="n">07</span><span class="t">測度論：從外測度到 Lebesgue 測度</span></div>
+    <div class="book-body">測度論：外測度、Carathéodory 定理與 Lebesgue 測度</div>
+    <div class="book-foot"><span class="tag">數學 · 測度論</span><span class="tag">12 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="sets/index.html">
+    <div class="book-head"><span class="n">08</span><span class="t">集合論：從集合代數到 Cantor 定理</span></div>
+    <div class="book-body">集合論：集合代數、Schröder–Bernstein 定理與 Cantor 定理</div>
+    <div class="book-foot"><span class="tag">數學 · 集合論</span><span class="tag">11 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="analysis/index.html">
+    <div class="book-head"><span class="n">09</span><span class="t">分析學：從極限到逼近定理</span></div>
+    <div class="book-body">分析學：ε–δ 極限、極值定理、一致收斂與逼近定理</div>
+    <div class="book-foot"><span class="tag">數學 · 分析</span><span class="tag">12 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="book" href="funcana/index.html">
+    <div class="book-head"><span class="n">10</span><span class="t">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</span></div>
+    <div class="book-body">泛函分析、希爾伯特空間與傅立葉理論：從測度到頻譜的一條完整主線</div>
+    <div class="book-foot"><span class="tag">數學 · 泛函分析</span><span class="tag">12 章 + 3 附錄</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+    <div class="legacy">
+      <h3>其他</h3>
+      <div class="books">
+  <a class="book" href="minilib/index.html">
+    <div class="book-head"><span class="n">11</span><span class="t">Minilib 互動式逐行註解數學書</span></div>
+    <div class="book-body">整個 Minilib 函式庫的互動式註解版：點擊變數可看型別與資料流。</div>
+    <div class="book-foot"><span class="tag">互動式 · 逐行註解</span><span class="tag">6 章</span>
+      <span class="go">開始閱讀 →</span></div>
+  </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="howto">
+  <h2>怎麼用 <span class="tag">說明</span></h2>
+  <div class="body">
+    <div class="howto" style="margin:0">
+      <h3>每一本書都一樣的規則</h3>
+      <ul>
+        <li><strong>數學優先</strong>：正文只有數學，沒有 Lean 語法教學。</li>
+        <li><strong>點選才對照</strong>：每個「▸ 對照：…」區塊預設收合；
+        右上角有「展開／收合本章 Lean 程式碼」的一鍵切換。</li>
+        <li><strong>由淺入深</strong>：每章都有「本章要點」複習。</li>
+        <li><strong>可驗證</strong>：程式碼逐字取自
+        <code>lean-minilib-1.165/Minilib/*.lean</code>，不可能與原檔不一致。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>本書目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部書籍</h3>
+  <nav class="toc" id="chaplist"><a href="calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+<a href="funcana/index.html"><span class="n">▤</span>從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a>
+<a href="minilib/index.html"><span class="n">▤</span>Minilib 互動式逐行註解數學書</a></nav>
+</aside>
+</div>
+
+</body>
+</html>

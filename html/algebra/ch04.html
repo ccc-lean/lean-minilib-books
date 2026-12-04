@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　交換環：平方差與正規化 — 代數學：從運算律到群論</title>
+<meta name="description" content="平方差公式、ring_ac：把等式正規化">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 4 章　交換環：平方差與正規化</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 交換律帶來什麼 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">只加一條公理，卻能推出一大堆便利的等式。</p>
+
+    <div class="box def">
+      <div class="hd">定義（交換環）</div>
+      <p>環 $R$，且 $a\cdot b = b\cdot a$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：交換環的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">CommRing</span> (<span class="bi">R</span> : Type) extends <span class="bi">Ring</span> <span class="bi">R</span> <span class="kw">where</span>
+  <span class="bi">mul_comm</span> : ∀ a b : <span class="bi">R</span>, a * b = b * a</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（乘法左交換）</div>
+      <p>$a\cdot(b\cdot c) = b\cdot(a\cdot c)$。</p>
+    </div>
+    <p>證明的 idea：$a(bc) = (ab)c = (ba)c = (ba)c$……用結合律與交換律交換前兩個因子。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（四項交換）</div>
+      <p>$(a+b)+(c+d) = (a+c)+(b+d)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：四項交換<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">add_add_swap</span> (a b c d : <span class="bi">R</span>) : (a + b) + (c + d) = (a + c) + (b + d) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">add_assoc</span> a b (c + d), ← <span class="bi">add_assoc</span> b c d, <span class="bi">add_comm</span> b c,
+    <span class="bi">add_assoc</span> c b d, ← <span class="bi">add_assoc</span> a c (b + d)]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要特別提四項交換？</div>
+      <p>因為它讓「配對」可以自由移動：$(a+b)+(c+d)$、$(a+c)+(b+d)$、$(a+d)+(b+c)$
+      三種寫法都相等。</p>
+      <p>第 4.3 節的 <code>ring_ac</code> 自動化就是靠這種自由。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 平方差公式 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">$(a-b)(a+b) = a^2 - b^2$——一個很好用的恆等式。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>在交換環裡：$$(a-b)\cdot(a+b) = a\cdot a - b\cdot b.$$</p>
+    </div>
+
+    <p>證明的 idea：</p>
+    <div class="math-block">$$
+  (a-b)(a+b) = (a-b)a + (a-b)b = (a^2 - ba) + (ab - b^2) = a^2 - b^2,
+  $$</div>
+    <p>中間用到 $ba = ab$ 消掉兩項。</p>
+
+    <details class="lean">
+<summary>對照：平方差公式<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_sub_mul_add</span> (a b : <span class="bi">R</span>) : (a - b) * (a + b) = a * a - b * b := <span class="kw">by</span>
+  <span class="kw">show</span> (a + -b) * (a + b) = a * a - b * b
+  <span class="kw">rw</span> [<span class="bi">left_distrib</span>, <span class="bi">right_distrib</span>, <span class="bi">right_distrib</span>, <span class="bi">neg_mul</span>, <span class="bi">neg_mul</span>,
+    ← <span class="bi">sub_eq_add_neg</span> (a * a) (b * a), <span class="bi">CommRing</span>.<span class="bi">mul_comm</span> a b,
+    ← <span class="bi">sub_eq_add_neg</span> (b * a) (b * b), <span class="bi">sub_add_sub_cancel</span> (a * a) (b * a) (b * b)]</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">用法：快速化簡</div>
+      <p>$\dfrac{x^2-9}{x-3} = \dfrac{(x-3)(x+3)}{x-3} = x+3$（$x \ne 3$）。</p>
+      <p>這是第 5 章「$x^2=s^2$ 有兩個解」的代数根源。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 <code>ring_ac</code>：把等式「正規化」 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">本庫沒有 <code>ring</code>，但有一個「迷你正規化」tactic。</p>
+
+    <p>在代數裡，「證明兩個式子相等」的標準做法是：把兩邊都<strong>展開成單項式之和</strong>，
+    然後比對。這個過程可以機械化。</p>
+
+    <details class="lean">
+<summary>對照：ring_ac：迷你正規化 tactic<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-- `ring_ac`：交換環上的**迷你正規化** tactic（本庫沒有 `ring`）。</span>
+展開分配律、把負號推到單項式外、再以結合／交換律做有序改寫，
+兩邊化為同一個單項式和即得證。**不做消去**（`x + -x` 不會自動變 `<span class="num">0</span>`）；
+需要消去時用 `ring_ac_cancel t`。 -/
+macro <span class="str">"ring_ac"</span> : tactic =&gt; `(tactic| (
+  <span class="kw">simp</span> only [<span class="bi">Ring</span>.<span class="bi">sub_eq_add_neg</span>, <span class="bi">Ring</span>.<span class="bi">left_distrib</span>, <span class="bi">Ring</span>.<span class="bi">right_distrib</span>,
+    <span class="bi">Ring</span>.<span class="bi">neg_add</span>, <span class="bi">Ring</span>.<span class="bi">neg_mul</span>, <span class="bi">Ring</span>.<span class="bi">mul_neg</span>, <span class="bi">Ring</span>.<span class="bi">neg_neg</span>, <span class="bi">Ring</span>.<span class="bi">neg_zero</span>,
+    <span class="bi">Ring</span>.<span class="bi">mul_zero</span>, <span class="bi">Ring</span>.<span class="bi">zero_mul</span>, <span class="bi">Ring</span>.<span class="bi">mul_one</span>, <span class="bi">Ring</span>.<span class="bi">one_mul</span>, <span class="bi">Ring</span>.<span class="bi">add_zero</span>, <span class="bi">Ring</span>.<span class="bi">zero_add</span>,
+    <span class="bi">Ring</span>.<span class="bi">mul_assoc</span>,
+    <span class="bi">Ring</span>.<span class="bi">add_assoc</span>, <span class="bi">Ring</span>.<span class="bi">add_comm</span>, <span class="bi">CommRing</span>.<span class="bi">add_left_comm</span>,
+    <span class="bi">CommRing</span>.<span class="bi">mul_comm</span>, <span class="bi">CommRing</span>.<span class="bi">mul_left_comm</span>]))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd"><code>ring_ac</code> 做什麼</div>
+      <ol style="margin:.2rem 0 0">
+        <li>用分配律<strong>展開</strong>所有乘積；</li>
+        <li>把負號<strong>推到</strong>單項式外；</li>
+        <li>用結合律與交換律<strong>有序改寫</strong>成同一個形狀。</li>
+      </ol>
+      <p>兩邊化為同一個「單項式和」就完成。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">它<strong>不做</strong>消去</div>
+      <p><code>ring_ac</code> 不會把 $x + (-x)$ 變成 $0$。</p>
+      <p>為什麼？因為在<strong>一般環</strong>裡，$x + (-x) = 0$ 是定理，
+      但把它「自動加進去」會改變式子的形狀，使比較變複雜。
+      這個設計讓 tactic 保持簡單且可預測。</p>
+      <p>需要消去時用 <code>ring_ac_cancel t</code>：
+      在右邊補上 $t + (-t)$ 再正規化。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <p>要證 $(x+1)^2 = x\cdot x + 2\cdot x + 1$：</p>
+      <div class="math-block">$$
+  (x+1)(x+1) = x\cdot x + x\cdot 1 + 1\cdot x + 1\cdot 1 = x\cdot x + x + x + 1.
+  $$</div>
+      <p>在 Lean 裡就是 <code>ring_ac</code> 一行。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼本庫不用 Lean's <code>ring</code>？</div>
+      <p>因為 <code>ring</code> 需要在<strong>整數</strong>與<strong>有理數</strong>上工作
+      （它要處理係數），而本庫的 <code>Real</code> 是<strong>公理化</strong>的——
+      沒有辦法對它做正規化。</p>
+      <p>所以本庫選擇「<strong>對任何環都有效</strong>但不做消去」的 <code>ring_ac</code>：
+      寧可弱一點，也要通用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>交換環 = 環 + 乘法交換；帶來四項交換等一大批便利等式。</li>
+      <li>$(a-b)(a+b) = a^2-b^2$——用來因式分解與化簡。</li>
+      <li><code>ring_ac</code>：展開 → 負號外推 → 結合／交換改寫，把兩邊正規化。</li>
+      <li><code>ring_ac</code> <strong>不做消去</strong>（$x+(-x)$ 不會變 $0$）；
+      需要時用 <code>ring_ac_cancel t</code>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>環：加法、減法與負元</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>域：反元素、除法與二次方程</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html" class="active"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

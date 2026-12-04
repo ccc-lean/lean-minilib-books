@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分析學：從極限到逼近定理</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>分析學：從極限到逼近定理</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>分析學：從極限到逼近定理</h2>
+    <p class="tagline">把「趨近」變成可以計算的東西。</p>
+    <div class="math">$$f(x)\to L \iff \forall\varepsilon>0\ \exists\delta>0\
+      \ \forall x\ne a:\ d(x,a)&lt;\delta\Rightarrow|f(x)-L|&lt;\varepsilon
+      \qquad f'(c)=\frac{f(b)-f(a)}{b-a}$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的分析學教科書。
+  每一章先講清楚「這個概念是什麼、它的定理有哪些、證明怎麼來」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>看見「完备性」的位置。</strong>極限定理、導數、連續性、級數判別法
+      全部<strong>零公理</strong>；只有 EVT、IVT、MVT 那一層需要<strong>完备性</strong>。</li>
+      <li><strong>三條主線</strong>：用 $\delta$ 控制誤差、用上確界換取存在性、
+      用一致性換取交換權。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">12 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 1 章（極限）、第 4 章（EVT 與 IVT）、第 5 章（均值定理）、
+    第 10 章（一致收斂）是四個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">距離空間與 ε–δ 極限</span></div>
+    <p>把「趨近」變成可以計算的東西。</p>
+    <div class="card-foot"><span class="d">距離空間、極限定義與運算律、唯一性、夾擠定理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">導數</span></div>
+    <p>差商的極限。</p>
+    <div class="card-foot"><span class="d">差商、導數運算律、鏈式法則、可導⇒連續、Fermat 引理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">連續性</span></div>
+    <p>「極限等於函數值」。</p>
+    <div class="card-foot"><span class="d">連續的定義、局部有界、「縫隙」引理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">極值定理與中間值定理</span></div>
+    <p>「連續函數在閉區間上取到最大值」——這不是顯然的。</p>
+    <div class="card-foot"><span class="d">區間歸納原理、連續⇒有界、EVT、IVT</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">Rolle 定理與均值定理</span></div>
+    <p>「端點等高，就一定有水平的切線」。</p>
+    <div class="card-foot"><span class="d">Rolle、MVT、導數符號決定單調、f′≡0⇒常數</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">Cauchy 均值定理與 L′Hôpital</span></div>
+    <p>把 MVT 的「斜率」換成兩個函數的斜率之比。</p>
+    <div class="card-foot"><span class="d">Cauchy MVT、L'Hôpital 法則、二階 Taylor</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">拓撲：開集與閉集</span></div>
+    <p>「每個點附近都有一個球整個落在裡面」。</p>
+    <div class="card-foot"><span class="d">開集、閉集、連續的拓撲刻劃、一般拓撲空間</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">緊緻性與 Heine–Borel</span></div>
+    <p>真正的「度量」：三條公理。</p>
+    <div class="card-foot"><span class="d">度量空間、序列緊緻、Heine–Borel、閉區間緊緻</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">級數</span></div>
+    <p>把「無窮多項加起來」定義成「部分和的極限」。</p>
+    <div class="card-foot"><span class="d">部分和、收斂判別法、Cauchy–Schwarz、指數函數、幾何級數</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">一致收斂</span></div>
+    <p>「$\delta$ 不依賴於 $x$」。</p>
+    <div class="card-foot"><span class="d">一致收斂、一致極限連續、M 判別法、逐項積分與微分、冪級數</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">Taylor 定理與逼近定理</span></div>
+    <p>用各階導數在某一點的資訊，近似函數。</p>
+    <div class="card-foot"><span class="d">Taylor 多項式、Lagrange 餘項、Weierstrass 逼近</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">結語：分析學的地圖</span></div>
+    <p>整本書，其實是同一個想法的三個層次。</p>
+    <div class="card-foot"><span class="d">三條主線、依賴總表、本庫的取捨</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的分析層。整個層的特色是
+    <strong>只有最底下一層需要完備性</strong>——其餘的極限定理、導數、連續性、
+    級數判別法全部是<strong>零公理</strong>的。</p>
+    <div class="math-block">$$
+    \underbrace{\text{距離空間・ε–δ 極限・導數・連續}}_{\text{Limits：零公理}}
+    \;\longrightarrow\;
+    \underbrace{\text{EVT・IVT・Rolle・MVT・L'Hôpital}}_{\text{RealAnalysis：需完備性}}
+    \;\longrightarrow\;
+    \underbrace{\text{開閉集・Heine–Borel・緊緻性}}_{\text{Topology・MetricCompact}}
+    \;\longrightarrow\;
+    \underbrace{\text{級數・一致收斂・冪級數・逼近}}_{\text{Series・TermwiseSeries・Weierstrass}}
+    $$</div>
+    <p>第 4 章是全書的樞紐：它用<strong>上確界</strong>（一個「存在性物件」）
+    把「連續」和「存在」連接起來，並解釋了為什麼<strong>完备性</strong>是分析學不可迴避的。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Limits.lean</code>、
+    <code>RealAnalysis.lean</code>、<code>Topology.lean</code>、
+    <code>GenTopology.lean</code>、<code>MetricCompact.lean</code>、
+    <code>CompactInterval.lean</code>、<code>Series.lean</code>、
+    <code>UniformLimit.lean</code>、<code>TermwiseSeries.lean</code>、
+    <code>TaylorN.lean</code>、<code>Weierstrass.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

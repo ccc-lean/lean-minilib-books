@@ -1,0 +1,114 @@
+<section class="sec" id="s1">
+  <h2>3.1 連續的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「極限等於函數值」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$f$ 在 $a$ <strong>連續</strong>，若 $f(x)\to f(a)$（$x\to a$）。</p>
+      <p>$f$ 在 $[a,b]$ 上<strong>連續</strong>，若它在 $[a,b]$ 的每一點都連續。</p>
+    </div>
+
+    {{lean:li_continuousat|對照：連續的定義}}
+
+    {{lean:li_continuouson|對照：區間上連續的定義}}
+
+    <div class="box note">
+      <div class="hd">「連續 $\iff$ 極限存在且等於函數值」</div>
+      <p>這個定義<strong>只</strong>用極限語言——這是分析學的特色：
+      連續性被還原成極限性。</p>
+      <p>好處是所有關於極限的定理（運算律、唯一性、夾擠）<strong>立刻</strong>對連續函數也成立。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（連續的運算律）</div>
+      <p>若 $f,g$ 在 $a$ 連續，則 $f+g$、$f-g$、$fg$、$cf$、$g\circ f$ 都在 $a$ 連續。</p>
+    </div>
+
+    {{lean:li_continuousat_add|對照：連續對加法封閉}}
+
+    {{lean:li_continuousat_neg|對照：連續對取負封閉}}
+
+    {{lean:li_continuousat_sub|對照：連續對減法封閉}}
+
+    {{lean:li_continuousat_mul|對照：連續對乘法封閉}}
+
+    {{lean:li_continuousat_comp|對照：連續對合成封閉}}
+
+    {{lean:li_continuousat_const|對照：常數函數連續}}
+
+    {{lean:li_continuousat_id|對照：恆等函數連續}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 連續 ⇒ 局部有界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">連續函數在附近不會跑到天上去。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（局部有界）</div>
+      <p>若 $f$ 在 $x$ 連續，則存在 $\delta>0$ 與 $M$ 使得
+      $d(y,x)&lt;\delta\Rightarrow f(y)\le M$。</p>
+    </div>
+
+    {{lean:li_continuousat_local_bound|對照：連續函數局部有界}}
+
+    <div class="box thm">
+      <div class="hd">定理（「縫隙」引理）</div>
+      <p>若 $f$ 在 $x$ 連續且 $f(x)&lt;M$，則存在 $\delta>0$ 與 $C&lt;M$ 使得
+      $d(y,x)&lt;\delta\Rightarrow f(y)\le C$。</p>
+    </div>
+
+    {{lean:li_continuousat_gap|對照：「縫隙」引理}}
+
+    <div class="box note">
+      <div class="hd">「縫隙」引理為什麼關鍵</div>
+      <p>它是<strong>極值定理</strong>（第 4 章）的核心技巧。</p>
+
+      <p>想法：設 $M=\sup f$。取一個數列 $x_n$ 使 $f(x_n)\to M$。
+      若 $M$ 沒有被取到，則某個 $x_n$ 滿足 $f(x_n)&lt;M$——
+      由連續性，在 $x_n$ 附近 $f$ 都被某個 $C&lt;M$ 壓住。
+      但 $f(x_n)\to M$，所以 $M\le C&lt;M$，矛盾。</p>
+      <p>這就是「連續函數不會跳過一個值」的局部版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 可導 ⇒ 連續（再說一次） <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$f$ 在 $a$ 可導 $\Rightarrow$ $f$ 在 $a$ 連續。</p>
+    </div>
+
+    {{lean:li_continuousat_of_deriv|對照：可導 ⇒ 連續}}
+
+    <div class="box note">
+      <div class="hd">三個層次</div>
+      <table class="vt">
+        <thead><tr><th>概念</th><th>刻劃</th></tr></thead>
+        <tbody>
+          <tr><td>連續</td><td>$f(x)\to f(a)$</td></tr>
+          <tr><td>可導</td><td>$\frac{f(x)-f(a)}{x-a}\to f'(a)$</td></tr>
+          <tr><td>Lipschitz</td><td>$|f(x)-f(y)|\le C\,|x-y|$</td></tr>
+        </tbody>
+      </table>
+      <p>層次越強，能推出的結論越多；但 Lipschitz 連續<strong>不</strong>蕴含可導
+      （$f(x)=|x|$ 是 1-Lipschitz 但不可導）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>連續</strong> = 極限等於函數值；<code>ContinuousOn</code> = 逐點連續。</li>
+      <li>連續函數對代數運算與合成封閉。</li>
+      <li><strong>局部有界</strong>與<strong>縫隙引理</strong>——極值定理的引擎。</li>
+      <li>可導 ⇒ 連續；連續 ⇏ 可導。</li>
+    </ul>
+  </div>
+</section>

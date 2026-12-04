@@ -1,0 +1,122 @@
+<section class="sec" id="s1">
+  <h2>8.1 逆矩陣 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">$\det A \ne 0$ 就有反矩陣。</p>
+
+    <div class="box def">
+      <div class="hd">定義（反矩陣）</div>
+      <p>$A^{-1}$ 滿足 $A A^{-1} = I = A^{-1} A$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（反矩陣的公式）</div>
+      <p>在域 $F$ 上，若 $\det A \ne 0$，則</p>
+      <div class="math-block">$$A^{-1} = \det(A)^{-1}\cdot\mathrm{adj}\,A.$$</div>
+    </div>
+
+    {{lean:aj_mul_inv|對照：反矩陣公式}}
+
+    <div class="box note">
+      <div class="hd">怎麼推出來的</div>
+      <p>直接從伴隨矩陣恆等式出發：</p>
+    </div>
+
+    {{lean:aj_mul_adj|對照：A·adj A = det(A) I}}
+
+    <p>兩邊乘上 $\det(A)^{-1}$ 即可。</p>
+
+    <div class="box ex">
+      <div class="hd">例：$2\times2$ 的反矩陣</div>
+      <p>對 $A = \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}$：</p>
+      <div class="math-block">$$A^{-1} = \frac{1}{ad-bc}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}.$$</div>
+    </div>
+
+    {{lean:mx_mul_inv2|對照：2×2 反矩陣公式}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 可逆的判準 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>在域上：$A$ 有右反矩陣 $\iff \det A \ne 0$。</p>
+    </div>
+
+    {{lean:aj_exists_right_inv_iff|對照：可逆判準}}
+
+    <h3>證明的 idea</h3>
+    <p>$(\Rightarrow)$：若 $AB = I$，則 $\det A\det B = \det I = 1$，
+    所以 $\det A$ 是可逆元、$\det A \ne 0$。</p>
+
+    {{lean:aj_det_mul_eq_one|對照：AB = I ⇒ det A · det B = 1}}
+
+    <p>$(\Leftarrow)$：用反矩陣公式。</p>
+
+    <div class="box note">
+      <div class="hd">一個重要的副產品</div>
+      <p><code>det_mul_eq_one</code> 在<strong>任意交換環</strong>上成立（不只是域）：
+      若 $AB = I$，則 $\det A$ 與 $\det B$ 互為反元素。</p>
+      <p>在域上這就是 $\det A \ne 0$；在一般的環上它說
+      「$\det A$ 必須是<strong>單位</strong>」——這是更強的結論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Cramer 法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">解方程組，直接算出答案。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cramer 法則）</div>
+      <p>考慮方程組</p>
+      <div class="math-block">$$\begin{cases} ax + by = e,\\ cx + dy = f,\end{cases}$$</div>
+      <p>若 $D = ad-bc \ne 0$，則</p>
+      <div class="math-block">$$x = \frac{ed-bf}{D}, \qquad y = \frac{af-ec}{D}$$</div>
+      <p>是它的解。</p>
+    </div>
+
+    {{lean:mx_cramer2|對照：Cramer 法則（2×2）}}
+
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>任何解 $(x,y)$ 都滿足 $xD = ed-bf$ 與 $yD = af-ec$。</p>
+    </div>
+
+    {{lean:mx_cramer2_unique|對照：Cramer 解的唯一性}}
+
+    <div class="box note">
+      <div class="hd">這個公式怎麼「想」出來</div>
+      <p>把方程組寫成矩陣形式 $Ax = b$，其中</p>
+      <div class="math-block">$$A = \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}, \quad x = \begin{pmatrix}x\\y\end{pmatrix},
+      \quad b = \begin{pmatrix}e\\f\end{pmatrix}.$$</div>
+      <p>由 $Ax=b$ 得 $A^{-1}b = x$，代入反矩陣公式：</p>
+      <div class="math-block">$$
+  x = \frac{1}{D}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}\begin{pmatrix}e\\f\end{pmatrix}
+  = \frac{1}{D}\begin{pmatrix}de-bf\\-ce+af\end{pmatrix}.
+  $$</div>
+      <p>正是 Cramer 的公式。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「唯一性」定理其實比 Cramer 公式更強</div>
+      <p>它說：<strong>任何</strong>解都必須滿足那兩個等式。
+      所以不只是「Cramer 的答案是解」，而是「<strong>只有</strong>這個解」。</p>
+      <p>本庫把它們分成兩個定理：先證存在，再證唯一——
+      這樣即使在沒有「$D\ne0$ 所以可除」的假設下也能用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>反矩陣公式</strong>：$A^{-1} = \det(A)^{-1}\mathrm{adj}\,A$（域上、$\det A\ne0$）。</li>
+      <li><strong>可逆判準</strong>：$A$ 有右反矩陣 $\iff \det A\ne 0$。</li>
+      <li>$\det(AB)=1$ 蘊含 $\det A$ 是<strong>單位</strong>——在任意交換環上成立。</li>
+      <li><strong>Cramer 法則</strong>：$x=\frac{ed-bf}{D}$，$y=\frac{af-ec}{D}$，且解唯一。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,136 @@
+<section class="sec" id="s1">
+  <h2>10.1 多項式是什麼 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">有限個係數的加權和。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>環 $R$ 上的多項式是形如</p>
+      <div class="math-block">$$a_0 + a_1 x + a_2 x^2 + \dots + a_n x^n \qquad (a_i \in R)$$</div>
+      <p>的表達式。同一個多項式可以有<strong>無數種寫法</strong>（例如 $x + 1 = 1 + x$），
+      所以要定義「什麼叫相等」。</p>
+    </div>
+
+    <p>本庫用<strong>係數清單</strong>來表示多項式：</p>
+
+    {{lean:poly_defs|對照：多項式的表示與求值}}
+
+    <div class="box note">
+      <div class="hd">為什麼用清單？</div>
+      <p>因為清單是<strong>有限</strong>的資料結構，可以直接程式化操作
+      （相加、相乘都變成清單操作）。</p>
+      <p>而「多項式」這個概念是<strong>無窮</strong>的（冪可以任意大），
+      所以用清單來做「有限表示」是最自然的做法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 求值：多項式就是函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $x$ 換成一個實際的數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（求值）</div>
+      <p>對多項式 $p$ 與元素 $x \in R$：</p>
+      <div class="math-block">$$\mathrm{eval}(p, x) = a_0 + a_1 x + a_2 x^2 + \dots + a_n x^n.$$</div>
+    </div>
+
+    <p>本庫的 <code>eval</code> 是<strong>遞迴</strong>定義的（Horner 法）：</p>
+
+    {{lean:poly_defs|對照：多項式的表示與求值}}
+
+    <div class="box note">
+      <div class="hd">Horner 法</div>
+      <p>Horner 法把 $a_0 + a_1x + \dots + a_nx^n$ 算成</p>
+      <div class="math-block">$$(\dots((a_0 + x\cdot a_1)x + x\cdot a_2)x + \dots)x + x\cdot a_n.$$</div>
+      <p>好處：只需要 $n$ 次乘法（不用算冪），而且是遞迴的——天然適合程式化。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（求值保持運算）</div>
+      <p>$$\mathrm{eval}(p+q, x) = \mathrm{eval}(p,x)+\mathrm{eval}(q,x), \qquad
+      \mathrm{eval}(p\cdot q, x) = \mathrm{eval}(p,x)\cdot\mathrm{eval}(q,x).$$</p>
+    </div>
+
+    {{lean:poly_eval_mul|對照：求值保持乘法}}
+
+    <div class="box note">
+      <div class="hd">這條定理的意義</div>
+      <p>它說明「求值」是從<strong>多項式環</strong>到 $R$ 的<strong>環同態</strong>！
+      （第 9 章的 $\mathrm{eval}: R[x] \to R$。）</p>
+      <p>第 9 章說過：同態的核是理想。所以「$p$ 在 $a$ 處為零」
+      意味著 $p$ 落在某個理想裡——這是因式定理的代数解讀。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 因式定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">有根 ⇔ 能因式分解。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（因式定理）</div>
+      <p>若 $\mathrm{eval}(p, a) = 0$，則 $p$ 可以被「一次因子 $(x-a)$」整除。</p>
+    </div>
+
+    {{lean:poly_factor_of_root|對照：因式定理}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>用帶餘除法：任何多項式都可以寫成 $p = q\cdot(x-a) + r$，
+      其中 $r$ 是<strong>常數</strong>。求值於 $a$：$0 = p(a) = q(a)\cdot 0 + r = r$。
+      所以 $r = 0$，即 $p = q\cdot(x-a)$。</p>
+      <p>這是「除法算法 + 代入」的漂亮結合。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <p>$p(x) = x^3 - 6x^2 + 11x - 6$。因為 $p(1) = 1-6+11-6 = 0$，
+      所以 $(x-1)$ 整除它。繼續除：$p = (x-1)(x^2-5x+6) = (x-1)(x-2)(x-3)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 根的個數不超過次數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">$n$ 次多項式最多有 $n$ 個根。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>設 $F$ 是域，$p$ 是 $F$ 上次數為 $n$ 的多項式。則 $p$ 的根<strong>不超過 $n$ 個</strong>。</p>
+    </div>
+
+    {{lean:poly_card_roots_le|對照：根數不超過次數}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea（歸納法）</div>
+      <p>對次數歸納。若 $p$ 有 $n+1$ 個<strong>互異</strong>根 $a_1,\dots,a_{n+1}$，
+      則因式定理給出 $(x-a_1)$ 整除 $p$；同理 $(x-a_2)$ 整除 $p$。
+      因為 $a_1 \ne a_2$，$(x-a_1)$ 與 $(x-a_2)$ 互質，所以它們的乘積整除 $p$——
+      也就是 $p$ 被一個 $n+1$ 次的多項式整除，這不可能。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">這條定理的實用價值</div>
+      <p>當我們知道一個 $n$ 次多項式有 $n$ 個根時，就<strong>確定了它</strong>——
+      例如第 5 章的二次求根公式給出兩個根，兩根之和與積也確定了（Vieta）。</p>
+      <p>另一個應用：證明「非常數的多項式在實數上只有有限個根」，
+      從而可以對「$p(x) = 0$ 的解的個數」做各種計數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>多項式 = 係數清單；<code>eval</code> 用 Horner 法遞迴計算。</li>
+      <li>求值是<strong>環同態</strong> $\mathrm{eval}: R[x] \to R$。</li>
+      <li><strong>因式定理</strong>：$p(a)=0 \Rightarrow (x-a)$ 整除 $p$。</li>
+      <li><strong>根數 ≤ 次數</strong>（域上）——所以知道 $n$ 個根就確定了多項式。</li>
+    </ul>
+  </div>
+</section>

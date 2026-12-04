@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　黎曼積分 — 微積分：從直覺到形式化</title>
+<meta name="description" content="分割、Riemann 和、積分的性質">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">微積分：從直覺到形式化</a></h1>
+  <span class="sub">第 10 章　黎曼積分</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 回到「面積」 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">第 1.3 節提過：積分是把曲線下的面積用矩形逼近。</p>
+
+    <p>現在要把它做嚴格。步驟是：</p>
+    <ol style="margin:.3rem 0">
+      <li>把 $[a,b]$ <strong>分割</strong>成若干小段；</li>
+      <li>每段用一個矩形去蓋（取左端點、右端點或段內任一點的函數值都可以）；</li>
+      <li>看分割愈細時，這些矩形的<strong>面積和</strong>會不會愈來愈接近某個值。</li>
+    </ol>
+
+    <div class="box def">
+      <div class="hd">定義（黎曼和）</div>
+      <p>給定分割 $a = x_0 &lt; x_1 &lt; \dots &lt; x_n = b$ 與取樣點 $\xi_i \in [x_{i-1}, x_i]$，令</p>
+      <div class="math-block">$$S(f; P) = \sum_{i=1}^{n} f(\xi_i)\,(x_i - x_{i-1}).$$</div>
+    </div>
+
+    <p>若當分割愈細時 $S(f;P)$ 趨近某個與分割無關的值 $I$，就說 $f$ 在 $[a,b]$ 上
+    <strong>可積</strong>，記 $\displaystyle I = \int_a^b f(x)\,dx$。</p>
+
+    <div class="box warn">
+      <div class="hd">「與分割無關」這件事是重點</div>
+      <p>對連續函數，這件事成立；對某些不連續的函數則不成立。
+      所以黎曼積分的「存在性」本身就是一個非平凡的定理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 形式化的做法：分割與精細度 <span class="tag">建構</span></h2>
+  <div class="body">
+    <p class="lead">用「起點 + 遞增的分割點串列」來描述分割。</p>
+
+    <p>一個分割由「起點 $a$」與「分割點串列 $ps$」組成，終點是最後一個點。
+    <strong>細度</strong>（Fine）是指每一段的長度都小於某個 $\delta$：</p>
+
+    <details class="lean">
+<summary>對照：左端點 Riemann 和<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">rsum</span> (f : <span class="bi">Real</span> → <span class="bi">Real</span>) : <span class="bi">Real</span> → List <span class="bi">Real</span> → <span class="bi">Real</span>
+  | _, [] =&gt; <span class="num">0</span>
+  | a, y :: t =&gt; f a * (y - a) + <span class="bi">rsum</span> f y t</code></pre>
+</details>
+
+    <p>其中 <code>rsum</code> 是<strong>左端點</strong> Riemann 和：
+    $\sum f(x_{i-1})(x_i - x_{i-1})$。用左端點是為了讓遞迴定義好寫。</p>
+
+    <div class="box note">
+      <div class="hd">關鍵的兩條估計</div>
+      <p><strong>(1) 局部估計</strong>：若所有分割點的函數值都落在 $c \pm \varepsilon$ 內，
+      則 $|S - c(b-a)| \le \varepsilon(b-a)$。</p>
+      <p><strong>(2) 加細估計</strong>：若分割 $zs$ 「包含」分割 $ps$ 的所有點
+      （即在 $ps$ 的每兩點之間插入新點），且每段長 $&lt; \delta$（$\delta$ 由一致連續性給出），
+      則 $|S(zs) - S(ps)| \le \varepsilon(b-a)$。</p>
+      <p>有了 (2)，兩個「夠細」的分割的和就幾乎一樣；有了 (1)，就可以把誤差控制在
+      $\varepsilon(b-a)$ 裡。於是極限存在。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 積分的存在性 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>設 $f$ 在 $[a,b]$ 上連續。則 $\displaystyle\int_a^b f$ 存在，且等於
+      $n+1$ 等分的 Riemann 和的極限：</p>
+      <div class="math-block">$$\int_a^b f = \lim_{n\to\infty} R_n, \qquad R_n = \sum_{i=0}^{n} f\!\left(a + \frac{i(b-a)}{n+1}\right)\frac{b-a}{n+1}.$$</div>
+    </div>
+
+    <p>證明的 idea：</p>
+    <ol style="margin:.3rem 0">
+      <li>由 Heine–Cantor 定理（第 10.6 節），$f$ 在 $[a,b]$ 上<strong>一致連續</strong>
+      ——這給出「所有夠細的分割的和都很接近」的統一 $\delta$。</li>
+      <li>用 Cauchy 判準證明 $(R_n)$ 是 Cauchy 數列：兩個 $n$ 夠大的等分，
+      合併後是更細的分割，用加細估計得 $|R_m - R_n|$ 夠小。</li>
+      <li>由完备性，$(R_n)$ 收斂到某個 $L$；再用「任何夠細的分割的和都接近 $L$」
+      說明 $L$ 就是積分。</li>
+    </ol>
+
+    <details class="lean">
+<summary>對照：黎曼積分的定義<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">integral</span> (f : <span class="bi">Real</span> → <span class="bi">Real</span>) (a b : <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="kw">if</span> h : ∃ <span class="bi">L</span>, <span class="bi">SeqTendsTo</span> (<span class="bi">R</span> f a b) <span class="bi">L</span> <span class="kw">then</span> <span class="bi">Classical</span>.choose h <span class="kw">else</span> <span class="num">0</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">積分定義裡的小把戲</div>
+      <p>形式化裡把積分定義成「如果極限存在就取那個極限，否則取 $0$」——
+      也就是用 <code>Classical.choose</code>。因為定理保證對連續函數極限一定存在，
+      所以這個「萬一」的分支永遠不會被用到。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 積分的性質 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">有了存在性，就可以談性質。它們全都「符合直覺」，這是很好的檢驗。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（線性）</div>
+      <p>$$\int_a^b (f + g) = \int_a^b f + \int_a^b g, \qquad
+      \int_a^b (c\,f) = c\int_a^b f.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：常數函數的積分<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_const</span> (c a b : <span class="bi">Real</span>) : <span class="bi">integral</span> (<span class="kw">fun</span> _ =&gt; c) a b = c * (b - a) := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">integral_eq_of_tendsTo</span>
+  <span class="kw">have</span> e : <span class="bi">R</span> (<span class="kw">fun</span> _ =&gt; c) a b = <span class="kw">fun</span> _ =&gt; c * (b - a) := <span class="kw">by</span>
+    funext n; unfold <span class="bi">R</span>; <span class="kw">rw</span> [<span class="bi">rsum_const</span>, <span class="bi">unif_last</span>]
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> seq_const _</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $f \le g$ 在 $[a,b]$ 上，則 $\displaystyle\int_a^b f \le \int_a^b g$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：積分的單調性<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_mono</span> {f g : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    (hg : <span class="bi">ContinuousOn</span> g a b) (hfg : ∀ x, a ≤ x → x ≤ b → f x ≤ g x) :
+    <span class="bi">integral</span> f a b ≤ <span class="bi">integral</span> g a b := <span class="kw">by</span>
+  <span class="kw">have</span> hlim := seq_add (<span class="bi">R_tendsTo</span> hab hf) (seq_neg (<span class="bi">R_tendsTo</span> hab hg))
+  <span class="kw">have</span> hn : ∀ n, <span class="bi">R</span> f a b n + -<span class="bi">R</span> g a b n ≤ <span class="num">0</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hm := <span class="bi">rsum_mono</span> a _ (<span class="bi">unif_sorted'</span> hab n)
+      (<span class="kw">fun</span> p hp =&gt; hfg p (<span class="bi">unif_bounds</span> hab n p hp).<span class="num">1</span> (<span class="bi">unif_bounds</span> hab n p hp).<span class="num">2</span>)
+    <span class="kw">have</span> := add_le_add_right hm (-<span class="bi">R</span> g a b n)
+    <span class="kw">exact</span> le_trans _ _ _ <span class="kw">this</span> (le_of_eq (add_right_neg (<span class="bi">R</span> g a b n)))
+  <span class="kw">have</span> h := <span class="bi">Series</span>.lim_le_of_le hn hlim
+  <span class="kw">have</span> := add_le_add_right h (<span class="bi">integral</span> g a b)
+  rwa [zero_add, add_assoc, add_left_neg, add_zero] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（估值）</div>
+      <p>若 $m \le f \le M$ 在 $[a,b]$ 上，則</p>
+      <div class="math-block">$$m\,(b-a) \;\le\; \int_a^b f \;\le\; M\,(b-a).$$</div>
+    </div>
+    <p>這條定理的意義：<strong>用「矩形面積」夾住真正的面積</strong>。
+    若 $f$ 連續，最大值 $M$ 與最小值 $m$ 都在 $[a,b]$ 上取得，
+    所以這是一個可以實際計算的誤差估計。</p>
+
+    <details class="lean">
+<summary>對照：積分的估值定理<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_bounds</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b m <span class="bi">M</span> : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    (hm : ∀ x, a ≤ x → x ≤ b → m ≤ f x) (hM : ∀ x, a ≤ x → x ≤ b → f x ≤ <span class="bi">M</span>) :
+    m * (b - a) ≤ <span class="bi">integral</span> f a b ∧ <span class="bi">integral</span> f a b ≤ <span class="bi">M</span> * (b - a) := <span class="kw">by</span>
+  <span class="kw">have</span> hc : ∀ c : <span class="bi">Real</span>, <span class="bi">ContinuousOn</span> (<span class="kw">fun</span> _ =&gt; c) a b := <span class="kw">fun</span> c x _ _ =&gt; continuousAt_const c x
+  <span class="kw">refine</span> ⟨?_, ?_⟩
+  · <span class="kw">rw</span> [← <span class="bi">integral_const</span> m a b]; <span class="kw">exact</span> <span class="bi">integral_mono</span> hab (hc m) hf hm
+  · <span class="kw">rw</span> [← <span class="bi">integral_const</span> <span class="bi">M</span> a b]; <span class="kw">exact</span> <span class="bi">integral_mono</span> hab hf (hc <span class="bi">M</span>) hM</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（對區間可加）</div>
+      <p>若 $a \le b \le c$，則</p>
+      <div class="math-block">$$\int_a^c f = \int_a^b f + \int_b^c f.$$</div>
+    </div>
+    <p>這條在計算上非常有用：把大區間切成小塊分別算。</p>
+
+    <details class="lean">
+<summary>對照：積分對區間可加<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_add_interval</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b c : <span class="bi">Real</span>} (hab : a ≤ b) (hbc : b ≤ c)
+    (hf : <span class="bi">ContinuousOn</span> f a c) : <span class="bi">integral</span> f a c = <span class="bi">integral</span> f a b + <span class="bi">integral</span> f b c := <span class="kw">by</span>
+  <span class="kw">have</span> hac := le_trans _ _ _ hab hbc
+  <span class="kw">have</span> hf1 : <span class="bi">ContinuousOn</span> f a b := <span class="kw">fun</span> x h1 h2 =&gt; hf x h1 (le_trans _ _ _ h2 hbc)
+  <span class="kw">have</span> hf2 : <span class="bi">ContinuousOn</span> f b c := <span class="kw">fun</span> x h1 h2 =&gt; hf x (le_trans _ _ _ hab h1) h2
+  <span class="kw">have</span> hK : <span class="num">0</span> ≤ (c - a) + (c - a) := add_nonneg (sub_nonneg hac) (sub_nonneg hac)
+  <span class="kw">have</span> key := <span class="bi">eq_zero_of_abs_le</span> hK (<span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨δ, hδ, happ⟩ := <span class="bi">integral_approx</span> hac hf hε
+    obtain ⟨<span class="bi">N</span>₁, hN₁⟩ := <span class="bi">step_small</span> a b hδ
+    obtain ⟨<span class="bi">N</span>₂, hN₂⟩ := <span class="bi">step_small</span> b c hδ
+    <span class="kw">have</span> hlim := seq_add (seq_add (<span class="bi">seq_shift'</span> (<span class="bi">N</span>₁ + <span class="bi">N</span>₂) (<span class="bi">R_tendsTo</span> hab hf1))
+      (<span class="bi">seq_shift'</span> (<span class="bi">N</span>₁ + <span class="bi">N</span>₂) (<span class="bi">R_tendsTo</span> hbc hf2))) (seq_neg (seq_const (<span class="bi">integral</span> f a c)))
+    <span class="kw">refine</span> le_trans _ _ _ (<span class="bi">abs_le_of_tendsTo</span> hlim (<span class="kw">fun</span> n =&gt; ?_)) (le_of_eq
+      (<span class="kw">show</span> (ε + ε) * (c - a) = ε * ((c - a) + (c - a)) <span class="kw">by</span> <span class="kw">rw</span> [right_distrib, left_distrib]))
+    <span class="kw">have</span> hp := <span class="bi">unif_sorted'</span> hab (n + (<span class="bi">N</span>₁ + <span class="bi">N</span>₂))
+    <span class="kw">have</span> hq := <span class="bi">unif_sorted'</span> hbc (n + (<span class="bi">N</span>₁ + <span class="bi">N</span>₂))
+    <span class="kw">have</span> hla := <span class="bi">unif_last</span> a b (n + (<span class="bi">N</span>₁ + <span class="bi">N</span>₂))
+    <span class="kw">have</span> h := happ (<span class="bi">unif</span> a b (n + (<span class="bi">N</span>₁ + <span class="bi">N</span>₂)) ++ <span class="bi">unif</span> b c (n + (<span class="bi">N</span>₁ + <span class="bi">N</span>₂)))
+      (<span class="bi">pairwise_concat</span> hp (<span class="kw">by</span> <span class="kw">rw</span> [hla]; <span class="kw">exact</span> hq))
+      (<span class="bi">fine_concat</span> a _ _ (<span class="bi">unif_fine</span> (lt_of_le_of_lt (le_abs_self _) (hN₁ _ (<span class="kw">by</span> <span class="kw">omega</span>))) a _)
+        (<span class="kw">by</span> <span class="kw">rw</span> [hla]; <span class="kw">exact</span> <span class="bi">unif_fine</span> (lt_of_le_of_lt (le_abs_self _) (hN₂ _ (<span class="kw">by</span> <span class="kw">omega</span>))) b _))
+      (<span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">lastPt_concat</span>, hla, <span class="bi">unif_last</span>])
+    <span class="kw">rw</span> [<span class="bi">rsum_concat</span>, hla] <span class="kw">at</span> h
+    <span class="kw">exact</span> h)
+  <span class="kw">have</span> := congrArg (· + <span class="bi">integral</span> f a c) key
+  <span class="kw">rw</span> [zero_add] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">rw</span> [← <span class="kw">this</span>]; grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：算 $\displaystyle\int_0^1 x\,dx$</div>
+      <p>用估值定理的思路但更精確：把 $[0,1]$ 分成 $n$ 段，
+    $S_n = \sum_{i=1}^n \frac{i-1}{n}\cdot\frac1n = \frac{(n-1)n}{2n^2} = \frac{n-1}{2n} \to \frac12$。</p>
+      <p>所以 $\displaystyle\int_0^1 x\,dx = \frac12$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 基本定理：積分與導數是互逆的 <span class="tag">重點</span></h2>
+  <div class="body">
+    <p class="lead">這是微積分最深刻的結論，也是全書的回歸點。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（微積分基本定理）</div>
+      <p><strong>第一形式</strong>：設 $F$ 在 $[a,b]$ 上連續且可微，$F' = f$。則</p>
+      <div class="math-block">$$\int_a^b f(x)\,dx = F(b) - F(a).$$</div>
+      <p><strong>第二形式</strong>：設 $f$ 在 $[a,b]$ 上連續。令</p>
+      <div class="math-block">$$F(x) = \int_a^x f(t)\,dt.$$</div>
+      <p>則 $F$ 可微，且 $F'(x) = f(x)$。</p>
+    </div>
+
+    <h3>為什麼這件事重要？</h3>
+    <p>它把兩種完全不同的運算接起來：</p>
+    <table class="vt">
+      <thead><tr><th></th><th>微分</th><th>積分</th></tr></thead>
+      <tbody>
+        <tr><td>輸入</td><td>函數</td><td>函數</td></tr>
+        <tr><td>輸出</td><td>函數</td><td>數</td></tr>
+        <tr><td>方向</td><td>局部 → 全域</td><td>全域 → 局部</td></tr>
+        <tr><td>對象</td><td>連續函數</td><td>連續函數</td></tr>
+      </tbody>
+    </table>
+
+    <p>兩個方向都成立、而且互為逆運算，這就解釋了為什麼它們是同一個想法的兩面。</p>
+
+    <div class="box note">
+      <div class="hd">第二形式的直覺</h3>
+      <p>$F(x) = \int_a^x f$ 累積了 $[a,x]$ 上的面積。
+      當 $x$ 增加 $h$ 時，新增的面積大約是 $f(x)h$，所以</p>
+      <div class="math-block">$$F'(x) = \lim_{h\to0}\frac{F(x+h)-F(x)}{h} = \lim_{h\to0}\frac{1}{h}\int_x^{x+h} f(t)\,dt \approx f(x).$$</div>
+      <p>用均值定理可以把它證嚴格：$\int_x^{x+h} f = f(c)h$（某個 $c$），
+      而 $c \to x$，所以極限是 $f(x)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>10.6 一致連續：Heine–Cantor 定理 <span class="tag">技術</span></h2>
+  <div class="body">
+    <p class="lead">積分證明裡用到的「統一 $\delta$」從哪裡來？</p>
+
+    <div class="box def">
+      <div class="hd">定義（一致連續）</div>
+      <p>$f$ 在 $[a,b]$ 上一致連續 ⇔ 對每個 $\varepsilon>0$，存在 $\delta>0$ 使得
+      <strong>對區間內所有</strong> $x, y$：$|x-y|&lt;\delta \Rightarrow |f(x)-f(y)|&lt;\varepsilon$。</p>
+    </div>
+
+    <p>和「連續」的差別：連續性給的 $\delta$ 可以<strong>依賴於點</strong>；
+    一致連續給的是<strong>整個區間共用</strong>的 $\delta$。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Heine–Cantor）</div>
+      <p>$f$ 在閉區間 $[a,b]$ 上連續 ⇒ $f$ 在 $[a,b]$ 上一致連續。</p>
+    </div>
+
+    <p>這個定理是<strong>「閉區間 + 連續」</strong>這個組合的另一個回報。
+    對照第 7 章：極值定理、介值定理、一致連續——三者都是「連續函數在閉區間上的性質」，
+    而它們全都<strong>需要完备性</strong>（在 $\mathbb{Q}$ 上全都會失敗）。</p>
+
+    <details class="lean">
+<summary>對照：Heine–Cantor 定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">heine_cantor</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b)
+    (hcont : <span class="bi">ContinuousOn</span> f a b) : <span class="bi">UniformContinuousOn</span> f a b := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> key := <span class="bi">interval_induction</span> hab (<span class="kw">fun</span> x =&gt; ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ y z, a ≤ y → y ≤ x →
+      a ≤ z → z ≤ x → abs (y - z) &lt; δ → abs (f y - f z) &lt; ε) ?_ ?_
+  · obtain ⟨δ, hδ, hb⟩ := key
+    <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> x y hax hxb hay hyb hxy =&gt; hb x y hax hxb hay hyb hxy⟩
+  · <span class="cm">-- `P a`：`[a, a]` 只有一點</span>
+    <span class="kw">refine</span> ⟨<span class="num">1</span>, zero_lt_one, <span class="kw">fun</span> y z hay hya haz hza _ =&gt; ?_⟩
+    <span class="kw">rw</span> [le_antisymm y a hya hay, le_antisymm z a hza haz]
+    <span class="kw">exact</span> abs_sub_self_lt hε
+  · <span class="kw">intro</span> s hsa hsb
+    <span class="cm">-- 在 `s` 的連續性：`|w − s| &lt; δ₀ ⇒ |f w − f s| &lt; ε/2`</span>
+    obtain ⟨δ0, hδ0, hc0⟩ := hcont s hsa hsb (half ε) (half_pos hε)
+    <span class="kw">have</span> hc : ∀ w, abs (w - s) &lt; δ0 → abs (f w - f s) &lt; half ε := <span class="kw">fun</span> w hw =&gt; <span class="kw">by</span>
+      by_cases he : w = s
+      · <span class="kw">rw</span> [he]; <span class="kw">exact</span> abs_sub_self_lt (half_pos hε)
+      · <span class="kw">exact</span> hc0 w he hw
+    <span class="kw">have</span> hd : <span class="num">0</span> &lt; half δ0 := half_pos hδ0
+    <span class="kw">refine</span> ⟨half δ0, hd, <span class="kw">fun</span> x hxlt _ _ ⟨δx, hδx, hbx⟩ t _ _ htlt =&gt; ?_⟩
+    <span class="kw">refine</span> ⟨min δx (half δ0), lt_min hδx hd, <span class="kw">fun</span> y z hay hyt haz hzt hyz =&gt; ?_⟩
+    <span class="kw">have</span> hyz' : abs (y - z) &lt; half δ0 := lt_of_lt_of_le hyz (min_le_right _ _)
+    <span class="cm">-- 兩點都在 `s` 附近時，經由 `f s` 估計</span>
+    <span class="kw">have</span> hnear : abs (y - s) &lt; δ0 → abs (z - s) &lt; δ0 → abs (f y - f z) &lt; ε := <span class="kw">fun</span> h1 h2 =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h := abs_triangle (f y - f s) (-(f z - f s))
+      <span class="kw">rw</span> [abs_neg, <span class="kw">show</span> f y - f s + -(f z - f s) = f y - f z <span class="kw">by</span> grind] <span class="kw">at</span> h
+      <span class="kw">have</span> := hc y h1
+      <span class="kw">have</span> := hc z h2
+      <span class="kw">have</span> := half_add ε
+      grind
+
+    <span class="kw">cases</span> le_total y x <span class="kw">with</span>
+    | inl hyx =&gt;
+      <span class="kw">cases</span> le_total z x <span class="kw">with</span>
+      | inl hzx =&gt; <span class="kw">exact</span> hbx y z hay hyx haz hzx (lt_of_lt_of_le hyz (min_le_left _ _))
+      | inr hxz =&gt;
+        <span class="kw">have</span> h := <span class="bi">near_pair</span> hxlt hxz hyt hzt htlt hyz' hd
+        <span class="kw">rw</span> [half_add] <span class="kw">at</span> h
+        <span class="kw">exact</span> hnear h.left h.right
+    | inr hxy =&gt;
+      <span class="kw">have</span> hzy : abs (z - y) &lt; half δ0 := <span class="kw">by</span> <span class="kw">rw</span> [sub_swap, abs_neg]; <span class="kw">exact</span> hyz'
+      <span class="kw">have</span> h := <span class="bi">near_pair</span> hxlt hxy hzt hyt htlt hzy hd
+      <span class="kw">rw</span> [half_add] <span class="kw">at</span> h
+      <span class="kw">exact</span> hnear h.right h.left</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>10.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>黎曼和 $\sum f(\xi_i)\Delta x_i$；可積 = 當分割愈細，和愈來愈接近某個與分割無關的值。</li>
+      <li>連續函數在閉區間上可積；存在性的證明用到一致連續與完备性。</li>
+      <li>性質：線性、單調、$m(b-a)\le\int f\le M(b-a)$、對區間可加。</li>
+      <li><strong>微積分基本定理</strong>：$\int_a^b f = F(b)-F(a)$；$F(x)=\int_a^x f$ 則 $F'=f$。</li>
+      <li>Heine–Cantor：閉區間上連續 ⇒ 一致連續。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>超越函數：exp、log、sin、cos</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>Taylor 定理與 L'Hôpital 法則</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html" class="active"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html"><span class="n">12</span>多元微積與學習地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

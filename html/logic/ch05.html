@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　量詞 — 邏輯：從命題到形式化</title>
+<meta name="description" content="全稱與存在、量詞的交換、對偶原理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">邏輯：從命題到形式化</a></h1>
+  <span class="sub">第 5 章　量詞</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 兩種量詞 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「所有」和「存在」——邏輯裡最強的兩個詞。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$\forall x,\; \varphi(x)$：對<strong>每個</strong> $x$，$\varphi(x)$ 都成立。</p>
+      <p>$\exists x,\; \varphi(x)$：<strong>至少有一個</strong> $x$ 使 $\varphi(x)$ 成立。</p>
+    </div>
+
+    <p>有了量詞，我們就能表達整個數學：</p>
+    <div class="math-block">$$
+    \text{存在最大的素數}
+    \;\equiv\;
+    \exists n\,\Bigl(\mathrm{Prime}(n) \;\wedge\; \forall m \bigl(\mathrm{Prime}(m) \Rightarrow m \le n\bigr)\Bigr)
+    $$</div>
+
+    <div class="box note">
+      <div class="hd">量詞是「位置敏感」的</div>
+      <p>$\forall x \exists y$ 和 $\exists y \forall x$ 是<strong>完全不同</strong>的命題。</p>
+      <p>「每個人都有一個朋友」＝$\forall x \exists y\,(\text{friend}(x,y))$；<br>
+      「有個人是所有人的朋友」＝$\exists y \forall x\,(\text{friend}(x,y))$。</p>
+      <p>第二句比第一句強得多，而且<strong>不</strong>能互相推導。
+      這個差別在數學裡非常重要。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 量詞與連接詞的交換 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">把量詞「推到」裡面去，讓式子變得單純。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(\forall x,\; p(x) \wedge q(x)) \;\leftrightarrow\;
+      (\forall x,\; p(x)) \wedge (\forall x,\; q(x)),$$</p>
+      <p>$$(\exists x,\; p(x) \vee q(x)) \;\leftrightarrow\;
+      (\exists x,\; p(x)) \vee (\exists x,\; q(x)).$$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼第一條成立、第二條也成立，但「反方向」不成立？</div>
+      <p>$(\forall x,\; p(x)\wedge q(x)) \Rightarrow (\forall x, p(x))$：
+      任取 $x$，由前提得 $p(x) \wedge q(x)$，所以 $p(x)$。</p>
+      <p>$(\exists x,\; p(x)) \Rightarrow (\exists x,\; p(x)\vee q(x))$：
+      取那個 $x$ 即可。</p>
+      <p><strong>反方向</strong>才需要排中律：$(\forall x, p(x)) \wedge (\forall x, q(x))
+      \Rightarrow (\forall x,\; p(x)\wedge q(x))$ 顯然成立，但
+      $(\exists x, p(x)) \vee (\exists x, q(x)) \Rightarrow (\exists x,\; p(x)\vee q(x))$
+      需要「兩個存在裡至少一個是真的」——排中律。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：全稱對合取分配<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">forall_and_distrib</span> {α : Sort u} {p q : α → Prop} :
+    (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
+  ⟨<span class="kw">fun</span> h =&gt; ⟨<span class="kw">fun</span> x =&gt; (h x).left, <span class="kw">fun</span> x =&gt; (h x).right⟩,
+   <span class="kw">fun</span> h x =&gt; ⟨h.left x, h.right x⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：存在對析取分配<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_or_distrib</span> {α : Sort u} {p q : α → Prop} :
+    (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) :=
+  ⟨<span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> h.elim <span class="kw">fun</span> x hx =&gt; ?_
+    <span class="kw">cases</span> hx <span class="kw">with</span>
+    | inl hp =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨x, hp⟩
+    | inr hq =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨x, hq⟩,
+   <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | inl hx =&gt; <span class="kw">exact</span> <span class="bi">Exists</span>.elim hx <span class="kw">fun</span> x hp =&gt; ⟨x, <span class="bi">Or</span>.inl hp⟩
+    | inr hx =&gt; <span class="kw">exact</span> <span class="bi">Exists</span>.elim hx <span class="kw">fun</span> x hq =&gt; ⟨x, <span class="bi">Or</span>.inr hq⟩⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 否定量化詞 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「不是每個都…」就是「有某個不是…」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\neg(\forall x,\; p(x)) \;\leftrightarrow\; \exists x,\; \neg p(x).$$</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">讀法</div>
+      <p>「不是每個蘋果都紅的」＝「有一顆蘋果不紅」。</p>
+      <p>這聽起來理所當然，但<strong>需要排中律</strong>。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>$(\Rightarrow)$：假設 $\neg\forall x\, p(x)$。用排中律看「$\exists x\, \neg p(x)$」：
+    若存在，得到結論；若不存在，那麼<strong>每個</strong> $x$ 都滿足 $p(x)$
+    （否則那個反例就是 $\exists x\,\neg p(x)$），
+    於是 $\forall x\, p(x)$，與前提矛盾。</p>
+
+    <p>$(\Leftarrow)$：若存在 $x$ 使 $\neg p(x)$，那麼「對所有 $y$，$p(y)$」為假——
+    取 $y = x$ 即可。</p>
+
+    <details class="lean">
+<summary>對照：¬∀ 與 ∃¬ 的等價<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">not_forall</span> {α : Sort u} {p : α → Prop} :
+    ¬ (∀ x, p x) ↔ ∃ x, ¬ p x :=
+  ⟨<span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> em (∃ x, ¬ p x) <span class="kw">with</span>
+    | inl hex =&gt; <span class="kw">exact</span> hex
+    | inr hnex =&gt;
+      <span class="kw">exact</span> absurd (<span class="kw">fun</span> x =&gt; <span class="bi">dne</span> <span class="kw">fun</span> hnp =&gt; hnex ⟨x, hnp⟩) h,
+   <span class="kw">fun</span> ⟨x, hnp⟩ hall =&gt; hnp (hall x)⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">對偶的一整套</div>
+      <p>把「否定」和「量詞」搭配起來，得到一整組公式。
+      它們的證明<strong>全部</strong>依賴排中律（在直覺主義裡大多不成立）。</p>
+      <table class="vt">
+        <thead><tr><th>公式</th><th>讀法</th></tr></thead>
+        <tbody>
+          <tr><td>$\neg\forall x\, p(x) \leftrightarrow \exists x\, \neg p(x)$</td><td>不是每個都…↔有某個不…</td></tr>
+          <tr><td>$\neg\exists x\, p(x) \leftrightarrow \forall x\, \neg p(x)$</td><td>沒有一個…↔每個都不…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 對偶原理 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">把一個命題式「整體取否定」，會發生什麼事？</p>
+
+    <p>用德摩根律和量詞的否定規則，把 $\neg$ 推到最裡面，會得到一個漂亮的規則：
+    <strong>所有的 $\wedge$ 與 $\vee$ 互換，所有的 $\forall$ 與 $\exists$ 互換，
+    原子命題不變</strong>。</p>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <p>$$\neg\bigl(\forall x\, (p(x) \wedge \exists y\, q(x,y))\bigr)
+      \;\leftrightarrow\;
+      \exists x\, \bigl(\neg p(x) \vee \forall y\, \neg q(x,y)\bigr).$$</p>
+      <p>$\wedge \leftrightarrow \vee$，$\forall \leftrightarrow \exists$，依序替換。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">對偶原理：一旦證明了命題 $\varphi$，就自動證明了它的對偶 $\varphi^\#$</div>
+      <p>因為：</p>
+      <div class="math-block">$$\varphi^\# \;\equiv\; \neg\neg\varphi^\# \;\equiv\; \neg\varphi \;\equiv\; \neg\neg\varphi \;\equiv\; \varphi.$$</div>
+      <p>中間用到了「取否定會把 $\wedge/\vee$、$\forall/\exists$ 對調」以及
+      $\neg\neg\varphi \equiv \varphi$。所以只要 $\varphi$ 可證，$\varphi^\#$ 也可證。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用途</div>
+      <p>對偶原理在數學裡節省大量工作：只證明一個方向，另一個自動成立。
+      例如「某集合是閉的」與「它的補集是開的」互為對偶；
+      「存在最小值」與「不存在更小的值」互為對偶。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$\forall$ = 每個；$\exists$ = 至少一個。量詞的<strong>順序</strong>有實質意義。</li>
+      <li>$(\forall x,\; p\wedge q)\equiv(\forall x,p)\wedge(\forall x,q)$；<br>
+      $(\exists x,\; p\vee q)\equiv(\exists x,p)\vee(\exists x,q)$。</li>
+      <li>$\neg\forall x\, p(x) \equiv \exists x\, \neg p(x)$——需要排中律。</li>
+      <li><strong>對偶原理</strong>：整體取否定會把 $\wedge/\vee$、$\forall/\exists$ 互換；
+      證明一個就等於證明兩個。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>合取與析取</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>自然數與歸納法</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>命題與邏輯語言</a>
+<a href="ch02.html"><span class="n">02</span>否定與反證法</a>
+<a href="ch03.html"><span class="n">03</span>蘊含</a>
+<a href="ch04.html"><span class="n">04</span>合取與析取</a>
+<a href="ch05.html" class="active"><span class="n">05</span>量詞</a>
+<a href="ch06.html"><span class="n">06</span>自然數與歸納法</a>
+<a href="ch07.html"><span class="n">07</span>Russell 悖論</a>
+<a href="ch08.html"><span class="n">08</span>結語：幾張地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

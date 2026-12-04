@@ -1,0 +1,151 @@
+<section class="sec" id="s1">
+  <h2>7.1 內積與內積空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「點積」推廣到任意向量空間，並且認真對待它的對稱性。</p>
+
+    <div class="box def">
+      <div class="hd">定義（內積空間）</div>
+      <p>實向量空間 $V$ 上的雙線性映射 $\langle\cdot,\cdot\rangle:V\times V\to\mathbb{R}$
+      稱為<strong>內積</strong>若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>對稱：$\langle u,v\rangle=\langle v,u\rangle$；</li>
+        <li>正定：$\langle u,u\rangle\ge0$，且 $\langle u,u\rangle=0\iff u=0$。</li>
+      </ol>
+      <p>範數由內積導出：$$\|u\|=\sqrt{\langle u,u\rangle}.$$</p>
+    </div>
+
+    {{lean:c7_innervs}}
+
+    {{lean:c7_realinner}}
+
+    <div class="box thm">
+      <div class="hd">定理（展開公式）</div>
+      <p>$$\langle su+tv,\,w\rangle=s\langle u,w\rangle+t\langle v,w\rangle,$$</p>
+      <p>$$\langle w,\,su+tv\rangle=s\langle w,u\rangle+t\langle w,v\rangle.$$</p>
+    </div>
+
+    {{lean:c7_inner_expand}}
+
+    <div class="box note">
+      <div class="hd">為什麼要有「對稱」這個條件</div>
+      <p>雙線性映射 $\beta:V\times V\to\mathbb{R}$ 與內積的差別只在對稱性。</p>
+      <p>對稱性讓 $\beta(u,u)$ 只依賴 $u$ 而不依賴 $u$ 寫成什麼樣子，
+      從而讓 $\langle u,v\rangle$ 真正「度量角度」：兩個向量的內積只由它們自己決定。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 Cauchy–Schwarz 與平行四邊形法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「角度」的定義：$|\cos\theta|\le1$。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cauchy–Schwarz 不等式）</div>
+      <p>$$\langle u,v\rangle^2\le\langle u,u\rangle\langle v,v\rangle.$$</p>
+    </div>
+
+    {{lean:c7_cauchy_schwarz}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：二次型非負</div>
+      <p>對所有 $t\in\mathbb{R}$：</p>
+      <div class="math-block">$$0\le\langle tu-v,\,tu-v\rangle=t^2\langle u,u\rangle-2t\langle u,v\rangle+\langle v,v\rangle.$$</div>
+      <p>這是 $t$ 的二次式恆非負，所以判別式 $\le0$，即 $4\langle u,v\rangle^2\le4\langle u,u\rangle\langle v,v\rangle$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（平行四邊形法則）</div>
+      <p>$$\|u+v\|^2+\|u-v\|^2=2\|u\|^2+2\|v\|^2.$$</p>
+    </div>
+
+    {{lean:c7_parallelogram}}
+
+    <div class="box note">
+      <div class="hd">平行四邊形法則是「內積」的判別特徵</div>
+      <p>盧森科維茲定理：對稱雙線性形式滿足平行四邊形法則
+      $\iff$ 它由某個半正定二次型誘導 $\iff$ 它是某個內積。</p>
+      <p>所以：<strong>滿足平行四邊形法則的賦範空間自動是內積空間</strong>——
+      這把「幾何」重新拉回「代數」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理）</div>
+      <p>若 $\langle u,v\rangle=0$，則 $\|u+v\|^2=\|u\|^2+\|v\|^2$。</p>
+    </div>
+
+    {{lean:c7_pythagoras}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 希爾伯特空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">完备的內積空間。</p>
+
+    <div class="box def">
+      <div class="hd">定義（希爾伯特空間）</div>
+      <p>內積空間 $(V,\langle\cdot,\cdot\rangle)$ 若在由內積導出的範數下<strong>完备</strong>，
+      就叫<strong>希爾伯特空間</strong>。</p>
+    </div>
+
+    {{lean:c7_hilbertvs}}
+
+    <div class="box note">
+      <div class="hd">「希爾伯特空間」與「內積空間」的差別只有一個字</div>
+      <p>完备。</p>
+      <p>這個字非常重：第 8 章的<strong>正交投影存在</strong>與
+      <strong>Riesz 表示定理</strong>都靠它——沒有完备性，最近點可能根本不存在。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Hilbert 空間也滿足平行四邊形法則）</div>
+      <p>Hilbert 空間裡同樣有 $\|u+v\|^2+\|u-v\|^2=2\|u\|^2+2\|v\|^2$。</p>
+    </div>
+
+    {{lean:c7_h_parallelogram}}
+
+    {{lean:c7_inner_sub_left}}
+
+    <div class="box note">
+      <div class="hd">最重要的一步：最近點存在</div>
+      <p>若 $K\subseteq V$ 非空且閉，則每個 $x\in V$ 在 $K$ 中有唯一最近點。</p>
+      <p>證明 idea：取 $d=\inf_{y\in K}\|x-y\|$，挑一列近似最短的 $y_n$，
+      用平行四邊形法則證明 $(y_n)$ 是 Cauchy 數列，再由完备性收斂。</p>
+    </div>
+
+    {{lean:c7_closest_point}}
+
+    <div class="box ex">
+      <div class="hd">經典範例</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$\ell^2=\Bigl\{(x_n):\sum x_n^2<\infty\Bigr\}$，內積 $\langle x,y\rangle=\sum x_ny_n$。</li>
+        <li>$L^2(X,\mu)$，內積 $\langle f,g\rangle=\int fg\,d\mu$。</li>
+        <li>$C[a,b]$（連續函數）配 $\int fg$ <strong>不是</strong> Hilbert 空間——
+        它不完备（連續函數的極限可能不連續）。</li>
+        <li>$L^2$ <strong>是</strong> Hilbert 空間：$L^2$ 中 Cauchy 數列的極限幾乎處處存在且仍在 $L^2$。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">$L^2$ 是全書的交會點</div>
+      <p>第 2、3 章給了 $L^2$ 的<strong>測度</strong>血統；
+      第 4 章給了它<strong>完备性</strong>；本章給了它<strong>內積</strong>。</p>
+      <p>於是 $L^2$ 同時是 Banach 空間與 Hilbert 空間——這就是為什麼傅立葉分析住在 $L^2$ 裡。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>內積空間</strong>：雙線性 + 對稱 + 正定；範數由內積導出。</li>
+      <li><strong>Cauchy–Schwarz</strong>：$|\langle u,v\rangle|\le\|u\|\|v\|$——角度存在的理由。</li>
+      <li><strong>平行四邊形法則</strong>是內積空間的判別特徵。</li>
+      <li><strong>Hilbert 空間</strong> = 完备的內積空間；「完备」是唯一的額外條件。</li>
+      <li>完备性帶來<strong>最近點存在</strong>——第 8 章的投影定理靠它。</li>
+      <li>$L^2$ 是最重要的 Hilbert 空間。</li>
+    </ul>
+  </div>
+</section>

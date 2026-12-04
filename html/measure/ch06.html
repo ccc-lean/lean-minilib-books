@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　Carathéodory 可測集 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="判準、充分條件、封閉性、不交時的可加性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 6 章　Carathéodory 可測集</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 Carathéodory 判準 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「這個集合把每個集合都切得剛剛好」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Carathéodory 可測）</div>
+      <p>對外測度 $\mu^*$，集合 $s$ 稱為 <strong>Carathéodory 可測</strong>，若對<strong>每個</strong>集合 $t$：</p>
+      <div class="math-block">$$\mu^*(t) = \mu^*(t\cap s) + \mu^*(t\setminus s).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Carathéodory 判準<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsCara</span> (s : <span class="bi">Set</span> α) : Prop := ∀ t, m.μ t = m.μ (t ∩ s) + m.μ (t \ s)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Caratheodory.lean 的檔頭<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Caratheodory</span>
+
+**<span class="bi">Carath</span>éodory 可測集**構成代數。**本層零公理**，依賴 `<span class="bi">OuterMeasure</span>`。
+
+- `<span class="bi">IsCara</span> m s`：對所有 `t`，`μ*(t) = μ*(t ∩ s) + μ*(t \\ s)`（`s` 把每個集合「乾淨地」切開）。
+- `<span class="bi">isCara_of_le</span>`：只需檢查 `μ*(t ∩ s) + μ*(t \\ s) ≤ μ*(t)`（另一邊是次可加）。
+- 空集、全集、**補集**、**聯集**、交集、差集都可測。
+- **`<span class="bi">add_inter</span>`**：`s₁` 可測、`s₁ ∩ s₂ = ∅` ⇒ `μ*(t ∩ (s₁ ∪ s₂)) = μ*(t ∩ s₁) + μ*(t ∩ s₂)`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">OuterMeasure</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定義的意思</div>
+      <p>把任何集合 $t$ 用 $s$ 切成兩塊，兩塊的外測度<strong>剛好加起來</strong>等於 $t$ 的外測度。</p>
+      <p>換句話說：$s$ 對 $t$ 的「切割」沒有造成任何資訊損失。</p>
+      <p>這與測度的可加性是同一件事——差別是「精確」而非「不超過」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（充分判準）</div>
+      <p>只需檢查<strong>不等式</strong> $\mu^*(t\cap s)+\mu^*(t\setminus s)\le\mu^*(t)$ 即可。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：只檢查不等式即可<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_of_le</span> {s : <span class="bi">Set</span> α} (h : ∀ t, m.μ (t ∩ s) + m.μ (t \ s) ≤ m.μ t) : m.<span class="bi">IsCara</span> s := <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> := m.union_le (t ∩ s) (t \ s); <span class="kw">rw</span> [<span class="bi">inter_union_diff</span>] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">have</span> := h t; grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>反向不等式由<strong>次可加</strong>自動成立：
+    $t=(t\cap s)\sqcup(t\setminus s)$，所以
+    $\mu^*(t)\le\mu^*(t\cap s)+\mu^*(t\setminus s)$。</p>
+
+    <div class="box note">
+      <div class="hd">「切開」這個集合恆等式</div>
+      <p>$(t\cap s)\cup(t\setminus s)=t$，而且兩部分不交——
+      這是集合論的基本事實，但值得寫成一個引理，因為它反覆被用到。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：集合恆等式<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_union_diff</span> (t s : <span class="bi">Set</span> α) : (t ∩ s) ∪ (t \ s) = t := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+  ⟨<span class="kw">fun</span> h =&gt; h.elim (<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>) (<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>),
+   <span class="kw">fun</span> h =&gt; <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hs : a ∈ s =&gt; <span class="bi">Or</span>.inl ⟨h, hs⟩) (<span class="kw">fun</span> hs =&gt; <span class="bi">Or</span>.inr ⟨h, hs⟩)⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 可測集合的封閉性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">Carathéodory 可測集合構成一個代數（差一點就是 σ-代數）。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s_1,s_2$ 可測，則：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$\varnothing$、$X$ 可測；</li>
+        <li>$s_1^c$ 可測；</li>
+        <li>$s_1\cup s_2$、$s_1\cap s_2$、$s_1\setminus s_2$ 可測。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：空集可測<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_empty</span> : m.<span class="bi">IsCara</span> ∅ := <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e1 : t ∩ ∅ = (∅ : <span class="bi">Set</span> α) := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span>, <span class="kw">fun</span> h =&gt; absurd h id⟩
+  <span class="kw">have</span> e2 : t \ ∅ = t := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>, <span class="kw">fun</span> h =&gt; ⟨h, id⟩⟩
+  <span class="kw">rw</span> [e1, e2, m.empty, zero_add]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：對補集封閉<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_compl</span> {s : <span class="bi">Set</span> α} (hs : m.<span class="bi">IsCara</span> s) : m.<span class="bi">IsCara</span> (compl s) := <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e1 : t ∩ compl s = t \ s := <span class="kw">rfl</span>
+  <span class="kw">have</span> e2 : t \ compl s = t ∩ s := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>, <span class="bi">Classical</span>.byContradiction h.<span class="num">2</span>⟩, <span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h' h.<span class="num">2</span>⟩⟩
+  <span class="kw">rw</span> [e1, e2, hs t]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：全集可測<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_univ</span> : m.<span class="bi">IsCara</span> univ := <span class="kw">by</span>
+  <span class="kw">have</span> := m.<span class="bi">isCara_compl</span> m.<span class="bi">isCara_empty</span>
+  <span class="kw">have</span> e : compl (∅ : <span class="bi">Set</span> α) = univ := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; ⟨<span class="kw">fun</span> _ =&gt; mem_univ a, <span class="kw">fun</span> _ h =&gt; h⟩
+  rwa [e] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：對聯集封閉<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_union</span> {s₁ s₂ : <span class="bi">Set</span> α} (h1 : m.<span class="bi">IsCara</span> s₁) (h2 : m.<span class="bi">IsCara</span> s₂) : m.<span class="bi">IsCara</span> (s₁ ∪ s₂) :=
+  m.<span class="bi">isCara_of_le</span> <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> a1 := h1 t
+    <span class="kw">have</span> a2 := h2 (t \ s₁)
+    <span class="kw">have</span> e1 : (t ∩ s₁) ∪ ((t \ s₁) ∩ s₂) = t ∩ (s₁ ∪ s₂) := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+      ⟨<span class="kw">fun</span> h =&gt; h.elim (<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>, <span class="bi">Or</span>.inl h.<span class="num">2</span>⟩) (<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, <span class="bi">Or</span>.inr h.<span class="num">2</span>⟩),
+       <span class="kw">fun</span> h =&gt; <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hs : a ∈ s₁ =&gt; <span class="bi">Or</span>.inl ⟨h.<span class="num">1</span>, hs⟩)
+         (<span class="kw">fun</span> hs =&gt; <span class="bi">Or</span>.inr ⟨⟨h.<span class="num">1</span>, hs⟩, h.<span class="num">2</span>.elim (<span class="kw">fun</span> h' =&gt; absurd h' hs) id⟩)⟩
+    <span class="kw">have</span> e2 : (t \ s₁) \ s₂ = t \ (s₁ ∪ s₂) := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt;
+      ⟨<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h'.elim h.<span class="num">1</span>.<span class="num">2</span> h.<span class="num">2</span>⟩, <span class="kw">fun</span> h =&gt; ⟨⟨h.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h.<span class="num">2</span> (<span class="bi">Or</span>.inl h')⟩, <span class="kw">fun</span> h' =&gt; h.<span class="num">2</span> (<span class="bi">Or</span>.inr h')⟩⟩
+    <span class="kw">have</span> b := m.union_le (t ∩ s₁) ((t \ s₁) ∩ s₂)
+    <span class="kw">rw</span> [e1] <span class="kw">at</span> b; <span class="kw">rw</span> [e2] <span class="kw">at</span> a2
+    grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：對交集封閉<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_inter</span> {s₁ s₂ : <span class="bi">Set</span> α} (h1 : m.<span class="bi">IsCara</span> s₁) (h2 : m.<span class="bi">IsCara</span> s₂) : m.<span class="bi">IsCara</span> (s₁ ∩ s₂) := <span class="kw">by</span>
+  <span class="kw">have</span> := m.<span class="bi">isCara_compl</span> (m.<span class="bi">isCara_union</span> (m.<span class="bi">isCara_compl</span> h1) (m.<span class="bi">isCara_compl</span> h2))
+  <span class="kw">have</span> e : compl (compl s₁ ∪ compl s₂) = s₁ ∩ s₂ := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; ⟨<span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h1 =&gt; h (<span class="bi">Or</span>.inl h1), <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h2 =&gt; h (<span class="bi">Or</span>.inr h2)⟩,
+     <span class="kw">fun</span> ⟨h1, h2⟩ h' =&gt; h'.elim (<span class="kw">fun</span> h =&gt; h h1) (<span class="kw">fun</span> h =&gt; h h2)⟩
+  rwa [e] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：對差集封閉<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_diff</span> {s₁ s₂ : <span class="bi">Set</span> α} (h1 : m.<span class="bi">IsCara</span> s₁) (h2 : m.<span class="bi">IsCara</span> s₂) : m.<span class="bi">IsCara</span> (s₁ \ s₂) := <span class="kw">by</span>
+  <span class="kw">have</span> := m.<span class="bi">isCara_inter</span> h1 (m.<span class="bi">isCara_compl</span> h2); <span class="kw">exact</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「聯集可測」是唯一有點難的</div>
+      <p>補集、聯集都靠集合恆等式（De Morgan）互相轉換；
+      但「$s_1\cup s_2$ 可測 $\Rightarrow$ $s_1\cap s_2$ 可測」需要一個<strong>不等式</strong>技巧。</p>
+      <p>而且「可數聯集可測」是<strong>最難</strong>的一步——
+      必須先化成兩兩不交的情形（第 7 章）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 不交時的可加性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s_1$ 可測、$s_1\cap s_2=\varnothing$，則對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t\cap(s_1\cup s_2)) = \mu^*(t\cap s_1) + \mu^*(t\cap s_2).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：不交時外測度可加<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">add_inter</span> {s₁ s₂ : <span class="bi">Set</span> α} (h1 : m.<span class="bi">IsCara</span> s₁) (hd : ∀ a, a ∈ s₁ → a ∈ s₂ → False) (t : <span class="bi">Set</span> α) :
+    m.μ (t ∩ (s₁ ∪ s₂)) = m.μ (t ∩ s₁) + m.μ (t ∩ s₂) := <span class="kw">by</span>
+  <span class="kw">have</span> := h1 (t ∩ (s₁ ∪ s₂))
+  <span class="kw">have</span> e1 : t ∩ (s₁ ∪ s₂) ∩ s₁ = t ∩ s₁ := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, h.<span class="num">2</span>⟩, <span class="kw">fun</span> h =&gt; ⟨⟨h.<span class="num">1</span>, <span class="bi">Or</span>.inl h.<span class="num">2</span>⟩, h.<span class="num">2</span>⟩⟩
+  <span class="kw">have</span> e2 : (t ∩ (s₁ ∪ s₂)) \ s₁ = t ∩ s₂ := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, h.<span class="num">1</span>.<span class="num">2</span>.elim (<span class="kw">fun</span> h' =&gt; absurd h' h.<span class="num">2</span>) id⟩, <span class="kw">fun</span> h =&gt; ⟨⟨h.<span class="num">1</span>, <span class="bi">Or</span>.inr h.<span class="num">2</span>⟩, <span class="kw">fun</span> h' =&gt; hd a h' h.<span class="num">2</span>⟩⟩
+  <span class="kw">rw</span> [e1, e2] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條定理的用途</div>
+      <p>它是第 7 章「Carathéodory 定理」的<strong>工作馬</strong>：
+      有了它，就能在「兩兩不交」的情形下把外測度<strong>加起來</strong>。</p>
+      <p>而「可數可加」正是「兩兩不交的可數族」的加法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Carathéodory 可測</strong>：$\mu^*(t)=\mu^*(t\cap s)+\mu^*(t\setminus s)$ 對所有 $t$ 成立。</li>
+      <li>只需檢查不等式方向（另一邊由次可加自動成立）。</li>
+      <li>可測集合對補集、聯集、交集、差集封閉（但<strong>可數聯集</strong>留到第 7 章）。</li>
+      <li><code>add_inter</code>：不交時外測度可加——第 7 章的工作馬。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>外測度</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>Carathéodory 定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html" class="active"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

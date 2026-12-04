@@ -1,0 +1,107 @@
+<section class="sec" id="s1">
+  <h2>6.1 餘弦定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把畢氏定理「推廣」到任意角度。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（餘弦定理，向量形式）</div>
+      <p>$$\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(r,q) - 2\,(p-q)\cdot(r-q).$$</p>
+    </div>
+
+    {{lean:geo_law_of_cosines|對照：餘弦定理}}
+
+    <h3>證明的 idea</h3>
+    <p>逐座標用一維的恆等式</p>
+    <div class="math-block">$$(x-z)^2 = (x-y)^2 + (z-y)^2 - 2(x-y)(z-y).$$</div>
+    <p>再把兩個座標的結果加起來。</p>
+
+    {{lean:geo_sq_sub_sub|對照：一維平方差公式}}
+
+    <div class="box note">
+      <div class="hd">和教科書版本的關係</div>
+      <p>把 $(p-q)\cdot(r-q)$ 寫成 $|p-q|\,|r-q|\cos\theta$，就得到教科書上的樣子：</p>
+      <div class="math-block">$$c^2 = a^2 + b^2 - 2ab\cos\theta.$$</div>
+      <p>本庫的版本<strong>沒有角度</strong>——因為角度需要 $\arccos$，
+      而本庫沒有反三角函數。向量版本是它的「更原始」版本。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">畢氏定理是餘弦定理的特例</div>
+      <p>當 $\theta = 90^\circ$ 時 $\cos\theta = 0$，餘弦定理就退化為畢氏定理。
+      在向量版本裡：當 $(p-q)\cdot(r-q)=0$ 時，交叉項消失，正是畢氏定理。</p>
+      <p>這說明本庫的兩條定理是<strong>同一個式子的兩個版本</strong>，
+      而不是兩件獨立的事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 三邊決定三角形 <span class="tag">應用</span></h2>
+  <div class="body">
+    <p class="lead">SSS 準則：知道三邊，就知道整個三角形。</p>
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>給定三個正數 $a,b,c$ 且滿足三角不等式，存在三角形的三邊依序為 $a,b,c$。</p>
+    </div>
+
+    <p>更重要的推論是<strong>唯一性</strong>：三邊確定的三角形在<strong>剛體運動</strong>下唯一
+    （也就是：把它翻轉、旋轉、平移之後還是同一個）。</p>
+
+    <div class="box note">
+      <div class="hd">這是「幾何唯一性定理」的原型</div>
+      <p>「三邊決定三角形」是整個幾何學裡最重要的唯一性定理之一。
+      它之所以成立，是因為我們可以：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>把三角形擺成「一邊在水平線上，另一邊在垂直線上」的標準位置；</li>
+        <li>用畢氏定理算出第三個頂點的<strong>兩個座標</strong>（絕對值由勾股定理決定，符號由方向決定）。</li>
+      </ol>
+      <p>所以三角形由三邊<strong>完全決定</strong>，沒有 freedom。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">對比：兩邊與夾角（SAS）</div>
+      <p>兩邊長與夾角也決定三角形——這是<strong>作圖</strong>時的標準方法。
+      而且有漂亮的公式（餘弦定理 rearrange）：</p>
+      <div class="math-block">$$c = \sqrt{a^2+b^2-2ab\cos\theta}.$$</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 餘弦定理的其他用法 <span class="tag">應用</span></h2>
+  <div class="body">
+    <div class="box ex">
+      <div class="hd">例：求角度</div>
+      <p>三角形三邊為 $3,4,5$。求最長邊所對的角 $\theta$：</p>
+      <div class="math-block">$$5^2 = 3^2 + 4^2 - 2\cdot3\cdot4\cos\theta \;\Longrightarrow\; 25 = 25 - 24\cos\theta.$$</div>
+      <p>所以 $\cos\theta = 0$，即 $\theta = 90^\circ$。</p>
+      <p>順帶一提：$3^2+4^2=5^2$，這正是畢氏定理的逆定理——所以三角形是直角三角形。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：中線長公式（第 8 章會正式給出）</div>
+      <p>把餘弦定理用在「三角形被中線分成兩半」的情形，就得到中線長公式——
+      那是第 8 章的主題。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼餘弦定理在向量形式下更好用</div>
+      <p>因為它<strong>不需要先求角度</strong>。
+      很多幾何問題的已知條件是「垂直」（內積為零）或「共線」（外積為零），
+      而不是角度。向量形式的餘弦定理能<strong>直接</strong>接上這些條件。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>餘弦定理（向量形式）</strong>：$|p-r|^2 = |p-q|^2+|r-q|^2 - 2(p-q)\cdot(r-q)$。</li>
+      <li>畢氏定理是它的特例（內積為零時交叉項消失）。</li>
+      <li>向量版本不需要角度，因此能直接接上「垂直」「共線」等條件。</li>
+      <li><strong>SSS 準則</strong>：三邊決定三角形（把它擺成標準位置，用畢氏定理求座標）。</li>
+    </ul>
+  </div>
+</section>

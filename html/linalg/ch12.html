@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章　Cayley–Hamilton 定理與特徵值 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="逐係數比較與伸縮和、複方陣必有特徵值">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 12 章　Cayley–Hamilton 定理與特徵值</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch12.html">第 12 章</a>
+  <a class="btn" href="ch11.html">← 上章</a>
+  <a class="btn" href="ch13.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>12.1 在矩陣上求值 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">把多項式代入矩陣。</p>
+
+    <details class="lean">
+<summary>對照：Polynomial.lean 的檔頭<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Polynomial</span>
+
+交換環 `<span class="bi">R</span>` 上的多項式，以**係數串列**（低次在前）表示：
+`[a₀, a₁, …, aₙ] ↦ a₀ + a₁x + … + aₙxⁿ`。**本層零公理**，只依賴 `<span class="bi">Algebra</span>`。
+
+- 運算：`<span class="bi">add</span>`、`<span class="bi">smul</span>`（純量乘）、`<span class="bi">mul</span>`，以及求值 `<span class="bi">eval</span>`（<span class="bi">Horner</span> 形式）。
+- **求值是環同態**：`<span class="bi">eval_add</span>`、`<span class="bi">eval_smul</span>`、`<span class="bi">eval_mul</span>`。
+- **因式定理**：`p(x) = (x − a)·q(x) + p(a)`，`q = <span class="bi">divLin</span> p a`（綜合除法），
+  且 `q` 的長度少一（次數降一）。
+- **根的個數**（域上）：首項係數非零的 `n` 次多項式至多 `n` 個相異根（`<span class="bi">card_roots_le</span>`）。
+
+刻意簡化（相對 <span class="bi">Mathlib</span> `<span class="bi">Polynomial</span>`）：不做正規化（尾端可有 <span class="num">0</span>），
+所以「相等」以**函數相等**（`∀ x, <span class="bi">eval</span> p x = <span class="bi">eval</span> q x`）陳述；
+`<span class="bi">natDegree</span>` 只是形式次數（長度 − <span class="num">1</span>），是真次數的上界。
+需要真次數時，把多項式寫成 `q ++ [k]`（`k ≠ <span class="num">0</span>`），次數就是 `q.length`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Grind</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{aeval}\,(c_k)\,A\,N = \sum_{k&lt;N} c_k A^k.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：在矩陣上求值多項式<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">aeval</span> {n : Nat} (c : Nat → <span class="bi">R</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (<span class="bi">N</span> : Nat) : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span> :=
+  <span class="bi">rsum</span> (<span class="kw">fun</span> k =&gt; smul (c k) (npow <span class="bi">A</span> k)) <span class="bi">N</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">多項式求值的兩種版本</div>
+      <p>本庫有兩套多項式求值：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><code>Poly.eval</code>（在 <code>Polynomial.lean</code>）：係數是<strong>列表</strong>，
+        求值成一個<strong>環元素</strong>。它有很好的結構（因式定理、根數上界）。</li>
+        <li><code>PS.ev</code>（在 <code>CharPoly.lean</code>）：係數是<strong>冪級數</strong>，
+        求值成一個<strong>冪級數元素</strong>。它是環同態，所以能和行列式交換。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：多項式求值<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">eval</span> : <span class="bi">Poly</span> <span class="bi">R</span> → <span class="bi">R</span> → <span class="bi">R</span>
+  | [], _ =&gt; <span class="num">0</span>
+  | a :: p, x =&gt; a + x * <span class="bi">eval</span> p x
+
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_nil</span> (x : <span class="bi">R</span>) : <span class="bi">eval</span> ([] : <span class="bi">Poly</span> <span class="bi">R</span>) x = <span class="num">0</span> := <span class="kw">rfl</span>
+@[<span class="kw">simp</span>] <span class="kw">theorem</span> <span class="bi">eval_cons</span> (a : <span class="bi">R</span>) (p : List <span class="bi">R</span>) (x : <span class="bi">R</span>) :
+    <span class="bi">eval</span> (a :: p : <span class="bi">Poly</span> <span class="bi">R</span>) x = a + x * <span class="bi">eval</span> p x := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：常數多項式<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">C</span> (a : <span class="bi">R</span>) : <span class="bi">Poly</span> <span class="bi">R</span> := [a]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：變數多項式<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">X</span> : <span class="bi">Poly</span> <span class="bi">R</span> := [<span class="num">0</span>, <span class="num">1</span>]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">求值與乘法相容</div>
+      <p>多項式求值把乘法變成乘法——這是「因式定理」等結果的基礎。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：求值與乘法相容<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eval_mul</span> (p q : <span class="bi">Poly</span> <span class="bi">R</span>) (x : <span class="bi">R</span>) : <span class="bi">eval</span> (<span class="bi">mul</span> p q) x = <span class="bi">eval</span> p x * <span class="bi">eval</span> q x := <span class="kw">by</span>
+  <span class="kw">induction</span> p <span class="kw">with</span>
+  | nil =&gt; <span class="kw">simp</span> only [<span class="bi">mul</span>, <span class="bi">eval_nil</span>, zero_mul]
+  | cons a p ih =&gt;
+    <span class="kw">show</span> <span class="bi">eval</span> (<span class="bi">add</span> (<span class="bi">smul</span> a q) ((<span class="num">0</span> : <span class="bi">R</span>) :: <span class="bi">mul</span> p q)) x = _
+    <span class="kw">simp</span> only [<span class="bi">eval_add</span>, <span class="bi">eval_smul</span>, <span class="bi">eval_cons</span>, ih]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：除以一次因子<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">divLin</span> : <span class="bi">Poly</span> <span class="bi">R</span> → <span class="bi">R</span> → <span class="bi">Poly</span> <span class="bi">R</span>
+  | [], _ =&gt; []
+  | [_], _ =&gt; []
+  | _ :: b :: p, a =&gt; <span class="bi">eval</span> (b :: p : <span class="bi">Poly</span> <span class="bi">R</span>) a :: <span class="bi">divLin</span> (b :: p) a</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：因式定理的證明工具<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eval_eq_divLin</span> (p : <span class="bi">Poly</span> <span class="bi">R</span>) (a x : <span class="bi">R</span>) :
+    <span class="bi">eval</span> p x = (x - a) * <span class="bi">eval</span> (<span class="bi">divLin</span> p a) x + <span class="bi">eval</span> p a := <span class="kw">by</span>
+  <span class="kw">induction</span> p <span class="kw">with</span>
+  | nil =&gt; <span class="kw">simp</span> only [<span class="bi">eval_nil</span>, <span class="bi">divLin</span>, mul_zero, add_zero]
+  | cons c p ih =&gt;
+    <span class="kw">cases</span> p <span class="kw">with</span>
+    | nil =&gt; <span class="kw">simp</span> only [<span class="bi">divLin</span>, <span class="bi">eval_cons</span>, <span class="bi">eval_nil</span>, mul_zero, add_zero, zero_add]
+    | cons b p =&gt;
+      <span class="kw">show</span> <span class="bi">eval</span> (c :: b :: p : <span class="bi">Poly</span> <span class="bi">R</span>) x
+        = (x - a) * <span class="bi">eval</span> (<span class="bi">eval</span> (b :: p : <span class="bi">Poly</span> <span class="bi">R</span>) a :: <span class="bi">divLin</span> (b :: p) a) x
+          + <span class="bi">eval</span> (c :: b :: p : <span class="bi">Poly</span> <span class="bi">R</span>) a
+      generalize hq : <span class="bi">divLin</span> (b :: p) a = q <span class="kw">at</span> ih
+      generalize hr : <span class="bi">eval</span> (b :: p : <span class="bi">Poly</span> <span class="bi">R</span>) a = r <span class="kw">at</span> ih
+      <span class="kw">rw</span> [<span class="bi">eval_cons</span> c (b :: p) x, ih, <span class="bi">eval_cons</span>, <span class="bi">eval_cons</span> c (b :: p) a, hr]
+      grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（因式定理）</div>
+      <p>若 $p(a) = 0$，則 $p$ 含有因子 $(x-a)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：因式定理<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">factor_of_root</span> {p : <span class="bi">Poly</span> <span class="bi">R</span>} {a : <span class="bi">R</span>} (h : <span class="bi">eval</span> p a = <span class="num">0</span>) :
+    ∀ x, <span class="bi">eval</span> p x = (x - a) * <span class="bi">eval</span> (<span class="bi">divLin</span> p a) x := <span class="kw">by</span>
+  <span class="kw">intro</span> x
+  <span class="kw">rw</span> [<span class="bi">eval_eq_divLin</span> p a x, h, add_zero]</code></pre>
+</details>
+
+    <p>而且域上多項式的根數不超過次數：</p>
+
+    <details class="lean">
+<summary>對照：根數不超過次數<span class="src">Minilib/Polynomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">card_roots_le</span> {<span class="bi">F</span> : Type} [<span class="bi">Field</span> <span class="bi">F</span>] (n : Nat) :
+    ∀ (q : List <span class="bi">F</span>) (k : <span class="bi">F</span>), q.length = n → k ≠ <span class="num">0</span> →
+    ∀ rs : List <span class="bi">F</span>, rs.<span class="bi">Nodup</span> → (∀ r ∈ rs, <span class="bi">eval</span> (q ++ [k]) r = <span class="num">0</span>) → rs.length ≤ n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">intro</span> q k hq hk rs _ hroot
+    <span class="kw">cases</span> rs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> Nat.le_refl <span class="num">0</span>
+    | cons r _ =&gt;
+      <span class="kw">have</span> hq0 : q = [] := List.eq_nil_of_length_eq_zero hq
+      <span class="kw">have</span> h := hroot r (List.mem_cons_self ..)
+      <span class="kw">rw</span> [hq0] <span class="kw">at</span> h
+      <span class="kw">simp</span> only [List.nil_append, <span class="bi">eval_cons</span>, <span class="bi">eval_nil</span>, mul_zero, add_zero] <span class="kw">at</span> h
+      <span class="kw">exact</span> absurd h hk
+  | succ n ih =&gt;
+    <span class="kw">intro</span> q k hq hk rs hnd hroot
+    <span class="kw">cases</span> rs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> Nat.zero_le _
+    | cons r rs =&gt;
+      <span class="kw">have</span> hqne : q ≠ [] := <span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h] <span class="kw">at</span> hq; <span class="kw">simp</span> <span class="kw">at</span> hq
+      obtain ⟨q', k', hd, hk', hl⟩ := <span class="bi">divLin_append</span> q k r hqne
+      <span class="kw">have</span> hfac := <span class="bi">factor_of_root</span> (hroot r (List.mem_cons_self ..))
+      <span class="kw">rw</span> [hd] <span class="kw">at</span> hfac
+      <span class="kw">have</span> hnd' := List.nodup_cons.mp hnd
+      <span class="kw">have</span> hrs : ∀ r' ∈ rs, <span class="bi">eval</span> (q' ++ [k']) r' = <span class="num">0</span> := <span class="kw">by</span>
+        <span class="kw">intro</span> r' hr'
+        <span class="kw">have</span> h0 := hroot r' (List.mem_cons_of_mem r hr')
+        <span class="kw">rw</span> [hfac r'] <span class="kw">at</span> h0
+        <span class="kw">cases</span> <span class="bi">Field</span>.mul_eq_zero _ _ h0 <span class="kw">with</span>
+        | inl h =&gt; <span class="kw">exact</span> absurd (<span class="kw">by</span> <span class="kw">rw</span> [← sub_eq_zero h]; <span class="kw">exact</span> hr') hnd'.left
+        | inr h =&gt; <span class="kw">exact</span> h
+      <span class="kw">have</span> := ih q' k' (<span class="kw">by</span> <span class="kw">rw</span> [hq] <span class="kw">at</span> hl; <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">rw</span> [hk']; <span class="kw">exact</span> hk) rs hnd'.right hrs
+      <span class="kw">simp</span> only [List.length_cons]; <span class="kw">omega</span></code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 Cayley–Hamilton 定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Cayley–Hamilton）</div>
+      <p>$$\chi_A(A) = 0.$$</p>
+      <p>也就是說：把特徵多項式代入矩陣 $A$，得到<strong>零矩陣</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cayley–Hamilton 定理<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cayley_hamilton</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) : <span class="bi">aeval</span> (<span class="bi">charPoly</span> <span class="bi">A</span>) <span class="bi">A</span> (n + <span class="num">2</span>) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> ht := <span class="bi">telescope</span> <span class="bi">A</span> (<span class="bi">adjCoeff</span> <span class="bi">A</span>) (<span class="kw">fun</span> k =&gt; <span class="kw">if</span> k = <span class="num">0</span> <span class="kw">then</span> <span class="num">0</span> <span class="kw">else</span> <span class="bi">adjCoeff</span> <span class="bi">A</span> (k - <span class="num">1</span>))
+    (<span class="kw">fun</span> k =&gt; smul (<span class="bi">charPoly</span> <span class="bi">A</span> k) one) (ite_eq_left <span class="kw">rfl</span>)
+    (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">show</span> (<span class="kw">if</span> k + <span class="num">1</span> = <span class="num">0</span> <span class="kw">then</span> _ <span class="kw">else</span> _) = _; <span class="kw">rw</span> [ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>)]; <span class="kw">rfl</span>)
+    (<span class="bi">adjCoeff_rec</span> <span class="bi">A</span>) (n + <span class="num">1</span>)
+  <span class="kw">rw</span> [<span class="bi">adjCoeff_eq_zero</span> <span class="bi">A</span> (<span class="kw">by</span> <span class="kw">omega</span> : n &lt; n + <span class="num">1</span>), <span class="bi">Ring</span>.mul_zero, <span class="bi">Ring</span>.add_zero] <span class="kw">at</span> ht
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> k =&gt; npow <span class="bi">A</span> k * smul (<span class="bi">charPoly</span> <span class="bi">A</span> k) one) = <span class="kw">fun</span> k =&gt; smul (<span class="bi">charPoly</span> <span class="bi">A</span> k) (npow <span class="bi">A</span> k) <span class="kw">from</span>
+    funext <span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">rw</span> [mul_smul]; congr <span class="num">1</span>; <span class="kw">exact</span> <span class="bi">Matrix</span>.<span class="bi">mul_one</span> _] <span class="kw">at</span> ht
+  <span class="kw">exact</span> ht</code></pre>
+</details>
+
+    <h3>證明的 idea：逐係數比較 + 伸縮和</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>寫 $\mathrm{adj}(tI-A) = \sum_k B_k t^k$（每個 $B_k$ 是矩陣）。</li>
+      <li>把伴隨矩陣恆等式 $(tI-A)\cdot\mathrm{adj}(tI-A) = \chi_A I$ 代入，
+      <strong>逐係數比較</strong>，得到遞迴：</li>
+    </ol>
+
+    <div class="math-block">$$B_{k-1} = A\cdot B_k + c_k I.$$</div>
+
+    <details class="lean">
+<summary>對照：伴隨矩陣的係數矩陣<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">adjCoeff</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (k : Nat) : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span> :=
+  <span class="kw">fun</span> i j =&gt; adj (<span class="bi">charMat</span> <span class="bi">A</span>) i j k</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：逐係數比較的遞迴<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">adjCoeff_rec</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (k : Nat) :
+    (<span class="kw">if</span> k = <span class="num">0</span> <span class="kw">then</span> <span class="num">0</span> <span class="kw">else</span> <span class="bi">adjCoeff</span> <span class="bi">A</span> (k - <span class="num">1</span>)) = <span class="bi">A</span> * <span class="bi">adjCoeff</span> <span class="bi">A</span> k + smul (<span class="bi">charPoly</span> <span class="bi">A</span> k) one := <span class="kw">by</span>
+  <span class="kw">apply</span> ext; <span class="kw">intro</span> i j
+  <span class="kw">have</span> h := congrFun (congrFun (congrFun (mul_adj (<span class="bi">charMat</span> <span class="bi">A</span>)) i) j) k
+  <span class="kw">rw</span> [mul_apply, <span class="bi">PS_sumFin_apply</span>] <span class="kw">at</span> h
+  <span class="kw">simp</span> only [<span class="bi">charMat_mul_apply</span>] <span class="kw">at</span> h
+  <span class="kw">rw</span> [sumFin_add, sumFin_ite] <span class="kw">at</span> h
+  <span class="kw">have</span> hr : (smul (det (n + <span class="num">1</span>) (<span class="bi">charMat</span> <span class="bi">A</span>)) one : <span class="bi">Mat</span> (n + <span class="num">1</span>) (<span class="bi">PS</span> <span class="bi">R</span>)) i j k
+      = <span class="bi">charPoly</span> <span class="bi">A</span> k * (one : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) i j := <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="bi">charPoly</span> <span class="bi">A</span> * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) k = _ * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+    by_cases hij : i = j
+    · <span class="kw">rw</span> [ite_eq_left hij, ite_eq_left hij, <span class="bi">Ring</span>.<span class="bi">mul_one</span>]; grind
+    · <span class="kw">rw</span> [ite_eq_right hij, ite_eq_right hij, <span class="bi">Ring</span>.mul_zero]; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">R</span>) = _; grind
+  <span class="kw">rw</span> [hr] <span class="kw">at</span> h
+  <span class="kw">have</span> hA : sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> l =&gt; -(<span class="bi">A</span> i l * adj (<span class="bi">charMat</span> <span class="bi">A</span>) l j k)) = -(<span class="bi">A</span> * <span class="bi">adjCoeff</span> <span class="bi">A</span> k) i j := <span class="kw">by</span>
+    <span class="kw">rw</span> [mul_apply, neg_sumFin]; <span class="kw">rfl</span>
+  <span class="kw">rw</span> [hA] <span class="kw">at</span> h
+  <span class="kw">show</span> _ = (<span class="bi">A</span> * <span class="bi">adjCoeff</span> <span class="bi">A</span> k) i j + <span class="bi">charPoly</span> <span class="bi">A</span> k * (one : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) i j
+  by_cases hk : k = <span class="num">0</span>
+  · <span class="kw">rw</span> [ite_eq_left hk] <span class="kw">at</span> h ⊢; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">R</span>) = _; grind
+  · <span class="kw">rw</span> [ite_eq_right hk] <span class="kw">at</span> h ⊢; <span class="kw">show</span> adj (<span class="bi">charMat</span> <span class="bi">A</span>) i j (k - <span class="num">1</span>) = _; grind</code></pre>
+</details>
+
+    <p>這個遞迴可以「展開成和」：</p>
+
+    <div class="box thm">
+      <div class="hd">引理（伸縮和）</div>
+      <p>若 $B'_k = A\cdot B_k + c_k$ 且 $B'_0 = 0$、$B'_{k+1} = B_k$，則</p>
+      <div class="math-block">$$\sum_{k\le N} A^k c_k + A^{N+1}B_N = 0.$$</div>
+    </div>
+
+    <p>最後，由於 $\chi_A$ 的次數 $\le n+1$，取 $N = n+1$ 時 $B_{n+1} = 0$，
+    於是得到 $\chi_A(A) = 0$。</p>
+
+    <div class="box note">
+      <div class="hd">這個證明的三個零件</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>伴隨矩陣恆等式</strong>（第 7 章）——把 $\mathrm{adj}(tI-A)$ 寫成冪級數；</li>
+        <li><strong>逐係數比較</strong>——得到一階遞迴；</li>
+        <li><strong>伸縮和</strong>——把遞迴展開成有限和。</li>
+      </ol>
+      <p>這是一個「把無窮的東西壓縮成有限」的漂亮技巧：
+      雖然 $\mathrm{adj}(tI-A)$ 是無窮冪級數，但因為 $\chi_A$ 的次數有限，
+      尾巴項會是零。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 特徵值存在 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（每個複方陣都有特徵值）</div>
+      <p>存在 $\lambda\in\mathbb{C}$ 使</p>
+      <div class="math-block">$$\det(\lambda I - A) = 0.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：每個複方陣都有特徵值<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_eigenvalue</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>) :
+    ∃ l : <span class="bi">Complex</span>, det (n + <span class="num">1</span>) (<span class="kw">fun</span> i j =&gt; (<span class="kw">if</span> i = j <span class="kw">then</span> l <span class="kw">else</span> <span class="num">0</span>) - <span class="bi">A</span> i j) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hmon := charPoly_monic (n + <span class="num">1</span>) <span class="bi">A</span>
+  <span class="kw">have</span> h1 : charPoly <span class="bi">A</span> (n + <span class="num">1</span>) ≠ <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [hmon]; <span class="kw">exact</span> <span class="kw">fun</span> h =&gt; zero_ne_one h.symm
+  <span class="kw">have</span> hne : <span class="bi">coeffs</span> (charPoly <span class="bi">A</span>) (n + <span class="num">1</span>) ≠ [] := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := congrArg List.length h; <span class="kw">rw</span> [<span class="bi">length_coeffs</span>] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">simp</span> <span class="kw">at</span> <span class="kw">this</span>
+  obtain ⟨l, hl⟩ := <span class="bi">Complex</span>.fta h1 hne
+  <span class="kw">refine</span> ⟨l, ?_⟩
+  <span class="kw">rw</span> [← ev_charPoly, ← hl, <span class="bi">Complex</span>.eval_append_single, <span class="bi">eval_coeffs</span>, <span class="bi">length_coeffs</span>]
+  <span class="kw">show</span> sumRange _ (n + <span class="num">1</span>) + _ * _ + charPoly <span class="bi">A</span> (n + <span class="num">1</span> + <span class="num">1</span>) * npow l (n + <span class="num">1</span> + <span class="num">1</span>) = _
+  <span class="kw">rw</span> [degLe_charPoly <span class="bi">A</span> (n + <span class="num">1</span> + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)]
+  <span class="kw">show</span> _ = sumRange _ (n + <span class="num">1</span>) + charPoly <span class="bi">A</span> (n + <span class="num">1</span>) * npow l (n + <span class="num">1</span>)
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>$\chi_A$ 是<strong>首一</strong>的 $n+1$ 次多項式（且 $n+1\ge 1$）；</li>
+      <li><strong>代數基本定理</strong>給出根 $\lambda$；</li>
+      <li>由 $\chi_A(\lambda) = \det(\lambda I-A)$，得 $\det(\lambda I-A) = 0$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼要「複數」</div>
+      <p>因為<strong>實數上不一定有特徵值</strong>：例如旋轉矩陣
+      $\begin{pmatrix}0&amp;-1\\1&amp;0\end{pmatrix}$ 的特徵多項式是 $t^2+1$，
+      在實數上沒有根。</p>
+      <p>在複數上，代數基本定理保證<strong>永遠有 $n$ 個根</strong>（算重數）。
+      這是「把實數擴大到複數」最重要的理由之一。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Eigen.lean 的檔頭<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Eigen</span>
+
+**每個複方陣都有特徵值**。**本層零公理**（用到完備性：代數基本定理），依賴 `<span class="bi">CharPoly</span>`、`<span class="bi">FTA</span>`、`<span class="bi">Transpose</span>`。
+
+- 把冪級數的前 `n` 個係數寫成多項式串列 `(List.range n).map f`，其值就是截斷求值（`eval_range_map`）。
+- **特徵值存在**（`<span class="bi">exists_eigenvalue</span>`）：`χ_A` 首一、次數 `n + <span class="num">1</span> ≥ <span class="num">1</span>`，代數基本定理給出根 `λ`，
+  而 `χ_A(λ) = det(λ<span class="bi">I</span> − <span class="bi">A</span>)`（`ev_charPoly`）。
+- 推論（`<span class="bi">not_invertible_eigen</span>`）：`λ<span class="bi">I</span> − <span class="bi">A</span>` 沒有反矩陣。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">CharPoly</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">FTA</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：冪級數的前 n 個係數<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">coeffs</span> (f : <span class="bi">PS</span> <span class="bi">Complex</span>) (n : Nat) : <span class="bi">Poly</span> <span class="bi">Complex</span> := (List.range n).map (<span class="kw">fun</span> k =&gt; f k)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：截斷求值與多項式求值一致<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eval_coeffs</span> (f : <span class="bi">PS</span> <span class="bi">Complex</span>) (x : <span class="bi">Complex</span>) : ∀ n : Nat, <span class="bi">Poly</span>.eval (<span class="bi">coeffs</span> f n) x = ev n f x
+  | <span class="num">0</span> =&gt; <span class="kw">rfl</span>
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> e : <span class="bi">coeffs</span> f (n + <span class="num">1</span>) = <span class="bi">coeffs</span> f n ++ [f n] := <span class="kw">by</span> <span class="kw">simp</span> [<span class="bi">coeffs</span>, List.range_succ]
+    <span class="kw">rw</span> [e, <span class="bi">Complex</span>.eval_append_single, <span class="bi">eval_coeffs</span> f x n, <span class="bi">length_coeffs</span>]
+    <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">推論（在特徵值處不可逆）</div>
+      <p>若 $\det(\lambda I - A) = 0$，則 $\lambda I - A$ 沒有右反矩陣。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：λI − A<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">eigMat</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">Complex</span>) (l : <span class="bi">Complex</span>) : <span class="bi">Mat</span> n <span class="bi">Complex</span> :=
+  <span class="kw">fun</span> i j =&gt; (<span class="kw">if</span> i = j <span class="kw">then</span> l <span class="kw">else</span> <span class="num">0</span>) - <span class="bi">A</span> i j</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：特徵值處不可逆<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">not_invertible_eigen</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>) :
+    ∃ l : <span class="bi">Complex</span>, ¬ ∃ <span class="bi">B</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>, <span class="bi">eigMat</span> <span class="bi">A</span> l * <span class="bi">B</span> = one := <span class="kw">by</span>
+  obtain ⟨l, hl⟩ := <span class="bi">exists_eigenvalue</span> <span class="bi">A</span>
+  <span class="kw">exact</span> ⟨l, <span class="kw">fun</span> h =&gt; (exists_right_inv_iff _).mp h hl⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個推論的意義</div>
+      <p>它把「特徵值」和「<strong>退化</strong>」連結起來：
+      在特徵值處，$\lambda I - A$ 把某個非零向量送到零——
+      這個方向被「壓扁」了。</p>
+      <p>用第 8 章的判準：$\det(\lambda I-A)=0$ ⟺ 不可逆 ⟺ 方程組
+      $(\lambda I-A)x = 0$ 有非零解——這個非零解就是<strong>特徵向量</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><code>aeval</code>：把多項式代入矩陣 $\sum c_kA^k$。</li>
+      <li><strong>Cayley–Hamilton</strong>：$\chi_A(A) = 0$——用「逐係數比較 + 伸縮和」證。</li>
+      <li><strong>每個複方陣都有特徵值</strong>：首一多項式 + 代數基本定理。</li>
+      <li>在特徵值處 $\lambda I - A$ <strong>不可逆</strong>（= 有非零解被送到零）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch11.html"><span class="lbl">← 第 11 章</span>特徵多項式</a>
+<a class="next" href="ch13.html"><span class="lbl">第 13 章 →</span>向量微積分</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html" class="active"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

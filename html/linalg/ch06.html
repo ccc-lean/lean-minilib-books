@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　唯一性定理與乘法性 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="多線性交錯函數的唯一性、det(AB) = det A det B">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 6 章　唯一性定理與乘法性</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 多線性與交錯的函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「像行列式一樣的函數」抽象出來。</p>
+
+    <details class="lean">
+<summary>對照：DetMul.lean 的檔頭<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">DetMul</span>
+
+一般行列式的**乘法性** `det(<span class="bi">AB</span>) = det <span class="bi">A</span> · det <span class="bi">B</span>`（任意交換環）。**本層零公理**，只依賴 `<span class="bi">Det</span>`。
+
+- **多線性、交錯的函數**（`<span class="bi">Multilinear</span>`、`<span class="bi">Alternating</span>`）：對列線性、兩列相同就是 <span class="num">0</span>。
+  推論：交換兩列變號（`<span class="bi">Multilinear</span>.swap`）、列運算不變（`<span class="bi">Multilinear</span>.add_mul_row`）、
+  把第 <span class="num">0</span> 列的倍數加到其餘各列不變（`<span class="bi">Multilinear</span>.clear_rows`）。
+- **唯一性**（`<span class="bi">eq_det_mul_one</span>`）：多線性交錯的 `<span class="bi">D</span>` 滿足 `<span class="bi">D</span> <span class="bi">A</span> = det <span class="bi">A</span> · <span class="bi">D</span>(<span class="bi">I</span>)`。對 `n` 歸納：
+  第 <span class="num">0</span> 列依標準基底展開；第 <span class="num">0</span> 列為 `eⱼ` 時清掉第 `j` 行，剩下的是子式 `<span class="bi">M</span>₀ⱼ` 的多線性交錯函數
+  （`<span class="bi">multilinear_lift</span>`、`<span class="bi">alternating_lift</span>`），在 `<span class="bi">I</span>` 處的值是置換矩陣
+  `<span class="bi">moveRow</span> j` 的值 `(−<span class="num">1</span>)ʲ <span class="bi">D</span>(<span class="bi">I</span>)`（`<span class="bi">Multilinear</span>.moveRow_eq`，用 `j` 次交換）。
+- **乘法性**（`<span class="bi">det_mul</span>`）：`<span class="bi">A</span> ↦ det(<span class="bi">AB</span>)` 多線性且交錯，所以 `det(<span class="bi">AB</span>) = det <span class="bi">A</span> · det(<span class="bi">IB</span>)`。
+
+刻意不做：用排列（`Fin n ≃ Fin n`）與符號函數的 <span class="bi">Leibniz</span> 公式（轉置不變見 `<span class="bi">Transpose</span>`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Det</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$D : \mathrm{Mat}(n,R)\to R$ 是<strong>多線性</strong>的，若對每一列 $r$：</p>
+      <div class="math-block">$$D\bigl(\dots,c\,u+v,\dots\bigr) = c\,D(\dots,u,\dots) + D(\dots,v,\dots).$$</div>
+      <p>是<strong>交錯</strong>的，若兩列相同時 $D = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：多線性的定義<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Multilinear</span> {n : Nat} (<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>) : Prop :=
+  ∀ (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) (c : <span class="bi">R</span>) (u v : Fin n → <span class="bi">R</span>),
+    <span class="bi">D</span> (updateRow <span class="bi">A</span> r (<span class="kw">fun</span> k =&gt; c * u k + v k)) = c * <span class="bi">D</span> (updateRow <span class="bi">A</span> r u) + <span class="bi">D</span> (updateRow <span class="bi">A</span> r v)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：交錯性的定義<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Alternating</span> {n : Nat} (<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>) : Prop :=
+  ∀ (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (p q : Fin n), p ≠ q → <span class="bi">A</span> p = <span class="bi">A</span> q → <span class="bi">D</span> <span class="bi">A</span> = <span class="num">0</span></code></pre>
+</details>
+
+    <p>多線性立刻給出加法性、齊次性與「零列為零」：</p>
+
+    <details class="lean">
+<summary>對照：多線性 ⇒ 可加性<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.add {n : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n)
+    (u v : Fin n → <span class="bi">R</span>) :
+    <span class="bi">D</span> (updateRow <span class="bi">A</span> r (<span class="kw">fun</span> k =&gt; u k + v k)) = <span class="bi">D</span> (updateRow <span class="bi">A</span> r u) + <span class="bi">D</span> (updateRow <span class="bi">A</span> r v) := <span class="kw">by</span>
+  <span class="kw">have</span> h := hD <span class="bi">A</span> r <span class="num">1</span> u v; <span class="kw">simp</span> only [<span class="bi">Ring</span>.one_mul] <span class="kw">at</span> h; <span class="kw">exact</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：多線性 ⇒ 齊次性<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.smul {n : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n)
+    (c : <span class="bi">R</span>) (u : Fin n → <span class="bi">R</span>) : <span class="bi">D</span> (updateRow <span class="bi">A</span> r (<span class="kw">fun</span> k =&gt; c * u k)) = c * <span class="bi">D</span> (updateRow <span class="bi">A</span> r u) := <span class="kw">by</span>
+  <span class="kw">have</span> h := hD <span class="bi">A</span> r c u (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)
+  <span class="kw">simp</span> only [<span class="bi">Ring</span>.add_zero] <span class="kw">at</span> h; <span class="kw">rw</span> [h, hD.zero]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：多線性 ⇒ 零列為零<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.zero {n : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) :
+    <span class="bi">D</span> (updateRow <span class="bi">A</span> r (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := hD.add <span class="bi">A</span> r (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)
+  <span class="kw">simp</span> only [<span class="bi">Ring</span>.add_zero] <span class="kw">at</span> h; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個抽象的好處</div>
+      <p>現在我們可以問一個很有力的問題：</p>
+      <div class="math-block">$$\text{滿足這些性質的 } D \text{ 有多少個？}$$</div>
+      <p>答案（第 6.3 節）：<strong>只有一個</strong>——而且就是行列式乘上一個常數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 標準基底與置換矩陣 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">證明唯一性的兩個零件。</p>
+
+    <div class="box thm">
+      <div class="hd">引理（標準基底展開）</div>
+      <p>任何向量都可以寫成標準基底的線性組合：</p>
+      <div class="math-block">$$v = \sum_{j&lt;n} v_j\,e_j.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：標準基底展開<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">row_eq_sum</span> {n : Nat} (v : Fin n → <span class="bi">R</span>) :
+    v = <span class="kw">fun</span> k =&gt; sumFin n (<span class="kw">fun</span> j =&gt; v j * (one : <span class="bi">Mat</span> n <span class="bi">R</span>) j k) := <span class="kw">by</span>
+  funext k
+  <span class="kw">rw</span> [← sumFin_ite n k v]
+  <span class="kw">apply</span> sumFin_congr; <span class="kw">intro</span> j
+  <span class="kw">show</span> _ = v j * (<span class="kw">if</span> j = k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+  by_cases h : k = j
+  · <span class="kw">subst</span> h; <span class="kw">simp</span>
+  · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="bi">Ne</span>.symm h)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「清掉第一列」的技巧</div>
+      <p>多線性 + 交錯性給出一個非常好用的操作：
+      把第 $0$ 列的倍數加到其餘各列，$D$ 不變。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：清掉第一列的技巧<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.clear_rows {m : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> (m + <span class="num">1</span>) <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>)
+    (hA : <span class="bi">Alternating</span> <span class="bi">D</span>) (<span class="bi">M</span> : <span class="bi">Mat</span> (m + <span class="num">1</span>) <span class="bi">R</span>) (a : Fin (m + <span class="num">1</span>) → <span class="bi">R</span>) (ha : a <span class="num">0</span> = <span class="num">0</span>) :
+    <span class="bi">D</span> (<span class="kw">fun</span> i l =&gt; <span class="bi">M</span> i l + a i * <span class="bi">M</span> <span class="num">0</span> l) = <span class="bi">D</span> <span class="bi">M</span> := <span class="kw">by</span>
+  <span class="cm">-- 前 `k` 列已加上：對 `k` 歸納</span>
+  <span class="kw">let</span> <span class="bi">N</span> : Nat → <span class="bi">Mat</span> (m + <span class="num">1</span>) <span class="bi">R</span> := <span class="kw">fun</span> k i l =&gt; <span class="kw">if</span> i.val &lt; k <span class="kw">then</span> <span class="bi">M</span> i l + a i * <span class="bi">M</span> <span class="num">0</span> l <span class="kw">else</span> <span class="bi">M</span> i l
+  <span class="kw">have</span> hN0 : ∀ k l, <span class="bi">N</span> k <span class="num">0</span> l = <span class="bi">M</span> <span class="num">0</span> l := <span class="kw">fun</span> k l =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="kw">if</span> (<span class="num">0</span> : Fin (m + <span class="num">1</span>)).val &lt; k <span class="kw">then</span> _ <span class="kw">else</span> _) = _
+    split
+    · <span class="kw">rw</span> [ha]; grind
+    · <span class="kw">rfl</span>
+  <span class="kw">have</span> key : ∀ k, k ≤ m + <span class="num">1</span> → <span class="bi">D</span> (<span class="bi">N</span> k) = <span class="bi">D</span> <span class="bi">M</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> k; <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">intro</span> _; congr <span class="num">1</span>
+    | succ k ih =&gt;
+      <span class="kw">intro</span> hk
+      <span class="kw">rw</span> [← ih (<span class="kw">by</span> <span class="kw">omega</span>)]
+      by_cases hk0 : k = <span class="num">0</span>
+      · <span class="kw">subst</span> hk0; congr <span class="num">1</span>; funext i l; <span class="kw">show</span> (<span class="kw">if</span> i.val &lt; <span class="num">1</span> <span class="kw">then</span> _ <span class="kw">else</span> _) = (<span class="kw">if</span> i.val &lt; <span class="num">0</span> <span class="kw">then</span> _ <span class="kw">else</span> _)
+        by_cases hi : i.val &lt; <span class="num">1</span>
+        · <span class="kw">have</span> : i = <span class="num">0</span> := Fin.ext (<span class="kw">by</span> <span class="kw">show</span> i.val = <span class="num">0</span>; <span class="kw">omega</span>)
+          <span class="kw">subst</span> <span class="kw">this</span>; <span class="kw">simp</span> [ha]
+        · <span class="kw">simp</span> [hi]
+      · <span class="kw">have</span> hne : (⟨k, <span class="kw">by</span> <span class="kw">omega</span>⟩ : Fin (m + <span class="num">1</span>)) ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; hk0 (congrArg Fin.val h)
+        <span class="kw">rw</span> [← hD.add_mul_row hA (<span class="bi">N</span> k) hne (a ⟨k, <span class="kw">by</span> <span class="kw">omega</span>⟩)]
+        congr <span class="num">1</span>; funext i l; unfold updateRow
+        by_cases hi : i = ⟨k, <span class="kw">by</span> <span class="kw">omega</span>⟩
+        · <span class="kw">subst</span> hi; <span class="kw">rw</span> [ite_eq_left <span class="kw">rfl</span>, hN0]
+          <span class="kw">show</span> (<span class="kw">if</span> k &lt; k + <span class="num">1</span> <span class="kw">then</span> _ <span class="kw">else</span> _) = _ + (<span class="kw">if</span> k &lt; k <span class="kw">then</span> _ <span class="kw">else</span> _)
+          <span class="kw">simp</span>; grind
+        · <span class="kw">rw</span> [ite_eq_right hi]
+          <span class="kw">have</span> hv : i.val ≠ k := <span class="kw">fun</span> h =&gt; hi (Fin.ext h)
+          <span class="kw">show</span> (<span class="kw">if</span> i.val &lt; k + <span class="num">1</span> <span class="kw">then</span> _ <span class="kw">else</span> _) = (<span class="kw">if</span> i.val &lt; k <span class="kw">then</span> _ <span class="kw">else</span> _)
+          by_cases h : i.val &lt; k
+          · <span class="kw">simp</span> [h, <span class="kw">show</span> i.val &lt; k + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]
+          · <span class="kw">simp</span> [h, <span class="kw">show</span> ¬ i.val &lt; k + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]
+  <span class="kw">calc</span> <span class="bi">D</span> (<span class="kw">fun</span> i l =&gt; <span class="bi">M</span> i l + a i * <span class="bi">M</span> <span class="num">0</span> l) = <span class="bi">D</span> (<span class="bi">N</span> (m + <span class="num">1</span>)) := <span class="kw">by</span>
+        congr <span class="num">1</span>; funext i l; <span class="kw">show</span> _ = <span class="kw">if</span> i.val &lt; m + <span class="num">1</span> <span class="kw">then</span> _ <span class="kw">else</span> _; <span class="kw">simp</span> [i.isLt]
+    _ = <span class="bi">D</span> <span class="bi">M</span> := key _ (Nat.le_refl _)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">置換矩陣</div>
+      <p><code>moveRow j</code> 是把第 $j$ 列搬到最上面（第 $0$ 列）的置換矩陣。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：置換矩陣<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">moveRow</span> {n : Nat} (j : Fin (n + <span class="num">2</span>)) : <span class="bi">Mat</span> (n + <span class="num">2</span>) <span class="bi">R</span> :=
+  <span class="kw">fun</span> i =&gt; (one : <span class="bi">Mat</span> (n + <span class="num">2</span>) <span class="bi">R</span>) (Fin.<span class="kw">cases</span> j (skip j) i)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">引理（置換矩陣的值）</div>
+      <p>對多線性交錯的 $D$：</p>
+      <div class="math-block">$$D(\mathrm{moveRow}\,j) = (-1)^j\,D(I).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：置換矩陣的值 (−1)ʲ D(I)<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.moveRow_eq {n : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> (n + <span class="num">2</span>) <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>) (hA : <span class="bi">Alternating</span> <span class="bi">D</span>) :
+    ∀ (k : Nat) (hk : k &lt; n + <span class="num">2</span>), <span class="bi">D</span> (<span class="bi">Matrix</span>.<span class="bi">moveRow</span> ⟨k, hk⟩) = npow (-<span class="num">1</span> : <span class="bi">R</span>) k * <span class="bi">D</span> one
+  | <span class="num">0</span>, _ =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">D</span> _ = <span class="bi">One</span>.one * _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">R</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">Ring</span>.one_mul]; congr <span class="num">1</span>; funext i
+    <span class="kw">cases</span> i using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+    | zero =&gt; <span class="kw">rfl</span>
+    | succ i =&gt; <span class="kw">show</span> one (skip <span class="num">0</span> i) = one i.succ; congr <span class="num">1</span>
+  | k + <span class="num">1</span>, hk =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hsw : swapRows (<span class="bi">Matrix</span>.<span class="bi">moveRow</span> (<span class="bi">R</span> := <span class="bi">R</span>) ⟨k + <span class="num">1</span>, hk⟩) <span class="num">0</span> ⟨k + <span class="num">1</span>, hk⟩ = <span class="bi">Matrix</span>.<span class="bi">moveRow</span> ⟨k, <span class="kw">by</span> <span class="kw">omega</span>⟩ := <span class="kw">by</span>
+      funext i; unfold swapRows <span class="bi">Matrix</span>.<span class="bi">moveRow</span>
+      by_cases h0 : i = <span class="num">0</span>
+      · <span class="kw">subst</span> h0; <span class="kw">simp</span>; congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">show</span> (skip _ _).val = _; <span class="kw">rw</span> [skip_val]; <span class="kw">simp</span>
+      · by_cases h1 : i = ⟨k + <span class="num">1</span>, hk⟩
+        · <span class="kw">subst</span> h1; <span class="kw">rw</span> [ite_eq_right h0, ite_eq_left <span class="kw">rfl</span>]
+          <span class="kw">show</span> one ⟨k + <span class="num">1</span>, hk⟩ = one (skip _ _); congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">rw</span> [skip_val]; <span class="kw">simp</span>
+        · <span class="kw">rw</span> [ite_eq_right h0, ite_eq_right h1]
+          obtain ⟨i', <span class="kw">rfl</span>⟩ : ∃ i', i = Fin.succ i' := ⟨i.pred h0, (Fin.succ_pred i h0).symm⟩
+          <span class="kw">show</span> one (skip _ i') = one (skip _ i'); congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">rw</span> [skip_val, skip_val]
+          <span class="kw">have</span> : i'.val ≠ k := <span class="kw">fun</span> e =&gt; h1 (Fin.ext (<span class="kw">by</span> <span class="kw">simp</span> [e]))
+          <span class="kw">simp</span> only; split &lt;;&gt; split &lt;;&gt; <span class="kw">omega</span>
+    <span class="kw">have</span> := hD.swap hA (<span class="bi">Matrix</span>.<span class="bi">moveRow</span> (<span class="bi">R</span> := <span class="bi">R</span>) ⟨k + <span class="num">1</span>, hk⟩) (p := <span class="num">0</span>) (q := ⟨k + <span class="num">1</span>, hk⟩)
+      (<span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">have</span> := congrArg Fin.val h; <span class="kw">simp</span> <span class="kw">at</span> <span class="kw">this</span>)
+    <span class="kw">rw</span> [hsw, <span class="bi">Multilinear</span>.moveRow_eq hD hA k (<span class="kw">by</span> <span class="kw">omega</span>)] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [npow_neg_one_succ]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼是 $(-1)^j$</div>
+      <p>把第 $j$ 列搬到最上面，等價於做 $j$ 次相鄰交換，
+      每次交換變一次號——所以是 $j$ 個負號。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 唯一性定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <p class="lead">行列式是「多線性交錯函數」這個類別裡的<strong>唯一代表</strong>。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>若 $D$ 多線性且交錯，則對任何 $A$：</p>
+      <div class="math-block">$$D(A) = \det(A)\cdot D(I).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：唯一性定理<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">eq_det_mul_one</span> : ∀ (n : Nat) (<span class="bi">D</span> : <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>), <span class="bi">Multilinear</span> <span class="bi">D</span> → <span class="bi">Alternating</span> <span class="bi">D</span> →
+    ∀ <span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>, <span class="bi">D</span> <span class="bi">A</span> = det n <span class="bi">A</span> * <span class="bi">D</span> one
+  | <span class="num">0</span>, <span class="bi">D</span>, _, _, <span class="bi">A</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> : <span class="bi">A</span> = one := funext <span class="kw">fun</span> i =&gt; i.elim0
+    <span class="kw">subst</span> <span class="kw">this</span>; <span class="kw">show</span> <span class="bi">D</span> one = <span class="num">1</span> * <span class="bi">D</span> one; grind
+  | <span class="num">1</span>, <span class="bi">D</span>, hD, _, <span class="bi">A</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hA1 : <span class="bi">A</span> = updateRow one <span class="num">0</span> (<span class="kw">fun</span> k =&gt; <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * (one : <span class="bi">Mat</span> <span class="num">1</span> <span class="bi">R</span>) <span class="num">0</span> k) := <span class="kw">by</span>
+      funext i k
+      <span class="kw">have</span> hi : i = <span class="num">0</span> := Fin.ext (<span class="kw">by</span> <span class="kw">have</span> := i.isLt; <span class="kw">omega</span>)
+      <span class="kw">have</span> hk : k = <span class="num">0</span> := Fin.ext (<span class="kw">by</span> <span class="kw">have</span> := k.isLt; <span class="kw">omega</span>)
+      <span class="kw">subst</span> hi hk; unfold updateRow one; <span class="kw">simp</span>
+    <span class="kw">rw</span> [hA1, hD.smul, <span class="bi">updateRow_self</span>]
+    <span class="kw">show</span> _ = ((<span class="num">0</span> : <span class="bi">R</span>) + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (updateRow one <span class="num">0</span> _ <span class="num">0</span> <span class="num">0</span> * <span class="num">1</span>)) * _
+    unfold updateRow one; <span class="kw">simp</span> [npow_neg_one_zero]
+  | m + <span class="num">2</span>, <span class="bi">D</span>, hD, hA, <span class="bi">A</span> =&gt; <span class="kw">by</span>
+    <span class="cm">-- 第 0 列依標準基底展開</span>
+    <span class="kw">have</span> h1 : <span class="bi">D</span> <span class="bi">A</span> = sumFin (m + <span class="num">2</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> <span class="num">0</span> j * <span class="bi">D</span> (updateRow <span class="bi">A</span> <span class="num">0</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j))) := <span class="kw">by</span>
+      <span class="kw">rw</span> [← hD.sum <span class="bi">A</span> <span class="num">0</span> (m + <span class="num">2</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> <span class="num">0</span> j) (<span class="kw">fun</span> j =&gt; (one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j), ← <span class="bi">row_eq_sum</span>,
+        <span class="bi">updateRow_self</span>]
+    <span class="cm">-- 第 0 列是 `eⱼ`：清掉第 `j` 行，剩下子式</span>
+    <span class="kw">have</span> h2 : ∀ j, <span class="bi">D</span> (updateRow <span class="bi">A</span> <span class="num">0</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j))
+        = npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * det (m + <span class="num">1</span>) (minor <span class="bi">A</span> j) * <span class="bi">D</span> one := <span class="kw">fun</span> j =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> hT : <span class="bi">D</span> (updateRow <span class="bi">A</span> <span class="num">0</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j))
+          = <span class="bi">D</span> (<span class="bi">consRow</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j) (<span class="kw">fun</span> i =&gt; <span class="bi">liftRow</span> j (minor <span class="bi">A</span> j i))) := <span class="kw">by</span>
+        <span class="kw">rw</span> [← hD.clear_rows hA (updateRow <span class="bi">A</span> <span class="num">0</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j))
+          (<span class="kw">fun</span> i =&gt; <span class="kw">if</span> i = <span class="num">0</span> <span class="kw">then</span> <span class="num">0</span> <span class="kw">else</span> -<span class="bi">A</span> i j) (<span class="kw">by</span> <span class="kw">simp</span>)]
+        congr <span class="num">1</span>; funext i l
+        <span class="kw">cases</span> i using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+        | zero =&gt; unfold updateRow <span class="bi">consRow</span>; <span class="kw">simp</span>
+        | succ i =&gt;
+          <span class="kw">rw</span> [<span class="bi">updateRow_ne</span> <span class="bi">A</span> (Fin.succ_ne_zero i), <span class="bi">updateRow_same</span>]
+          <span class="kw">show</span> <span class="bi">A</span> i.succ l + (<span class="kw">if</span> i.succ = <span class="num">0</span> <span class="kw">then</span> <span class="num">0</span> <span class="kw">else</span> -<span class="bi">A</span> i.succ j) * (<span class="kw">if</span> j = l <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+            = <span class="bi">liftRow</span> j (minor <span class="bi">A</span> j i) l
+          unfold <span class="bi">liftRow</span> minor
+          by_cases hl : l = j
+          · <span class="kw">subst</span> hl; <span class="kw">simp</span> [Fin.succ_ne_zero]; grind
+          · <span class="kw">simp</span> [hl, <span class="bi">Ne</span>.symm hl, Fin.succ_ne_zero, <span class="bi">skip_unskip</span> hl]
+      <span class="kw">have</span> hG := <span class="bi">eq_det_mul_one</span> (m + <span class="num">1</span>) _ (<span class="bi">multilinear_lift</span> hD j) (<span class="bi">alternating_lift</span> hA j) (minor <span class="bi">A</span> j)
+      <span class="kw">have</span> hP : <span class="bi">consRow</span> ((one : <span class="bi">Mat</span> (m + <span class="num">2</span>) <span class="bi">R</span>) j) (<span class="kw">fun</span> i =&gt; <span class="bi">liftRow</span> j ((one : <span class="bi">Mat</span> (m + <span class="num">1</span>) <span class="bi">R</span>) i))
+          = <span class="bi">Matrix</span>.<span class="bi">moveRow</span> j := <span class="kw">by</span>
+        funext i l
+        <span class="kw">cases</span> i using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+        | zero =&gt; <span class="kw">rfl</span>
+        | succ i =&gt;
+          <span class="kw">show</span> <span class="bi">liftRow</span> j ((one : <span class="bi">Mat</span> (m + <span class="num">1</span>) <span class="bi">R</span>) i) l = (<span class="kw">if</span> skip j i = l <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+          unfold <span class="bi">liftRow</span> one
+          by_cases hl : l = j
+          · <span class="kw">subst</span> hl; <span class="kw">simp</span> [skip_ne]
+          · <span class="kw">rw</span> [ite_eq_right hl]
+            by_cases h : skip j i = l
+            · <span class="kw">subst</span> h; <span class="kw">simp</span> [unskip_skip]
+            · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right]; <span class="kw">intro</span> e; <span class="kw">exact</span> h (<span class="kw">by</span> <span class="kw">rw</span> [e, <span class="bi">skip_unskip</span> hl])
+      <span class="kw">rw</span> [hT, hG, hP, hD.moveRow_eq hA j.val j.isLt]; grind
+    <span class="kw">rw</span> [h1]; <span class="kw">show</span> _ = sumFin (m + <span class="num">2</span>) _ * <span class="bi">D</span> one
+    <span class="kw">rw</span> [sumFin_mul]; <span class="kw">apply</span> sumFin_congr; <span class="kw">intro</span> j; <span class="kw">rw</span> [h2]; grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>對 $n$ 歸納。設 $A$ 的第 $0$ 列是 $(a_0,\dots,a_{n-1})$，
+    把它寫成標準基底的線性組合 $\sum_j a_j e_j$：</p>
+    <ol style="margin:.3rem 0 0">
+      <li>多線性給出 $D(A) = \sum_j a_j\,D(A_j)$，其中 $A_j$ 是「第 $0$ 列換成 $e_j$」的矩陣；</li>
+      <li>對 $A_j$，用「清掉第一列」：把第 $0$ 列的 $e_j$ 加到其餘各列，
+      把第 $j$ 行<strong>清成零</strong>，剩下的是子式 $M_{0j}$ 的多線性交錯函數；</li>
+      <li>而在單位矩陣處，這個函數的值是置換矩陣 <code>moveRow j</code> 的值，
+      即 $(-1)^j D(I)$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">唯一性定理的深意</div>
+      <p>它說：<strong>行列式的所有性質，都從「多線性 + 交錯性」這兩條推出來</strong>。</p>
+      <p>這是一個極強的「計算裝置」——
+      你只要知道兩條結構性性質，就能<strong>算出</strong>行列式在任意矩陣上的值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 行列式的乘法性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">全書最重要的定理之一。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\det(AB) = \det(A)\,\det(B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：行列式的乘法性<span class="src">Minilib/DetMul.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_mul</span> (n : Nat) (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : det n (<span class="bi">A</span> * <span class="bi">B</span>) = det n <span class="bi">A</span> * det n <span class="bi">B</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hupd : ∀ (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) (w : Fin n → <span class="bi">R</span>),
+      updateRow <span class="bi">A</span> r w * <span class="bi">B</span> = updateRow (<span class="bi">A</span> * <span class="bi">B</span>) r (<span class="kw">fun</span> k =&gt; sumFin n (<span class="kw">fun</span> l =&gt; w l * <span class="bi">B</span> l k)) :=
+    <span class="kw">fun</span> <span class="bi">A</span> r w =&gt; <span class="kw">by</span>
+      funext i k
+      <span class="kw">show</span> sumFin n (<span class="kw">fun</span> l =&gt; updateRow <span class="bi">A</span> r w i l * <span class="bi">B</span> l k) = updateRow (<span class="bi">A</span> * <span class="bi">B</span>) r _ i k
+      unfold updateRow
+      by_cases h : i = r
+      · <span class="kw">subst</span> h; <span class="kw">simp</span> only [↓reduceIte]
+      · <span class="kw">simp</span> only [h, ↓reduceIte]; <span class="kw">rfl</span>
+  <span class="kw">have</span> hlin : <span class="bi">Multilinear</span> (<span class="kw">fun</span> <span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span> =&gt; det n (<span class="bi">A</span> * <span class="bi">B</span>)) := <span class="kw">fun</span> <span class="bi">A</span> r c u v =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> det n (_ * <span class="bi">B</span>) = c * det n (_ * <span class="bi">B</span>) + det n (_ * <span class="bi">B</span>)
+    <span class="kw">rw</span> [hupd, hupd, hupd, ← det_update_row]
+    congr <span class="num">2</span>; funext k
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> l =&gt; (c * u l + v l) * <span class="bi">B</span> l k) = <span class="kw">fun</span> l =&gt; c * (u l * <span class="bi">B</span> l k) + v l * <span class="bi">B</span> l k <span class="kw">from</span>
+      funext <span class="kw">fun</span> l =&gt; <span class="kw">by</span> grind, sumFin_add, ← mul_sumFin]
+  <span class="kw">have</span> halt : <span class="bi">Alternating</span> (<span class="kw">fun</span> <span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span> =&gt; det n (<span class="bi">A</span> * <span class="bi">B</span>)) := <span class="kw">fun</span> <span class="bi">A</span> p q h e =&gt;
+    det_eq_zero_of_rows_eq n _ p q h (<span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">mul_row_eq</span>, <span class="bi">mul_row_eq</span>, e])
+  <span class="kw">rw</span> [<span class="bi">eq_det_mul_one</span> n _ hlin halt <span class="bi">A</span>]
+  <span class="kw">show</span> _ * det n (one * <span class="bi">B</span>) = _
+  <span class="kw">rw</span> [one_mul]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把 $A$ 看成固定的，考慮函數</p>
+    <div class="math-block">$$D(B) := \det(AB).$$</div>
+    <p>它是多線性的（因為矩陣乘法對加法、倍乘都相容），也是交錯的
+    （因為 $AB$ 的兩列相同時……這裡用到「$A$ 作用在交錯的向量上仍交錯」）。</p>
+    <p>於是由唯一性定理：</p>
+    <div class="math-block">$$
+  \det(AB) = D(B) = \det(B)\cdot D(I) = \det(B)\cdot\det(A\cdot I) = \det(B)\det(A).
+  $$</div>
+    <p>正是乘法性。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理這麼重要</div>
+      <ul style="margin:.2rem 0 0">
+        <li>它是<strong>唯一性定理</strong>的漂亮應用：不去直接計算 $\det(AB)$，
+        而是把它變成另一個同類型的問題。</li>
+        <li>它立刻給出 $\det I = 1$、$\det(A^{-1}) = \det(A)^{-1}$ 等實用推論。</li>
+        <li>它<strong>不</strong>在特徵 2 的環上失效——因為全程沒有除以 2。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">小維度的版本</div>
+      <p>在 <code>Matrix.lean</code> 裡，$2\times2$ 與 $3\times3$ 的乘法性是<strong>另外</strong>證的
+      （直接展開），因為那時還沒有一般的行列式理論。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：2×2 行列式的乘法性<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det2_mul</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">det2</span> (<span class="bi">A</span> * <span class="bi">B</span>) = <span class="bi">det2</span> <span class="bi">A</span> * <span class="bi">det2</span> <span class="bi">B</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">det2</span>, <span class="bi">mul_apply</span>, <span class="bi">sumFin_two</span>]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：3×3 行列式的乘法性<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det3_mul</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> <span class="num">3</span> <span class="bi">R</span>) : <span class="bi">det3</span> (<span class="bi">A</span> * <span class="bi">B</span>) = <span class="bi">det3</span> <span class="bi">A</span> * <span class="bi">det3</span> <span class="bi">B</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">det3</span>, <span class="bi">mul_apply</span>, <span class="bi">sumFin_three</span>]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>多線性 + 交錯</strong>是「像行列式」的兩個結構性性質。</li>
+      <li><strong>唯一性定理</strong>：$D(A) = \det(A)\,D(I)$——只由這兩條性質決定。</li>
+      <li>證明用「標準基底展開」+「清掉第一列」+「置換矩陣的值 $(-1)^j$」。</li>
+      <li><strong>乘法性</strong> $\det(AB)=\det A\det B$：把 $\det(AB)$ 看成 $B$ 的多線性交錯函數。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>行列式的多線性與交錯性</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>任意列展開與伴隨矩陣</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html" class="active"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

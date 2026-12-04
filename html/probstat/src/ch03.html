@@ -1,0 +1,130 @@
+<section class="sec" id="s1">
+  <h2>3.1 條件機率 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「已知 $B$ 發生」的情況下，$A$ 的機率變成多少？</p>
+
+    <div class="box def">
+      <div class="hd">定義（條件機率）</div>
+      <p>若 $P(B)\ne 0$，定義</p>
+      <div class="math-block">$$P(A\mid B) = \frac{P(A\cap B)}{P(B)}.$$</div>
+    </div>
+
+    {{lean:ps_p_cond|對照：條件機率的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼要寫成「比值」</div>
+      <p>直覺：把所有「$B$ 發生的情況」<strong>重新當成全部</strong>。
+      這些情況原本佔 $P(B)$ 的比例，其中同時發生 $A$ 的佔 $P(A\cap B)$。
+      所以在新裡面，$A$ 的比例是 $P(A\cap B)/P(B)$。</p>
+      <p>這就是為什麼分母必須<strong>非零</strong>——在 Lean 裡，
+      這個條件是 <code>p_cond</code> 的一個<strong>參數</strong>：</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Lean 裡的「幽靈參數」</div>
+      <p>注意 <code>p_cond (s t : Set Ω) (_ht : P t ≠ 0)</code>：
+      那個證明參數在函式體裡<strong>沒被用到</strong>（名字前有底線）。</p>
+      <p>它的作用是<strong>強迫</strong>使用者在呼叫時提供「$P(B)\ne 0$」這個資訊，
+      但它<strong>不影響</strong>函式的值。這是 Lean 表達「前提條件」的標準手法。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$P(A\mid B)\le 1, \qquad P(A\mid A) = 1\ \text{（當 } P(A)\ne 0\text{）}.$$</p>
+    </div>
+
+    {{lean:ps_p_cond_le_one|對照：條件機率不超過一}}
+
+    {{lean:ps_p_cond_self|對照：自身條件機率為一}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 Bayes 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「已知結果，反推原因」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Bayes 定理）</div>
+      <p>若 $P(A)\ne 0$ 且 $P(B)\ne 0$，則</p>
+      <div class="math-block">$$P(A\mid B) = \frac{P(B\mid A)\,P(A)}{P(B)}.$$</div>
+    </div>
+
+    {{lean:ps_bayes|對照：Bayes 定理}}
+
+    <h3>證明的 idea</h3>
+    <p>把 $P(A\mid B)$ 與 $P(B\mid A)$ 都展開成分子除以分母：</p>
+    <div class="math-block">$$
+  \frac{P(A\cap B)}{P(B)} = \frac{P(B\cap A)/P(A)}{P(B)}
+  = \frac{P(A\cap B)}{P(A)}\cdot\frac{P(A)}{P(B)}.
+  $$</div>
+    <p>用到 $A\cap B = B\cap A$（交集的交換律），以及 $P(A)\cdot\frac1{P(A)} = 1$。</p>
+
+    <div class="box ex">
+      <div class="hd">例：疾病檢測</div>
+      <p>某疾病患病率 $0.1\%$。檢驗的靈敏度：患病者檢出陽性的機率 $99\%$。
+      假陽性率：未患病者檢出陽性的機率 $5\%$。</p>
+      <p>問：某人檢出陽性，他真的患病的機率是多少？</p>
+      <div class="math-block">$$
+  P(\text{病}\mid\text{陽}) = \frac{0.99\times 0.001}{0.99\times 0.001 + 0.05\times 0.999}
+  = \frac{0.00099}{0.00099+0.04995} \approx 1.94\%.
+  $$</div>
+      <p><strong>只有 2% 左右</strong>——遠低於直覺上的 99%。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼差這麼多</div>
+      <p>因為<strong>基準率</strong>：疾病很罕見，所以即使檢驗靈敏度很高，
+      陽性結果中「假陽性」的數量仍然遠多於「真陽性」。</p>
+      <p>這是 Bayes 定理最重要的實際應用，也是它最容易被誤用的地方——
+      把 $P(\text{病}\mid\text{陽})$ 當成 $P(\text{陽}\mid\text{病})$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 全機率公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把複雜事件拆成互斥的簡單情形。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（全機率公式）</div>
+      <p>若 $B_1\cup B_2 = \Omega$ 且 $B_1\cap B_2=\varnothing$，則</p>
+      <div class="math-block">$$P(A) = P(A\cap B_1) + P(A\cap B_2).$$</div>
+    </div>
+
+    {{lean:ps_p_total|對照：全機率公式（二分割）}}
+
+    <p>證明的 idea：$A$ 可以拆成 $(A\cap B_1)\sqcup(A\cap B_2)$——
+    因為 $B_1\cup B_2=\Omega$，每個 $A$ 的元素必在其中之一；而兩者不相交。
+    然後套用可加性。</p>
+
+    <div class="box note">
+      <div class="hd">這就是貝葉斯的證明方式</div>
+      <p>把「$P(B)$」寫成 $P(B\cap A) + P(B\cap A^c)$，
+    就得到 $P(A\mid B) = \frac{P(A\cap B)}{P(A\cap B)+P(B\cap A^c)}$。
+    這是計算後驗機率最實用的形式。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（條件機率的不相交可加）</div>
+      <p>若 $A_1\cap A_2=\varnothing$，則</p>
+      <div class="math-block">$$P(A_1\cup A_2\mid B) = P(A_1\mid B) + P(A_2\mid B).$$</div>
+    </div>
+
+    {{lean:ps_p_cond_add|對照：條件機率的不相交可加}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>條件機率</strong>：$P(A\mid B)=P(A\cap B)/P(B)$（要求 $P(B)\ne0$）。</li>
+      <li><strong>Bayes 定理</strong>：$P(A\mid B)=\dfrac{P(B\mid A)P(A)}{P(B)}$。</li>
+      <li><strong>全機率公式</strong>：$P(A)=\sum_i P(A\cap B_i)$（$B_i$ 互斥且覆蓋 $\Omega$）。</li>
+      <li>條件機率本身也滿足<strong>可加性</strong>。</li>
+      <li>Lean 用「幽靈參數」記錄 $P(B)\ne 0$ 這個前提。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minilib — 互動式逐行註解數學書</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* ---------- index 專用樣式 ---------- */
+.hero{text-align:center;padding:2.4rem 1rem 1.6rem;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);margin-bottom:1.4rem}
+.hero h2{margin:0 0 .4rem;font-size:1.7rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1rem;margin:0 0 1rem}
+.hero .math{font-size:1.02rem;color:var(--accent);margin:.6rem 0 1rem}
+
+.chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem}
+.chapter{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.chapter:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.chapter .ch-head{display:flex;align-items:baseline;gap:.5rem;padding:.7rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.chapter .ch-num{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.chapter .ch-title{font-weight:700;font-size:.98rem}
+.chapter .ch-body{padding:.75rem .9rem;flex:1}
+.chapter .ch-body p{margin:0 0 .55rem;font-size:.87rem;color:var(--fg)}
+.chapter .ch-body p.desc{color:var(--muted)}
+.chapter ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.83rem}
+.chapter li{margin:.1rem 0}
+.chapter .ch-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.55rem .9rem;border-top:1px solid var(--line);background:var(--panel)}
+.chapter .ch-foot .btn{font-size:.74rem}
+.chapter .meta{font-size:.72rem;color:var(--muted);margin-left:auto}
+.chapter .ax{font-size:.68rem;padding:.05rem .4rem;border-radius:99px;
+  border:1px solid var(--r-case);color:var(--r-case);white-space:nowrap}
+.chapter .ax.zero{border-color:var(--r-lambda);color:var(--r-lambda)}
+
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem;margin:.8rem 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:.6rem .75rem;background:var(--panel);text-align:center}
+.stat .sv{font-size:1.5rem;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",Menlo,monospace}
+.stat .k{font-size:.74rem;color:var(--muted)}
+
+.path{display:grid;gap:.5rem;margin:.6rem 0}
+.path .step{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--line);
+  border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:.5rem .75rem;background:var(--panel)}
+.path .step .n{font-family:"JetBrains Mono",Menlo,monospace;font-weight:700;color:var(--accent);flex:none}
+.path .step .t{font-size:.87rem}
+.path .step .t b{font-weight:600}
+
+.chiprow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.chip{display:inline-block;font-size:.76rem;padding:.15rem .55rem;border-radius:99px;
+  border:1px solid var(--line);background:var(--panel)}
+.chip code{font-size:.74rem}
+
+@media(max-width:640px){
+  .hero h2{font-size:1.3rem}
+  .chapters{grid-template-columns:1fr}
+}
+</style>
+<script src="common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>Minilib</h1>
+  <span class="sub">互動式逐行註解數學書</span>
+  <span class="spacer"></span>
+  <a class="btn current" href="index.html">首頁</a>
+  <a class="btn" href="Logic.html">Logic.lean</a>
+  <a class="btn" href="Algebra.html">Algebra.lean</a>
+  <a class="btn" href="Set.html">Set.lean</a>
+  <a class="btn" href="Geometry.html">Geometry.lean</a>
+  <a class="btn" href="Calculus.html">Calculus.lean</a>
+  <a class="btn" href="ProbStat.html">ProbStat.lean</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+
+<section class="sec" id="intro">
+  <h2>歡迎 <span class="tag">開始閱讀</span></h2>
+  <div class="body">
+
+<div class="hero">
+  <h2>Minilib</h2>
+  <p class="tagline">用 Lean 4 證明的最小數學庫 — 每一行程式碼都可以點開看見它的來歷</p>
+  <div class="math">
+    $$\text{Logic} \;\longrightarrow\; \text{Algebra} \;\longrightarrow\; \text{Calculus} \;\longrightarrow\; \text{ProbStat}$$
+  </div>
+  <p style="margin:0;font-size:.9rem;color:var(--muted)">
+    這是一本「可點擊的數學書」。每個彩色變數都是一個<strong>活的小圖釘</strong>：
+    點下去，它會告訴你它的型別、誰綁定它、以及它的資料流向何方。
+  </p>
+</div>
+
+<div class="stat-row">
+  <div class="stat"><div class="sv">6</div><div class="k">章節</div></div>
+  <div class="stat"><div class="sv">130</div><div class="k">程式碼區塊</div></div>
+  <div class="stat"><div class="sv">1123</div><div class="k">可點擊變數</div></div>
+  <div class="stat"><div class="sv">4</div><div class="k">新增公理（總計）</div></div>
+  <div class="stat"><div class="sv">0</div><div class="k">編譯錯誤</div></div>
+</div>
+
+<h3>這本書在講什麼</h3>
+<p>Minilib 是一個用 Lean 4 寫的最小數學庫。它的目標不是「涵蓋最多數學」，
+而是<strong>用最少的假設，榨出最多的結論</strong>。整個庫只宣告了<strong>三條</strong>真正的公理
+（排中律 <code>em</code>、實數 <code>Real</code> 與其有序域結構、以及 Dedekind 完備性），
+其餘所有的東西——集合代數、群環域、極限與導數、介值定理、Bayes 公式、Chebyshev 不等式——
+全都是從這三條公理<strong>推導出來的定理</strong>。</p>
+
+<div class="quote">
+  <p style="margin:0"><strong>為什麼要這樣讀？</strong></p>
+  <p style="margin:.3rem 0 0">因為數學書裡最常被跳過的，恰好是「這個等式為什麼成立」。
+  在這裡，每一個 <code>rw</code>、每一個 <code>have</code>、每一個分支，都被標示了它的角色與理由。
+  <strong>你會看到數學家的直覺被拆解成機器可檢查的步驟</strong>，然後又學會把它們拼回去。</p>
+</div>
+
+</div>
+</section>
+
+<section class="sec" id="howto">
+  <h2>怎麼用這份文件 <span class="tag">互動說明</span></h2>
+  <div class="body">
+
+<h3>兩種互動方式</h3>
+<div class="path">
+  <div class="step">
+    <div class="n">點</div>
+    <div class="t"><b>點擊程式碼中的彩色變數</b> → 右側「檢視器」顯示它的型別、綁定者、資料流，
+      並且<strong>全頁同名出現的位置一起高亮</strong>。想知道某個 <code>h</code> 是從哪來的？點它。</div>
+  </div>
+  <div class="step">
+    <div class="n">滑</div>
+    <div class="t"><b>滑過（hover）變數</b> → 浮現小卡片，快速預覽型別與用途，不打斷閱讀。</div>
+  </div>
+  <div class="step">
+    <div class="n">Esc</div>
+    <div class="t"><b>按 <code>Esc</code> 或點空白處</b> → 取消選取。左上角的「清除選取」按鈕效果相同。</div>
+  </div>
+</div>
+
+<h3>顏色代表「綁定的來源」</h3>
+<table class="vt">
+  <thead><tr><th>顏色</th><th>角色</th><th>Lean 寫法</th><th>意思</th></tr></thead>
+  <tbody>
+    <tr><td><span class="dot" style="background:var(--r-pi)"></span>紫</td><td class="mono">role-pi</td><td class="mono">{x : T}</td><td>隱式參數：型別決定、呼叫時通常不寫</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-pe)"></span>藍</td><td class="mono">role-pe</td><td class="mono">(x : T)</td><td>顯式參數：要寫在呼叫處</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-lambda)"></span>綠</td><td class="mono">role-lambda</td><td class="mono">fun x => …</td><td>被 <code>fun</code> 綁定的參數</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-case)"></span>黃</td><td class="mono">role-case</td><td class="mono">| inl h / | inr h</td><td>分支綁定：<code>cases</code> / <code>rcases</code> 產生的</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-local)"></span>紅</td><td class="mono">role-local</td><td class="mono">have h : …</td><td>局部事實：證明中途建立的引理</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-hole)"></span>灰</td><td class="mono">role-hole</td><td class="mono">?_</td><td>洞：留給下一個 tactic 填補</td></tr>
+    <tr><td><span class="dot" style="background:var(--r-builtin)"></span>橘</td><td class="mono">role-builtin</td><td class="mono">axiom / theorem</td><td>內建常數或本層的定理</td></tr>
+  </tbody>
+</table>
+
+<h3>其他功能</h3>
+<ul class="tight">
+  <li><strong>右側目錄</strong>：點任何一節立即跳轉；捲動時會自動標示目前所在的小節。</li>
+  <li><strong>深色模式</strong>：右上角切換，選擇會被記住。</li>
+  <li><strong>數學公式</strong>：所有 TeX 都由 KaTeX 即時排版。</li>
+  <li><strong>依賴圖</strong>：各章的模組依賴關係圖由 Mermaid 繪製。</li>
+</ul>
+
+</div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>六個章節 <span class="tag">導覽</span></h2>
+  <div class="body">
+
+<p>建議的閱讀順序是<strong>由下往上</strong>：每一章都只假設前面幾章已經建立的東西。
+如果你已經熟悉 Lean，可以從任何一章切入——但會失去一些「為什麼要這樣建構」的脈絡。</p>
+
+<div class="chapters">
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">01</span><span class="ch-title">Logic.lean</span></div>
+  <div class="ch-body">
+    <p class="desc">整個庫的<strong>地基</strong>。只有一條公理：排中律 <code>em</code>。其餘全是關於否定、蘊涵、合取、析取、等價與量詞的定理。</p>
+    <ul>
+      <li>唯一公理 <code>em : p ∨ ¬p</code></li>
+      <li><code>by_contra</code>、<code>dne</code>、<code>not_not</code></li>
+      <li>德摩根律、邏輯分配律</li>
+      <li>量詞等價：<code>not_forall</code>、<code>not_imp</code></li>
+      <li>Peano 性質與歸納法</li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="Logic.html">開始閱讀 →</a>
+    <span class="ax">1 條公理</span>
+    <span class="meta">21 區塊 · 112 變數 · 172 行</span>
+  </div>
+</div>
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">02</span><span class="ch-title">Algebra.lean</span></div>
+  <div class="ch-body">
+    <p class="desc">抽象代數。定義 <code>Monoid</code>、<code>Group</code>、<code>Ring</code>、<code>CommRing</code>、<code>Field</code> 五層結構，並把消去律、反元素唯一性等推成定理。</p>
+    <ul>
+      <li>自然數冪 <code>npow</code></li>
+      <li>消去律 <code>mul_left_cancel</code></li>
+      <li>反元素唯一性 <code>inv_unique</code></li>
+      <li>零乘律、減法與除法化約</li>
+      <li>無零因子 <code>mul_eq_zero</code></li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="Algebra.html">開始閱讀 →</a>
+    <span class="ax">結構公理</span>
+    <span class="meta">29 區塊 · 183 變數 · 491 行</span>
+  </div>
+</div>
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">03</span><span class="ch-title">Set.lean</span></div>
+  <div class="ch-body">
+    <p class="desc">集合論。把集合定義成謂詞 <code>α → Prop</code>，於是集合運算直接就是邏輯運算；用外延性把邏輯等價轉成集合恆等式。</p>
+    <ul>
+      <li><code>Set α := α → Prop</code></li>
+      <li>外延性 <code>ext</code>、反包含 <code>subset_antisymm</code></li>
+      <li>冪等／單位／吸收／交換／結合／分配律</li>
+      <li>補集律 <code>compl_union</code></li>
+      <li>映像與原像的性質</li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="Set.html">開始閱讀 →</a>
+    <span class="ax zero">零新增公理</span>
+    <span class="meta">19 區塊 · 186 變數 · 327 行</span>
+  </div>
+</div>
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">04</span><span class="ch-title">Geometry.lean</span></div>
+  <div class="ch-body">
+    <p class="desc">座標化平面幾何。點就是 <code>Real × Real</code>；距離用「距離平方」表示，刻意避開開方公理。</p>
+    <ul>
+      <li><code>Point := Real × Real</code></li>
+      <li>距離平方 <code>distSq</code> 與內外積</li>
+      <li>共線性的代數判準</li>
+      <li>畢氏定理與逆畢氏定理</li>
+      <li>平行四邊形定律與中點性質</li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="Geometry.html">開始閱讀 →</a>
+    <span class="ax zero">零新增公理</span>
+    <span class="meta">24 區塊 · 147 變數 · 404 行</span>
+  </div>
+</div>
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">05</span><span class="ch-title">Calculus（Order / Real / Limits / RealAnalysis）</span></div>
+  <div class="ch-body">
+    <p class="desc">實數的公理化與分析基礎。<strong>全庫最長的一章</strong>：從三條公理出發，一路推到介值定理與中值定理。v0.26 起拆成四個模組，<code>Minilib.Calculus</code> 僅為匯入檔。</p>
+    <ul>
+      <li><code>Order</code>：泛型有序域、序引理、絕對值、<code>min</code>／<code>max</code></li>
+      <li><code>Real</code>：公理 <code>Real</code>、<code>instLinearOrderedFieldReal</code>、<code>completeness</code></li>
+      <li><code>Limits</code>：極限 <code>TendsTo</code>、導數 <code>HasDerivAt</code></li>
+      <li><code>RealAnalysis</code>：EVT、介值定理 IVT、中值定理 MVT</li>
+      <li>自然數嵌入 <code>natCast</code></li>
+      <li>阿基米德性質 <code>archimedean</code></li>
+      <li>上確界刻劃、<code>√2</code> 的存在性</li>
+      <li>絕對值、極限 <code>TendsTo</code>、導數</li>
+      <li>介值定理 IVT、中值定理 MVT</li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="Calculus.html">開始閱讀 →</a>
+    <span class="ax">3 條公理</span>
+    <span class="meta">19 區塊 · 229 變數 · 4 模組 / 2185 行</span>
+  </div>
+</div>
+
+<div class="chapter">
+  <div class="ch-head"><span class="ch-num">06</span><span class="ch-title">ProbStat.lean</span></div>
+  <div class="ch-body">
+    <p class="desc">有限機率空間與離散統計。定義 <code>ProbSpace</code> 的五條公理，再用均勻分佈把它<strong>真的實現出來</strong>，最後推導 Markov 與 Chebyshev 不等式。</p>
+    <ul>
+      <li>公理類別 <code>ProbSpace</code>（非負／空集／全集／可加）</li>
+      <li>補集律、容斥公式、單調性</li>
+      <li>條件機率、Bayes 定理、全機率公式（n 元）</li>
+      <li>模型 <code>uniformProbSpace</code>（相對一致性）</li>
+      <li>平均數、變異數、<code>variance_eq</code></li>
+      <li>Markov 與 Chebyshev 不等式</li>
+    </ul>
+  </div>
+  <div class="ch-foot">
+    <a class="btn" href="ProbStat.html">開始閱讀 →</a>
+    <span class="ax">結構公理</span>
+    <span class="meta">18 區塊 · 266 變數 · 864 行</span>
+  </div>
+</div>
+
+</div>
+
+<div class="note">
+  <strong>尚未成章的模組</strong>：倉庫目前有 18 個模組，本書涵蓋 6 層。
+  其餘已寫好但尚未配章節的是：
+  <code>Sqrt</code>（√n 的一般化）、<code>Sequence</code>（數列極限與單調收斂）、
+  <code>Series</code>（級數）、<code>Polynomial</code>（多項式）、
+  <code>PolyCalculus</code>（多項式的連續與可微）、<code>Complex</code>（複數與複絕對值）、
+  <code>FDeriv</code>（全微分）、<code>VectorCalculus</code>（向量微積分）。
+  這些模組全部<strong>零新增公理</strong>，建立在第 5 章的實數層之上；
+  詳細的公理稽核可見倉庫中的 <code>doc/axioms.md</code>。
+</div>
+
+</div>
+</section>
+
+<section class="sec" id="arch">
+  <h2>整體架構與公理依賴 <span class="tag">回顧</span></h2>
+  <div class="body">
+
+<h3>依賴關係圖</h3>
+<p>Minilib 採由底層邏輯向上建構的嚴格分層。箭頭方向是「被依賴 → 依賴者」。</p>
+<div class="mermaid">
+flowchart TD
+    L["Minilib.Logic<br/>公理：em"] --> S["Minilib.Set<br/>公理：0"]
+    L --> A["Minilib.Algebra<br/>公理：結構欄位"]
+    A --> O["Minilib.Order<br/>公理：0<br/>泛型有序域、序引理"]
+    S --> R["Minilib.Real<br/>公理：3<br/>Real, natCast, 完備性"]
+    O --> R
+    R --> LI["Minilib.Limits<br/>公理：0<br/>TendsTo, HasDerivAt"]
+    LI --> RA["Minilib.RealAnalysis<br/>公理：0<br/>EVT, Rolle, MVT, IVT"]
+    RA --> G["Minilib.Geometry<br/>公理：0"]
+    R --> P["Minilib.ProbStat<br/>公理：ProbSpace 欄位"]
+</div>
+<p class="note">橘色框代表有新增公理的層，藍色框代表零新增公理。注意 <code>Geometry</code> 與 <code>ProbStat</code> 都在實數層之上，但彼此<strong>互不依賴</strong>——你可以任意順序閱讀這兩章。</p>
+<p class="note"><code>Minilib.Calculus</code> 自 v0.26 起是<strong>匯入彙總檔</strong>，內容分拆為 <code>Order</code>／<code>Real</code>／<code>Limits</code>／<code>RealAnalysis</code> 四個模組；本章第 5 節即依此結構組織。</p>
+
+<h3>公理清單：整本書只有四條</h3>
+<table class="vt">
+  <thead><tr><th>模組</th><th>公理</th><th>白話</th><th>誰在用</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="mono">Logic</td>
+      <td class="mono">em : ∀ p : Prop, p ∨ ¬p</td>
+      <td>排中律</td>
+      <td>幾乎所有需要「分成兩種情況」的地方</td>
+    </tr>
+    <tr>
+      <td class="mono">Algebra</td>
+      <td class="mono">（結構的欄位）</td>
+      <td>結合律、單位元、反元素、<code>0 ≠ 1</code>…</td>
+      <td>代數化簡的唯一依據</td>
+    </tr>
+    <tr>
+      <td class="mono">Set</td>
+      <td class="mono">—</td>
+      <td>零新增公理</td>
+      <td>只需 <code>em</code> 與命題外延性</td>
+    </tr>
+    <tr>
+      <td class="mono">Order</td>
+      <td class="mono">—</td>
+      <td>零新增公理</td>
+      <td>泛型有序域的類別欄位即為序公理</td>
+    </tr>
+    <tr>
+      <td class="mono">Real</td>
+      <td class="mono">Real : Type</td>
+      <td>實數這個對象存在</td>
+      <td>整個分析層</td>
+    </tr>
+    <tr>
+      <td class="mono">Real</td>
+      <td class="mono">instLinearOrderedFieldReal</td>
+      <td>實數是線性有序域</td>
+      <td>不等式、絕對值、極限</td>
+    </tr>
+    <tr>
+      <td class="mono">Real</td>
+      <td class="mono">completeness</td>
+      <td>Dedekind 完備性</td>
+      <td>阿基米德性質、<code>√2</code> 存在性</td>
+    </tr>
+    <tr>
+      <td class="mono">Limits</td>
+      <td class="mono">—</td>
+      <td>零新增公理</td>
+      <td>極限與導數的 ε-δ 定義</td>
+    </tr>
+    <tr>
+      <td class="mono">RealAnalysis</td>
+      <td class="mono">—</td>
+      <td>零新增公理</td>
+      <td>EVT / Rolle / MVT / IVT（用到完備性）</td>
+    </tr>
+    <tr>
+      <td class="mono">Geometry</td>
+      <td class="mono">—</td>
+      <td>零新增公理</td>
+      <td>完全用 <code>Calculus</code> 的平方非負等定理</td>
+    </tr>
+    <tr>
+      <td class="mono">ProbStat</td>
+      <td class="mono">（<code>ProbSpace</code> 的欄位）</td>
+      <td>機率的五條性質</td>
+      <td>整個機率層；並由 <code>uniformProbSpace</code> 證得相對一致性</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="warn">
+  <strong>順帶一提：Lean 核心本身還有三條內建公理。</strong><br>
+  <code>#print axioms</code> 的輸出除了上表的 <code>Minilib.*</code> 之外，還會出現
+  <code>propext</code>（命題外延性）、<code>Classical.choice</code>（選擇公理）與
+  <code>Quot.sound</code>（商類相等）。這三條屬於 <strong>Lean 的標準邏輯</strong>，不是本函式庫自行引入的；
+  例如 <code>Minilib.Point.dist_triangle</code> 的完整依賴是
+  <code>[propext, Classical.choice, Minilib.Real, Minilib.completeness, Minilib.em, Minilib.instLinearOrderedFieldReal, Quot.sound]</code>。
+</div>
+
+<div class="quote">
+  <p style="margin:0"><strong>一個值得玩味的事實。</strong>第 5 章四個模組合計 2185 行，只用三條公理就把整個微積分建起來了——
+  包括介值定理與中值定理。而第 6 章的機率層<strong>完全不需要新的公理</strong>：
+  它只是把「集合」和「實數的算術」組合起來。
+  這正是形式化數學的力量所在：<strong>用最少的假設，得到最多的結論</strong>。</p>
+</div>
+
+<h3>跨模組的主線</h3>
+<div class="path">
+  <div class="step">
+    <div class="n">1</div>
+    <div class="t"><b>邏輯 → 集合</b>：集合定義為謂詞 <code>α → Prop</code>，於是
+      <code>∩ ↔ ∧</code>、<code>∪ ↔ ∨</code>、<code>compl ↔ ¬</code>，
+      集合相等用 <code>funext</code> + <code>propext</code> 轉成 <code>∀ a, a ∈ s ↔ a ∈ t</code>。</div>
+  </div>
+  <div class="step">
+    <div class="n">2</div>
+    <div class="t"><b>代數 → 分析</b>：在 <code>Field</code> 中由 <code>a ≠ 0</code> 存在反元素推出無零因子，
+      再由 <code>LinearOrderedField</code> 推出 <code>sq_nonneg</code>（<code>Order.lean</code>）；
+      完备性則先用來證 <code>archimedean</code>，再用來證 <code>√2</code> 存在。</div>
+  </div>
+  <div class="step">
+    <div class="n">3</div>
+    <div class="t"><b>實數 → 幾何</b>：<code>Geometry.lean</code> 直接呼叫 <code>sq_nonneg</code>、
+      <code>eq_zero_of_add_self</code> 與 <code>inv_natCast_pair</code>，證出畢氏定理與中點性質。</div>
+  </div>
+  <div class="step">
+    <div class="n">4</div>
+    <div class="t"><b>集合 + 實數 → 機率</b>：<code>ProbStat.lean</code> 只用五條公理就推出容斥、
+      Bayes、Markov、Chebyshev，並用均勻分佈證明這套公理<strong>不矛盾</strong>。</div>
+  </div>
+</div>
+
+</div>
+</section>
+
+<section class="sec" id="more">
+  <h2>延伸閱讀與工具 <span class="tag">附錄</span></h2>
+  <div class="body">
+
+<h3>隨附文件</h3>
+<table class="vt">
+  <thead><tr><th>路徑</th><th>內容</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">book/gemini/*.md</td><td>各章的 TeX ↔ Lean 對照解說（純文字版）</td></tr>
+    <tr><td class="mono">book/QA/</td><td>邏輯層的圖解素材與教學稿</td></tr>
+    <tr><td class="mono">book/html/</td><td>本書的產生器（<code>gen_lib.py</code>、<code>build_*.py</code>、<code>assemble.py</code>、<code>verify_code.py</code>）與成品頁面</td></tr>
+    <tr><td class="mono">Minilib/*.lean</td><td>對應的 Lean 原始碼（全庫 18 個模組：<code>Order</code>／<code>Real</code>／<code>Limits</code>／<code>RealAnalysis</code>／<code>Sqrt</code>／<code>Sequence</code>／<code>Series</code>／<code>Polynomial</code>／<code>PolyCalculus</code>／<code>Complex</code>／<code>FDeriv</code>／<code>VectorCalculus</code> 等；本書涵蓋其中 6 層）</td></tr>
+  </tbody>
+</table>
+
+<h3>本章節的產生方式</h3>
+<p>這份 HTML 是<strong>從 Lean 原始碼生成</strong>的，不是手抄的。流程是：</p>
+<div class="path">
+  <div class="step"><div class="n">1</div><div class="t"><b>取碼</b>：<code>gen_lib.py</code> 逐行讀取 <code>Minilib/*.lean</code>，做 Lean 語法高亮。</div></div>
+  <div class="step"><div class="n">2</div><div class="t"><b>標記</b>：<code>build_*.py</code> 依行號把變數包成 <code>⟦id⟧</code>，並附上型別、綁定者、資料流。</div></div>
+  <div class="step"><div class="n">3</div><div class="t"><b>組裝</b>：<code>assemble.py</code> 把 <code>parts/*_body.html</code> 的散文與程式碼區塊合成頁面；<code>restore_parts.py</code> 負責在頁面被重組時從既有頁面回填散文段落。</div></div>
+  <div class="step"><div class="n">4</div><div class="t"><b>驗證</b>：<code>verify_code.py</code> 逐行比對頁面中的程式碼與原始碼，確保<strong>零不符</strong>；再檢查每個 <code>⟦id⟧</code> 標記都能對應到一筆變數說明（無孤兒標記、無未使用變數）。</div></div>
+  <div class="step"><div class="n">5</div><div class="t"><b>同步</b>：<code>sync.py</code> 一鍵重跑上述所有步驟並回報結果。程式碼區塊以<strong>行錨點</strong>（定位 regex + 目標 regex）而非硬編碼行號定位，因此上游原始碼插入或刪除行時不必重算行號。</div></div>
+</div>
+<p>換句話說：<strong>這本書裡的每一行 Lean 程式碼都保證與倉庫中的原始碼逐字一致</strong>，
+不會因為手抄而失真。</p>
+
+<div class="ok">
+  <strong>驗證狀態</strong>：6 章 · 130 個程式碼區塊 · 全部與 <code>Minilib/*.lean</code> 逐行一致（0 不符），
+  且在無頭瀏覽器中測試：0 console 錯誤，KaTeX / Mermaid / 目錄 / 提示卡 / 選取 / Esc / 主題切換 全部正常。
+</div>
+
+</div>
+</section>
+
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>快速連結</h3>
+  <div class="legend">
+    <div><a class="btn" href="Logic.html" style="width:100%">Logic.lean</a></div>
+    <div><a class="btn" href="Algebra.html" style="width:100%">Algebra.lean</a></div>
+    <div><a class="btn" href="Set.html" style="width:100%">Set.lean</a></div>
+    <div><a class="btn" href="Geometry.html" style="width:100%">Geometry.lean</a></div>
+    <div><a class="btn" href="Calculus.html" style="width:100%">Calculus.lean</a></div>
+    <div><a class="btn" href="ProbStat.html" style="width:100%">ProbStat.lean</a></div>
+  </div>
+  <hr>
+  <h3>綁定圖例</h3>
+  <div class="legend">
+    <div><span class="dot" style="background:var(--r-pi)"></span>隱式參數 <span class="mono">{x : T}</span></div>
+    <div><span class="dot" style="background:var(--r-pe)"></span>顯式參數 <span class="mono">(x : T)</span></div>
+    <div><span class="dot" style="background:var(--r-lambda)"></span><span class="mono">fun</span> 綁定的參數</div>
+    <div><span class="dot" style="background:var(--r-case)"></span>分支綁定 <span class="mono">inl/inr</span></div>
+    <div><span class="dot" style="background:var(--r-local)"></span>局部 <span class="mono">have</span> / 模式匹配</div>
+    <div><span class="dot" style="background:var(--r-hole)"></span>洞 <span class="mono">?_</span></div>
+    <div><span class="dot" style="background:var(--r-builtin)"></span>內建 / 本層定理</div>
+  </div>
+  <h3>檢視器</h3>
+  <div class="box" id="inspector">
+    <div class="empty">首頁沒有程式碼。進入任一章節後，點擊程式碼中的彩色變數，這裡會顯示它的型別與資料流。</div>
+  </div>
+</aside>
+</div>
+
+<div id="tip"></div>
+
+</body>
+</html>

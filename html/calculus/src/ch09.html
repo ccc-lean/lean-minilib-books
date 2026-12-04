@@ -1,0 +1,245 @@
+<section class="sec" id="s1">
+  <h2>9.1 問題：$e^x$ 該怎麼「有根據地」定義 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">指數函數是數學裡最常被「憑空定義」的函數，那就來看看有哪些選項。</p>
+
+    <p>我們想要一個函數 $E$ 滿足：</p>
+    <div class="math-block">$$E(x+y) = E(x)\,E(y), \qquad E(0) = 1, \qquad E'(x) = E(x).$$</div>
+    <p>第三個條件說「它的成長速率等於它自己」——這正是「連續複利」的數學表達。</p>
+
+    <div class="box note">
+      <div class="hd">三條定義路線</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>微分方程</strong>：$E' = E$、$E(0)=1$。「存在唯一解」需要另一套定理（第 9.2 節）。</li>
+        <li><strong>級數</strong>：$E(x) = \sum \frac{x^n}{n!}$。定義明確、收斂可證（第 8 章）。</li>
+        <li><strong>反函數</strong>：先定義 $\log$，再令 $E = \log^{-1}$。但 $\log$ 本身也要定義。</li>
+      </ol>
+      <p>本章走<strong>級數路線</strong>，因為它最「建構性」：給出一個公式，
+      證明它收斂，然後證明它滿足我們想要的性質。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 指數函數的性質 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">由級數定義的 $\exp$，滿足一整套漂亮的性質。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$\exp(0) = 1$；</li>
+        <li>$\exp(x) > 0$ 對所有 $x$；</li>
+        <li>$\exp(x+y) = \exp(x)\exp(y)$（<strong>加法律</strong>）；</li>
+        <li>$\exp(-x) = \dfrac{1}{\exp x}$；</li>
+        <li>$\exp$ 嚴格遞增。</li>
+      </ul>
+    </div>
+
+    <h3>加法律是核心</h3>
+    <p>證明的想法：把兩個級數相乘（用收斂級數的柯西乘積），再比對係數。
+    指數函數的加法律本質上就是<strong>二項式定理的無窮版本</strong>：</p>
+    <div class="math-block">$$
+    e^{x+y} = \sum_{n\ge0}\frac{(x+y)^n}{n!}
+    = \sum_{n\ge0}\sum_{k=0}^{n}\binom{n}{k}\frac{x^k y^{n-k}}{n!}
+    = \left(\sum_{k\ge0}\frac{x^k}{k!}\right)\left(\sum_{j\ge0}\frac{y^j}{j!}\right)
+    = e^x e^y.
+    $$</div>
+
+    <div class="box note">
+      <div class="hd">另一條更短的路：微分方程 + 唯一性</div>
+      <p>令 $f(t) = \exp(t + y)$，則 $f'(t) = f(t)$、$f(0) = \exp(y)$。
+      考慮 $g(t) = f(t)\exp(-t)$，則 $g'(t) = 0$，所以 $g$ 是常數：
+      $g(t) = g(0) = \exp(y)$，即 $f(t) = \exp(y)\exp(t)$。令 $t = x$ 即得。$\blacksquare$</p>
+      <p>這條路更短，但需要「微分方程解的唯一性」——形式化裡就是
+      <code>ode_unique</code> 那個定理。</p>
+    </div>
+
+    {{lean:exp_add|對照：指數函數的加法律}}
+
+    {{lean:exp_pos|對照：exp 的正性}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 指數函數的導數 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">$\exp' = \exp$——它把自己的成長率等於自己。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\exp'(x) = \exp(x)$，對所有 $x \in \mathbb{R}$。</p>
+    </div>
+
+    <h3>證明的 idea：逐項求導</h3>
+    <p>級數可以逐項求導（這需要一個「收斂級數可逐項微分」的定理，是分析裡較難的技術）：
+    </p>
+    <div class="math-block">$$
+    \frac{d}{dx}\sum_{n\ge0}\frac{x^n}{n!}
+    = \sum_{n\ge1}\frac{n x^{n-1}}{n!}
+    = \sum_{n\ge1}\frac{x^{n-1}}{(n-1)!}
+    = \sum_{m\ge0}\frac{x^m}{m!}
+    = \exp(x).
+    $$</div>
+
+    <div class="box note">
+      <div class="hd">這裡有個「好運」</div>
+      <p>一般的冪級數 $\sum a_n x^n$ 逐項求導後是 $\sum n a_n x^{n-1}$，
+      跟原來的級數沒有簡單關係。但指數函數恰好滿足 $n a_n = a_{n-1}$，
+      所以「求導」後的級數<strong>平移</strong>成原來的級數。這是很特別的性質。</p>
+    </div>
+
+    {{lean:exp_deriv|對照：指數函數的導數}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 自然對數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">$\log$ 是 $\exp$ 的反函數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（自然對數）</div>
+      <p>對 $y > 0$，$\log y$ 是<strong>唯一</strong>滿足 $\exp(x) = y$ 的實數 $x$。</p>
+    </div>
+
+    <p>這個定義存在嗎？需要兩件事：</p>
+    <ol style="margin:.3rem 0">
+      <li><strong>存在性</strong>：$\exp$ 把 $(0,\infty)$ 映到 $(0,\infty)$。
+      用介值定理（第 7.3 節）：$\exp$ 連續、$\exp(0)=1$、$\exp(x)\to+\infty$（$x\to+\infty$），
+      所以任何 $y>0$ 都能被取到。</li>
+      <li><strong>唯一性</strong>：$\exp$ 嚴格遞增，所以是單射。</li>
+    </ol>
+
+    <div class="box thm">
+      <div class="hd">定理（對數的基本性質）</div>
+      <p>$$\log(xy) = \log x + \log y, \qquad \log\!\left(\frac1y\right) = -\log y, \qquad \log 1 = 0.$$</p>
+      <p>並且 $\log$ 嚴格遞增、連續。</p>
+    </div>
+    <p>證明的 idea：$xy = \exp(\log x + \log y)$，而 $\exp$ 是單射，故
+    $\log(xy) = \log x + \log y$。</p>
+
+    {{lean:log_def|對照：自然對數的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（對數的導數）</div>
+      <p>對 $y > 0$：</p>
+      <div class="math-block">$$\log'(y) = \frac{1}{y}.$$</div>
+    </div>
+
+    <h3>證明的 idea：反函數求導</h3>
+    <p>直覺：$y = \exp(x)$ 兩邊對 $x$ 微分得 $y' = \exp(x) = y$，所以 $\dfrac{dy}{dx} = y$，
+    反過來 $\dfrac{dx}{dy} = \dfrac{1}{y}$。</p>
+
+    <p>嚴謹的做法是「反函數求導法」：若 $f$ 在 $a$ 可微、$f'(a)\ne 0$，
+    且 $f$ 在 $a$ 附近單射可逆，那麼 $f^{-1}$ 在 $f(a)$ 可微，且</p>
+    <div class="math-block">$$(f^{-1})'(f(a)) = \frac{1}{f'(a)}.$$</div>
+    <p>把 $f = \exp$、$a = \log y$ 代進去：$f'(a) = \exp(a) = y$，得 $\log'(y) = 1/y$。</p>
+
+    {{lean:log_deriv|對照：對數的導數}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 三角函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">用級數定義正弦與餘弦，然後證明它們的加法公式。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\sin x = x - \frac{x^3}{3!} + \frac{x^5}{5!} - \dots,
+      \qquad
+      \cos x = 1 - \frac{x^2}{2!} + \frac{x^4}{4!} - \dots$$</div>
+    </div>
+
+    <p>符號交替：$\sin$ 的第 $n$ 項帶 $(-1)^n$，$\cos$ 的第 $n$ 項帶 $(-1)^{n}$ 但沒有 $x$ 的冪次差。
+    兩者的收斂性都靠比值判別法。</p>
+
+    {{lean:sin_def|對照：正弦與餘弦的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（導數）</div>
+      <p>$$\sin'(x) = \cos x, \qquad \cos'(x) = -\sin x.$$</p>
+    </div>
+    <p>證明的 idea：逐項求導。$\sin$ 的第 $n$ 項是 $(-1)^n x^{2n+1}/(2n+1)!$，
+    求導後是 $(-1)^n x^{2n}/(2n)!$——正是 $\cos$ 的第 $n$ 項。$\cos$ 同理。</p>
+
+    {{lean:sin_deriv|對照：正弦的導數}}
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏恆等式）</div>
+      <p>$$\sin^2 x + \cos^2 x = 1 \qquad\text{對所有 } x.$$</div>
+    </div>
+    <p>證明的 idea（很漂亮）：令 $h(x) = \sin^2x + \cos^2x$。用乘積法則和導數公式，
+    $h'(x) = 2\sin x\cos x + 2\cos x(-\sin x) = 0$。由第 6.4 節的推論 2，
+    $h$ 是常數；又 $h(0) = 0 + 1 = 1$，所以 $h \equiv 1$。$\blacksquare$</p>
+
+    <div class="box note">
+      <div class="hd">注意「導數為零 ⇒ 常數」多麼好用</div>
+      <p>第 6.4 節的推論 2 在這裡把一個看起來要靠三角恆等式硬算的問題，
+      變成「算導數 → 導數是 0 → 是常數 → 求一個值」四步。</p>
+    </div>
+
+    {{lean:sin_pyth|對照：畢氏恆等式}}
+
+    <div class="box thm">
+      <div class="hd">定理（加法公式）</div>
+      <p>$$\sin(x+y) = \sin x\cos y + \cos x\sin y, \qquad
+      \cos(x+y) = \cos x\cos y - \sin x\sin y.$$</p>
+    </div>
+    <p>證明的 idea：令 $F(x) = \sin(x+y) - (\sin x\cos y + \cos x\sin y)$、
+    $G(x) = \cos(x+y) - (\cos x\cos y - \sin x\sin y)$。則 $F' = G$、$G' = -F$，
+    所以 $(F^2+G^2)' = 0$，即 $F^2+G^2$ 是常數；又 $F(0)=G(0)=0$，故恆為 $0$。
+    再用「$F^2+G^2=0 \Rightarrow F=G=0$」得證。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼不用「$e^{ix}$」那套？</div>
+      <p>用複數可以更短地定義三角函數（$e^{ix} = \cos x + i\sin x$），
+      但那需要先建立複數的代數結構。級數定義比較「初等」，雖然證明稍微長一點。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>9.6 指數與對數的常見應用 <span class="tag">應用</span></h2>
+  <div class="body">
+    <div class="box ex">
+      <div class="hd">例 1：複利</div>
+      <p>本金 $P$、年利率 $r$，$n$ 年後（每年複利一次）變成 $P(1+r)^n$。
+      若每年複利 $m$ 次，則 $P\left(1+\frac rm\right)^{mn}$，
+      當 $n\to\infty$ 時趨近 $P e^{rm}$——這就是「連續複利」的由來。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 2：人口成長</div>
+      <p>人口以固定比例 $r$ 增長：$P(t) = P_0 e^{rt}$。
+      「倍增時間」是 $T = \dfrac{\ln 2}{r}$。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 3：半衰期</div>
+      <p>放射性元素的量 $M(t) = M_0 e^{-\lambda t}$，半衰期 $T = \dfrac{\ln 2}{\lambda}$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼 $\ln 2$ 會到處都是？</div>
+      <p>因為「減半」或「加倍」都是<strong>乘以 2</strong>，而「乘以 $e$」恰好是
+      「$t$ 變成 $t+1$」對應的變化。用對數把乘法變成加法，
+      $2 = e^{\ln 2}$ 就是把「倍數」翻譯成「時間」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>9.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$\exp(x) = \sum \frac{x^n}{n!}$；$\exp(x+y)=\exp x\exp y$；$\exp(0)=1$；$\exp x>0$。</li>
+      <li>$\exp'(x) = \exp(x)$（逐項求導的特例）。</li>
+      <li>$\log$ 是 $\exp$ 的反函數；$\log(xy)=\log x+\log y$；$\log'(y)=1/y$。</li>
+      <li>$\sin,\cos$ 用交錯級數定義；$\sin'=\cos$，$\cos'=-\sin$。</li>
+      <li>$\sin^2+\cos^2=1$ 用「導數為零 ⇒ 常數」證明。</li>
+      <li>實用的模型：複利 $Pe^{rt}$、人口 $P_0e^{rt}$、衰減 $M_0e^{-\lambda t}$。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　測度的例子 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="Dirac 測度、測度的和與倍數、機率測度">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 4 章　測度的例子</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 Dirac 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的測度：「全部的重量集中在一點」。</p>
+
+    <details class="lean">
+<summary>對照：MeasureExamples.lean 的檔頭<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">MeasureExamples</span>
+
+**測度的例子與構造**。**本層零公理**（用到完備性：級數），依賴`<span class="bi">BorelCantelli</span>`。
+
+- **`<span class="bi">dirac</span> x`**：`δₓ(s) = <span class="num">1</span>`（`x ∈ s`）或 `<span class="num">0</span>`；可數可加因為 `x` 至多落在一個 `<span class="bi">A</span>ₙ`。
+- **`<span class="bi">add</span>`**：兩個測度的和 `μ + ν`；**`<span class="bi">smul</span>`**：非負倍數 `c·μ`。
+- `<span class="bi">IsProb</span> m`：機率測度 `μ(univ) = <span class="num">1</span>`；`<span class="bi">dirac</span>` 是機率測度，`<span class="bi">P</span>(<span class="bi">A</span>ᶜ) = <span class="num">1</span> − <span class="bi">P</span>(<span class="bi">A</span>)`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">BorelCantelli</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（Dirac 測度）</div>
+      <p>固定 $x_0\in X$，令</p>
+      <div class="math-block">$$\delta_{x_0}(A) = \begin{cases}1 &amp; x_0\in A,\\ 0 &amp; x_0\notin A.\end{cases}$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Dirac 測度<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">dirac</span> (x : α) : <span class="bi">FiniteMeasure</span> (<span class="bi">SigmaAlgebra</span>.top α) <span class="kw">where</span>
+  μ s := <span class="kw">if</span> x ∈ s <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>
+  nonneg s _ := <span class="kw">by</span> by_cases h : x ∈ s &lt;;&gt; <span class="kw">simp</span> [h]; <span class="kw">exact</span> le_of_lt zero_lt_one
+  <span class="bi">empty</span> := <span class="kw">by</span> <span class="kw">simp</span> only [<span class="kw">show</span> ¬ x ∈ (∅ : <span class="bi">Set</span> α) <span class="kw">from</span> id, ite_false]
+  countable_add <span class="bi">A</span> _ hp := <span class="kw">by</span>
+    by_cases hx : ∃ k, x ∈ <span class="bi">A</span> k
+    · obtain ⟨k, hk⟩ := hx
+      <span class="kw">have</span> e : (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> x ∈ <span class="bi">A</span> n <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) = <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span> := funext <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+        by_cases hn : n = k
+        · <span class="kw">rw</span> [hn, ite_eq_left hk, ite_eq_left <span class="kw">rfl</span>]
+        · <span class="kw">rw</span> [ite_eq_right hn, ite_eq_right (<span class="kw">fun</span> h =&gt; hp n k hn x h hk)]
+      <span class="kw">show</span> <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> x ∈ <span class="bi">A</span> n <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) (<span class="kw">if</span> x ∈ iUnion <span class="bi">A</span> <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+      <span class="kw">rw</span> [e, ite_eq_left ⟨k, hk⟩]
+      <span class="kw">have</span> := <span class="bi">FiniteMeasure</span>.eventually_const_hasSum (u := <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = k <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>)
+        (<span class="bi">N</span> := k + <span class="num">1</span>) (<span class="kw">fun</span> n hn =&gt; ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>))
+      rwa [<span class="bi">partialSum_indicator</span>, ite_eq_left (<span class="kw">by</span> <span class="kw">omega</span>)] <span class="kw">at</span> <span class="kw">this</span>
+    · <span class="kw">have</span> e : (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> x ∈ <span class="bi">A</span> n <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) = <span class="kw">fun</span> _ =&gt; <span class="num">0</span> := funext <span class="kw">fun</span> n =&gt;
+        ite_eq_right (<span class="kw">fun</span> h =&gt; hx ⟨n, h⟩)
+      <span class="kw">show</span> <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> x ∈ <span class="bi">A</span> n <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) (<span class="kw">if</span> x ∈ iUnion <span class="bi">A</span> <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+      <span class="kw">rw</span> [e, ite_eq_right (<span class="kw">fun</span> ⟨n, h⟩ =&gt; hx ⟨n, h⟩)]
+      <span class="kw">exact</span> <span class="bi">FiniteMeasure</span>.eventually_const_hasSum (u := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>)) (<span class="bi">N</span> := <span class="num">0</span>) (<span class="kw">fun</span> _ _ =&gt; <span class="kw">rfl</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">可數可加性從哪裡來？</div>
+      <p>因為在兩兩不交的集合列中，$x_0$ <strong>至多落在一個</strong>裡。
+      所以數列 $\bigl(\mathbb{1}_{x_0\in A_n}\bigr)$ 至多有一個 $1$，
+      其餘都是 $0$——它的和就是 $0$ 或 $1$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：指示數列的部分和<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_indicator</span> (k : Nat) : ∀ n,
+    partialSum (<span class="kw">fun</span> i =&gt; <span class="kw">if</span> i = k <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) n = <span class="kw">if</span> k &lt; n <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">simp</span> [partialSum]
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; <span class="kw">if</span> i = k <span class="kw">then</span> (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) n + (<span class="kw">if</span> n = k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) = _
+    <span class="kw">rw</span> [<span class="bi">partialSum_indicator</span> k n]
+    by_cases h1 : k &lt; n
+    · <span class="kw">rw</span> [ite_eq_left h1, ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>), ite_eq_left (<span class="kw">by</span> <span class="kw">omega</span>), add_zero]
+    · by_cases h2 : n = k
+      · <span class="kw">rw</span> [ite_eq_right h1, ite_eq_left h2, ite_eq_left (<span class="kw">by</span> <span class="kw">omega</span>), zero_add]
+      · <span class="kw">rw</span> [ite_eq_right h1, ite_eq_right h2, ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>), add_zero]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個「至多一個」的技術細節</div>
+      <p>本庫用 <code>partialSum_indicator</code> 算出指示數列的部分和，
+      再用「最終為零的數列之和 = 部分和」把無窮和化為有限和。</p>
+      <p>這是處理「無窮可加」的典型手法：<strong>把無窮的情況壓縮成有限</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Dirac 測度是機率測度<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dirac_isProb</span> (x : α) : (<span class="bi">dirac</span> x).<span class="bi">IsProb</span> := ite_eq_left (mem_univ x)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 測度的運算 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（測度的和與倍數）</div>
+      <p>$$(\mu+\nu)(A) = \mu(A)+\nu(A), \qquad (c\cdot\mu)(A) = c\,\mu(A)\quad(c\ge0).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：測度的和<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">add</span> (m₁ m₂ : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>) : <span class="bi">FiniteMeasure</span> <span class="bi">M</span> <span class="kw">where</span>
+  μ s := m₁.μ s + m₂.μ s
+  nonneg s hs := <span class="kw">by</span> <span class="kw">have</span> := m₁.nonneg s hs; <span class="kw">have</span> := m₂.nonneg s hs; grind
+  <span class="bi">empty</span> := <span class="kw">by</span> <span class="kw">rw</span> [m₁.<span class="bi">empty</span>, m₂.<span class="bi">empty</span>, add_zero]
+  countable_add <span class="bi">A</span> hA hp := <span class="kw">by</span>
+    <span class="kw">have</span> := seq_add (m₁.countable_add <span class="bi">A</span> hA hp) (m₂.countable_add <span class="bi">A</span> hA hp)
+    <span class="kw">intro</span> ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> ε hε
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">rw</span> [partialSum_add]; <span class="kw">exact</span> hN n hn⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：測度的非負倍數<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">smul</span> (c : <span class="bi">Real</span>) (hc : <span class="num">0</span> ≤ c) (m : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>) : <span class="bi">FiniteMeasure</span> <span class="bi">M</span> <span class="kw">where</span>
+  μ s := c * m.μ s
+  nonneg s hs := mul_nonneg hc (m.nonneg s hs)
+  <span class="bi">empty</span> := <span class="kw">by</span> <span class="kw">rw</span> [m.<span class="bi">empty</span>, mul_zero]
+  countable_add <span class="bi">A</span> hA hp := <span class="kw">by</span>
+    <span class="kw">have</span> := seq_const_mul c (m.countable_add <span class="bi">A</span> hA hp)
+    <span class="kw">intro</span> ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> ε hε
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">rw</span> [partialSum_const_mul]; <span class="kw">exact</span> hN n hn⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼倍數要求 $c\ge 0$</div>
+      <p>因為測度必須<strong>非負</strong>。若 $c&lt;0$，$(c\cdot\mu)(A)$ 可能為負，
+      那就不是測度了。</p>
+      <p>這也說明「測度」和「帶號測度」是兩回事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 機率測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（機率測度）</div>
+      <p>測度 $\mu$ 是<strong>機率測度</strong>，若 $\mu(X)=1$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：機率測度的定義<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsProb</span> (m : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>) : Prop := m.μ univ = <span class="num">1</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（補集公式）</div>
+      <p>若 $\mu$ 是機率測度且 $A$ 可測，則</p>
+      <div class="math-block">$$\mu(A^c) = 1-\mu(A).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：機率的補集公式<span class="src">Minilib/MeasureExamples.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">prob_compl</span> {m : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>} (hp : <span class="bi">IsProb</span> m) {s : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.meas s) :
+    m.μ (compl s) = <span class="num">1</span> - m.μ s := <span class="kw">by</span> <span class="kw">rw</span> [m.measure_compl hs, hp]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">測度論與機率論的關係</div>
+      <p>機率測度就是<strong>正規化</strong>的測度。
+      所以機率統計書第 1 章的 <code>ProbSpace</code>，
+      其實就是「測度 + $\mu(\Omega)=1$ + 有限可加」的另一種寫法。</p>
+      <p>差別在於：機率層只需要<strong>有限</strong>可加，
+      而測度層需要<strong>可數</strong>可加——後者更強，也更難。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Dirac 測度</strong> $\delta_{x_0}$：全部重量集中在一點。</li>
+      <li>測度可以<strong>相加</strong>、可以乘以<strong>非負</strong>純量。</li>
+      <li><strong>機率測度</strong> = $\mu(X)=1$ 的測度；此時補集公式是 $\mu(A^c)=1-\mu(A)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>測度的連續性</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>外測度</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html" class="active"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

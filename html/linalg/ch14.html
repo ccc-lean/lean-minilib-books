@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 14 章　結語：線性代數的地圖 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="唯一性這條主線、依賴總表、本庫的取捨">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 14 章　結語：線性代數的地圖</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch14.html">第 14 章</a>
+  <a class="btn" href="ch13.html">← 上章</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>14.1 一條主線：從「代數律」到「唯一性」 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">整本書，其實只有一個故事。</p>
+
+    <ol style="margin:.3rem 0">
+      <li><strong>逐項驗證</strong>：矩陣是函數，所以矩陣定理都是逐項的代數恆等式（第 1～3 章）。</li>
+      <li><strong>把性質抽象成「類」</strong>：多線性 + 交錯（第 5 章）。</li>
+      <li><strong>證明唯一性</strong>：這兩條性質<strong>唯一決定</strong>行列式（第 6 章）。</li>
+      <li><strong>用唯一性換取力量</strong>：不直接計算 $\det(AB)$，
+      而把 $\det(AB)$ 看成「$B$ 的多線性交錯函數」，立刻得到乘法性（第 6 章）。</li>
+      <li><strong>重複這個模式</strong>：伴隨矩陣（第 7 章）、Cayley–Hamilton（第 12 章）
+      都是「抽象化 → 唯一性 → 應用」的變體。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「唯一性定理」為什麼這麼有力</div>
+      <p>因為它把「計算一個函數在所有點上的值」，
+      換成「在一個點（單位矩陣）上算，然後乘上某個係數」。</p>
+      <p>這是一種<strong>降維</strong>：從「所有矩陣」降到「一個矩陣」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>14.2 依賴關係總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <table class="vt">
+      <thead><tr><th>模組</th><th>內容</th><th>公理</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Matrix</td><td>矩陣的運算與代數律、追蹤、2×2/3×3 行列式、Cramer 法則</td><td>0</td></tr>
+        <tr><td class="mono">Det</td><td>一般行列式（Laplace 展開）、逐列線性、交錯性</td><td>0</td></tr>
+        <tr><td class="mono">DetMul</td><td>多線性交錯函數、唯一性定理、行列式乘法性</td><td>0</td></tr>
+        <tr><td class="mono">Adjugate</td><td>任意列展開、伴隨矩陣、反矩陣與可逆判準</td><td>0</td></tr>
+        <tr><td class="mono">CayleyHamilton</td><td>特徵多項式、Cayley–Hamilton 定理</td><td>0</td></tr>
+        <tr><td class="mono">CharPoly</td><td>截斷求值、$\chi_A(\lambda)=\det(\lambda I-A)$、首一性</td><td>0</td></tr>
+        <tr><td class="mono">Eigen</td><td>每個複方陣都有特徵值</td><td>0</td></tr>
+        <tr><td class="mono">InnerProduct</td><td>內積空間、Cauchy–Schwarz、平行四邊形律、Bessel</td><td>0</td></tr>
+        <tr><td class="mono">VectorNorm</td><td>歐氏範數、三角不等式</td><td>0</td></tr>
+        <tr><td class="mono">VectorCalculus</td><td>偏導數、梯度、散度、旋度、Schwarz 定理</td><td>0</td></tr>
+        <tr><td class="mono">Polynomial</td><td>多項式求值、因式定理、根數上界</td><td>0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">整層零公理</div>
+      <p>整個線性代數層<strong>沒有任何公理</strong>——
+      所有結論都是實數（與更一般的交換環）的代數推論。</p>
+      <p>唯一的例外是<strong>代數基本定理</strong>（<code>FTA</code>），
+      它用來保證特徵值存在——那是<strong>複數</strong>的性質，不是代數的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>14.3 本庫<strong>沒有</strong>的部分 <span class="tag">反思</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">缺席的經典內容</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>向量空間的抽象結構</strong>（基底、維度、坐標）——
+        本庫用 $\mathrm{Fin}\,n\to\mathrm{Fin}\,n\to R$ 這個<strong>具體</strong>表示代替。</li>
+        <li><strong>秩、行階梯形式</strong>、高斯消元的一般理論。</li>
+        <li><strong>對角化</strong>、Jordan 標準形。</li>
+        <li><strong>雙線性型</strong>、正定性、<strong>二次型</strong>。</li>
+        <li><strong>特徵向量</strong>本身（只證了特徵值存在）。</li>
+        <li><strong>Leibniz 公式</strong>（用排列寫的行列式公式）——本庫刻意不用。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼本庫這樣取捨</div>
+      <p>注意本庫的幾個選擇：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>用「唯一性定理」代替 Leibniz 公式</strong>——
+        前者更少代數、更多結構；後者更直接但需要排列與符號函數。</li>
+        <li><strong>在任意交換環上工作</strong>——
+        迫使所有證明避免除法（配對消去而不是 $2S=0$）。</li>
+        <li><strong>用形式冪級數而不是多項式</strong>——因為多項式不是環，
+        而特徵多項式需要與行列式交换求值。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>14.4 其他四本書 <span class="tag">延伸</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">互相的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../algebra/index.html">代數學</a>——線性代數用的交換環、
+        幺半群與群都來自那一層；<strong>結構</strong>這個觀點是共通的。</li>
+        <li><a href="../geometry/index.html">幾何學</a>——內積、外積、畢氏定理；
+        幾何書的「兩層向量」正是本書第 9～10 節的具體版本。</li>
+        <li><a href="../calculus/index.html">微積分</a>——向量微積分（第 13 章）
+        用到一維導數與均值定理；矩陣冪與級數則用到第 8 章的技巧。</li>
+        <li><a href="../probstat/index.html">機率統計</a>——本庫的機率層用到
+        <strong>Cramer 法則</strong>（解線性方程組）與<strong>中心極限定理</strong>
+        （用到 $\mathbb{R}^n$ 上的 CLT）。</li>
+        <li><a href="../logic/index.html">邏輯</a>——為什麼「公理」與「定理」可以被機器檢查。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/Matrix.lean</code>、<code>Det.lean</code>、
+      <code>DetMul.lean</code>、<code>Adjugate.lean</code>、
+      <code>CayleyHamilton.lean</code>、<code>CharPoly.lean</code>、
+      <code>Eigen.lean</code>、<code>InnerProduct.lean</code>、
+      <code>VectorNorm.lean</code>、<code>VectorCalculus.lean</code>、
+      <code>Polynomial.lean</code>。</p>
+      <p>用 <code>#print axioms cayley_hamilton</code> 你會看到它只依賴
+      實數的公理、選擇公理與古典邏輯——<strong>沒有任何線性代數的公理</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>14.5 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>矩陣 = 雙參數函數；定理逐項驗證。</li>
+      <li>代數律：結合、分配、$IA=AI=A$、$(AB)^T=B^TA^T$、$\mathrm{tr}(AB)=\mathrm{tr}(BA)$。</li>
+      <li><strong>行列式</strong> = Laplace 展開；逐列線性 + 交錯。</li>
+      <li><strong>唯一性定理</strong>：多線性交錯的 $D$ 必是 $\det$ 的倍數——全書的樞紐。</li>
+      <li><strong>伴隨矩陣</strong> $A\cdot\mathrm{adj}\,A = \det(A)I$；<strong>反矩陣</strong> $A^{-1}=\det(A)^{-1}\mathrm{adj}\,A$。</li>
+      <li><strong>內積空間</strong>：Cauchy–Schwarz、平行四邊形律、Bessel 不等式。</li>
+      <li><strong>Cayley–Hamilton</strong>：$\chi_A(A)=0$；<strong>每個複方陣都有特徵值</strong>。</li>
+      <li>整層<strong>零公理</strong>（唯一的例外是代數基本定理）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch13.html"><span class="lbl">← 第 13 章</span>向量微積分</a>
+<a class="next" href="index.html"><span class="lbl">讀完了 →</span>回到本書目錄</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html" class="active"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

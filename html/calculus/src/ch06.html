@@ -1,0 +1,192 @@
+<section class="sec" id="s1">
+  <h2>6.1 一個惱人的問題 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">第 5 章說「$f'(a) > 0$ 表示在 $a$ 附近上升」。這話到底算不算嚴格？</p>
+
+    <p>考慮一個「很彎但仍在上揚」的函數。$f'(a) > 0$ 真的保證得了我們直覺上要的結論嗎？
+    直覺上我們想說的是：</p>
+    <div class="math-block">$$f'(a) > 0 \quad\Longrightarrow\quad f \text{ 在 } a \text{ 的某個鄰域內嚴格遞增}.$$</div>
+    <p>這句話的直覺理由是：差商在 $a$ 附近是正的，所以「往右走，$f$ 變大」。
+    但要把它證嚴格，有一個技術上的困難：</p>
+
+    <div class="box warn">
+      <div class="hd">困難所在</div>
+      <p>要比較 $f(x_2)$ 和 $f(x_1)$（$x_1 &lt; x_2$），最自然的做法是用微積分基本定理：
+      $f(x_2) - f(x_1) = \int_{x_1}^{x_2} f'$。但積分要到第 10 章才學！</p>
+      <p>所以我們需要<strong>不依賴積分</strong>的替代方案。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">替代方案</div>
+      <p>放棄「把 $f(x_2)-f(x_1)$ 寫成積分」的想法，改問：</p>
+      <p><strong>如果 $f(x_2) = f(x_1)$（值沒變），會發生什麼事？</strong></p>
+      <p>如果能證明「$f'$ 為正就不可能 $f(x_2)=f(x_1)$」，那麼遞增性就得到了。</p>
+      <p>這正是 <strong>Rolle 定理</strong>的思路。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 Rolle 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">端點等高 ⇒ 中間某點水平的切線。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Rolle 定理）</div>
+      <p>設 $f$ 在 $[a,b]$ 上連續，在 $(a,b)$ 內可微。若 $f(a) = f(b)$，
+      則存在 $c \in (a,b)$ 使得 $f'(c) = 0$。</p>
+    </div>
+
+    <div class="math-block">$$
+    \text{連續} + \text{可微} + f(a)=f(b) \quad\Longrightarrow\quad \exists\, c\in(a,b): f'(c)=0
+    $$</div>
+
+    <h3>證明的 idea</h3>
+    <p>分三步：</p>
+    <ol style="margin:.3rem 0">
+      <li><strong>找最高點。</strong>由極值定理（第 7 章），$f$ 在 $[a,b]$ 上某點 $x_M$ 取得最大值。</li>
+      <li><strong>最高點不在端點（除非是常數函數）。</strong>若 $f(a) = f(b)$ 且最大值 $M > f(a)$，
+      則最高點 $x_M$ 必在內部。此時 $f$ 在 $x_M$ 取局部最大值。</li>
+      <li><strong>用 Fermat 引理。</strong>局部極值點處若可微，導數必為 $0$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼「最高點不在端點」要小心？</div>
+      <p>如果 $f$ 的最大值就是 $f(a) = f(b)$，那麼 $f$ 在整個 $[a,b]$ 上都是常數
+      （最大值處也等於最小值），此時任取中點 $c$，差商恆為 $0$，結論顯然成立。</p>
+      <p>形式化的證明裡，這兩種情形都必須處理——這也是 <code>rolle</code> 定理
+      佔了將近 40 行的原因。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Fermat 引理（第 5 章提過）</div>
+      <p>若 $f$ 在 $c$ 取<strong>局部</strong>極大值（或極小值），且 $f$ 在 $c$ 可微，
+      則 $f'(c) = 0$。</p>
+      <p>理由：$f'(c) > 0$ 表示「往右走 $f$ 變大」，與局部極大矛盾；
+      $f'(c) &lt; 0$ 同理。</p>
+    </div>
+
+    {{lean:fermat|對照：Fermat 引理}}
+
+    {{lean:rolle|對照：Rolle 定理}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 均值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 Rolle 定理「平移」一下，就得到微積分最重要的定理。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Lagrange 中值定理）</div>
+      <p>設 $f$ 在 $[a,b]$ 上連續，在 $(a,b)$ 內可微。則存在 $c \in (a,b)$ 使得</p>
+      <div class="math-block">$$f'(c) = \frac{f(b) - f(a)}{b - a}.$$</div>
+    </div>
+
+    <p>右邊是<strong>割線斜率</strong>，左邊是某個內點的<strong>切線斜率</strong>。
+    定理的內容是：<strong>中間必有一點，其切線平行於兩端的割線。</strong></p>
+
+    <h3>證明的 idea：減掉割線</h3>
+    <p>令割線斜率為 $k = \dfrac{f(b)-f(a)}{b-a}$，定義</p>
+    <div class="math-block">$$g(x) = f(x) - k\,x.$$</div>
+    <p>則 $g$ 仍連續可微，而且</p>
+    <div class="math-block">$$g(a) = f(a)-ka, \qquad g(b) = f(b)-kb, \qquad g(a) - g(b) = f(a)-f(b) - k(a-b) = 0.$$</div>
+    <p>所以 $g(a) = g(b)$！對 $g$ 用 Rolle 定理，得到 $c \in (a,b)$ 使 $g'(c) = 0$，
+    即 $f'(c) - k = 0$，也就是 $f'(c) = k$。$\blacksquare$</p>
+
+    <div class="box ex">
+      <div class="hd">例：估計 $f(x) = \sqrt{x}$ 在 $[1, 4]$ 上的變化</div>
+      <p>由均值定理，存在 $c \in (1,4)$ 使 $f'(c) = \dfrac{\sqrt{4}-\sqrt{1}}{4-1} = \dfrac13$。
+      而 $f'(c) = \dfrac{1}{2\sqrt{c}}$，所以 $\dfrac{1}{2\sqrt{c}} = \dfrac13$，
+      得 $c = \dfrac94 \in (1,4)$。$\checkmark$</p>
+      <p>順帶一提：我們**不必真的找出** $c$，只要知道它存在，就能用它做估計。</p>
+    </div>
+
+    {{lean:mvt|對照：中值定理}}
+
+    <div class="box thm">
+      <div class="hd">定理（乘法形式）</div>
+      <p>同樣的條件下，存在 $c \in (a,b)$ 使</p>
+      <div class="math-block">$$f(b) - f(a) = f'(c)\,(b-a).$$</div>
+    </div>
+
+    {{lean:mvt_sub|對照：中值定理的乘法形式}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 從均值定理推出來的結論 <span class="tag">推論</span></h2>
+  <div class="body">
+    <p class="lead">這就是第 5 章欠下的債：把導數的資訊變成整體的資訊。</p>
+
+    <div class="box thm">
+      <div class="hd">推論 1（單調性）</div>
+      <p>若 $f$ 在 $[a,b]$ 連續、$(a,b)$ 內可微，且 $f'(x) \ge 0$ 對所有 $x\in(a,b)$ 成立，
+      則 $f$ 在 $[a,b]$ 上單調不減。若 $f'(x) > 0$，則嚴格遞增。</p>
+    </div>
+    <p>證明：任取 $x_1 &lt; x_2$，由均值定理有 $c \in (x_1,x_2)$ 使
+    $f(x_2)-f(x_1) = f'(c)(x_2-x_1) \ge 0$。</p>
+
+    {{lean:monotone_of_deriv_nonneg|對照：導數非負 ⇒ 單調不減}}
+
+    <div class="box thm">
+      <div class="hd">推論 2（常數判定）</div>
+      <p>若 $f$ 在 $[a,b]$ 連續、$(a,b)$ 內可微，且 $f'(x) = 0$ 對所有 $x \in (a,b)$ 成立，
+      則 $f$ 在 $[a,b]$ 上是常數。</p>
+    </div>
+    <p>證明：任取 $x_1 &lt; x_2$，均值定理給出 $f(x_2)-f(x_1) = f'(c)(x_2-x_1) = 0$。</p>
+
+    {{lean:const_of_deriv_zero|對照：導數恆零 ⇒ 常數}}
+
+    <div class="box thm">
+      <div class="hd">推論 3（局部 → 整體）</div>
+      <p>若 $f'(a) > 0$，則存在 $\delta > 0$ 使得 $f$ 在 $(a-\delta, a+\delta)$ 內嚴格遞增；
+      若 $f'(a) &lt; 0$，則在此區間內嚴格遞減。</p>
+    </div>
+    <p>證明：$f'(a) > 0$ 表示存在 $\delta_1 > 0$ 使 $0&lt;|x-a|&lt;\delta_1$ 時
+    $\dfrac{f(x)-f(a)}{x-a} > \dfrac{f'(a)}{2} > 0$。</p>
+    <p>但這只給出「$f(x) > f(a)$ 對 $x > a$ 成立、$f(x) &lt; f(a)$ 對 $x&lt;a$ 成立」，
+    還不足以說「整個區間單調」。要把這兩個點連起來，正需要均值定理。</p>
+
+    <div class="box warn">
+      <div class="hd">這就是第 6.1 節那個「困難」的解答</div>
+      <p>用均值定理：對 $a-\delta &lt; x_1 &lt; x_2 &lt; a+\delta$，若兩點同在 $a$ 右邊，
+      則 $f(x_2)-f(x_1) = f'(c)(x_2-x_1)$，其中 $c$ 也在 $a$ 右邊，所以 $f'(c) > 0$，
+      得 $f(x_2) > f(x_1)$。左右跨越 $a$ 的情形則分別與 $f(a)$ 比較。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 Cauchy 均值定理 <span class="tag">進階</span></h2>
+  <div class="body">
+    <p class="lead">把 Rolle 定理用在「兩個函式的組合」上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cauchy 中值定理）</div>
+      <p>設 $f, g$ 在 $[a,b]$ 連續，$(a,b)$ 內可微。則存在 $c \in (a,b)$ 使</p>
+      <div class="math-block">$$(f(b)-f(a))\,g'(c) = (g(b)-g(a))\,f'(c).$$</div>
+    </div>
+
+    <p>證明的 idea：令 $h(x) = (f(b)-f(a))\,g(x) - (g(b)-g(a))\,f(x)$，
+    則 $h(a) = h(b)$，對 $h$ 用 Rolle 定理即可。</p>
+
+    <p>它比 Lagrange 版更一般；當 $g(x) = x$ 時就退化回 Lagrange 版。
+    第 11 章的 L'Hôpital 法則是它的重要應用。</p>
+
+    {{lean:cauchy_mvt|對照：Cauchy 中值定理}}
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>6.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Rolle 定理</strong>：$[a,b]$ 連續、$(a,b)$ 可微、$f(a)=f(b)$ $\Rightarrow$ $\exists c: f'(c)=0$。</li>
+      <li><strong>均值定理</strong>：$\exists c\in(a,b)$ 使 $f'(c) = \dfrac{f(b)-f(a)}{b-a}$。</li>
+      <li>證明技巧：把割線「減掉」，讓端點等高，然後用 Rolle。</li>
+      <li>推論：$f'\ge0 \Rightarrow f$ 遞增；$f'=0 \Rightarrow f$ 為常數；$f'(a)>0 \Rightarrow$ 局部嚴格遞增。</li>
+      <li>Cauchy 中值定理是 Lagrange 版的一般化，L'Hôpital 靠它。</li>
+    </ul>
+  </div>
+</section>

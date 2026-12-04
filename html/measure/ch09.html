@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　區間的長度 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="有限覆蓋不等式、λ*([p,q]) = q − p">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 9 章　區間的長度</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 有限覆蓋的長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「要蓋住長度 $q-p$ 的區間，總長至少要 $q-p$」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（有限覆蓋不等式）</div>
+      <p>若 $[p,q]$ 被 $N$ 個開區間 $(a_n,b_n)$ 覆蓋，則</p>
+      <div class="math-block">$$q-p\le\sum_{n&lt;N}(b_n-a_n).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限覆蓋不等式<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">finite_cover_length</span> : ∀ (<span class="bi">N</span> : Nat) (a b : Nat → <span class="bi">Real</span>) (p q : <span class="bi">Real</span>), (∀ n, a n ≤ b n) → p ≤ q →
+    (∀ x, p ≤ x → x ≤ q → ∃ n, n &lt; <span class="bi">N</span> ∧ a n &lt; x ∧ x &lt; b n) → q - p ≤ partialSum (<span class="kw">fun</span> n =&gt; b n - a n) <span class="bi">N</span>
+  | <span class="num">0</span>, _, _, p, _, _, hpq, hc =&gt; <span class="kw">by</span> obtain ⟨n, hn, _⟩ := hc p (le_refl p) hpq; <span class="kw">omega</span>
+  | <span class="bi">N</span> + <span class="num">1</span>, a, b, p, q, hab, hpq, hc =&gt; <span class="kw">by</span>
+    obtain ⟨k, hk, hk1, hk2⟩ := hc q hpq (le_refl q)
+    <span class="kw">have</span> hsplit := <span class="bi">partialSum_removeAt</span> (<span class="kw">fun</span> n =&gt; b n - a n) <span class="bi">N</span> k (<span class="kw">by</span> <span class="kw">omega</span>)
+    <span class="kw">have</span> hrest : <span class="num">0</span> ≤ partialSum (<span class="bi">removeAt</span> k <span class="kw">fun</span> n =&gt; b n - a n) <span class="bi">N</span> :=
+      partialSum_nonneg (<span class="kw">fun</span> n =&gt; <span class="kw">by</span> unfold <span class="bi">removeAt</span>; split &lt;;&gt; (<span class="kw">have</span> := hab n; <span class="kw">have</span> := hab (n + <span class="num">1</span>); grind)) <span class="bi">N</span>
+    <span class="kw">rw</span> [hsplit]
+    by_cases hp : a k &lt; p
+    · grind
+    · <span class="kw">have</span> ih := <span class="bi">finite_cover_length</span> <span class="bi">N</span> (<span class="bi">removeAt</span> k a) (<span class="bi">removeAt</span> k b) p (a k)
+        (<span class="kw">fun</span> n =&gt; <span class="kw">by</span> unfold <span class="bi">removeAt</span>; split &lt;;&gt; <span class="kw">exact</span> hab _) (<span class="kw">by</span> grind) (<span class="kw">fun</span> x h1 h2 =&gt; <span class="kw">by</span>
+          obtain ⟨n, hn, hx1, hx2⟩ := hc x h1 (<span class="kw">by</span> grind)
+          <span class="kw">have</span> hnk : n ≠ k := <span class="kw">fun</span> e =&gt; <span class="kw">by</span> <span class="kw">rw</span> [e] <span class="kw">at</span> hx1; grind
+          rcases Nat.lt_or_ge n k <span class="kw">with</span> h' | h'
+          · <span class="kw">exact</span> ⟨n, <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">by</span> unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_left h']; <span class="kw">exact</span> hx1,
+              <span class="kw">by</span> unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_left h']; <span class="kw">exact</span> hx2⟩
+          · <span class="kw">exact</span> ⟨n - <span class="num">1</span>, <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">by</span> unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>), <span class="kw">show</span> n - <span class="num">1</span> + <span class="num">1</span> = n <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> hx1,
+              <span class="kw">by</span> unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>), <span class="kw">show</span> n - <span class="num">1</span> + <span class="num">1</span> = n <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> hx2⟩)
+      <span class="kw">have</span> e : (<span class="bi">removeAt</span> k <span class="kw">fun</span> n =&gt; b n - a n) = <span class="kw">fun</span> n =&gt; <span class="bi">removeAt</span> k b n - <span class="bi">removeAt</span> k a n := <span class="kw">by</span>
+        funext n; unfold <span class="bi">removeAt</span>; split &lt;;&gt; <span class="kw">rfl</span>
+      <span class="kw">rw</span> [e]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：IntervalLength.lean 的檔頭<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">IntervalLength</span>
+
+**區間的 <span class="bi">Lebesgue</span> 外測度等於長度**：`<span class="num">0</span> ≤ p ≤ q ≤ <span class="num">1</span>` ⇒ `λ*([p, q]) = q − p`。
+**本層零公理**（用到完備性），依賴 `<span class="bi">LebesgueOuter</span>`、`<span class="bi">HeineBorelCover</span>`。
+
+- `<span class="bi">removeAt</span> k f`：拿掉第 `k` 項後重新編號；`Σ_{n&lt;<span class="bi">N</span>+<span class="num">1</span>} f = Σ_{n&lt;<span class="bi">N</span>} (<span class="bi">removeAt</span> k f) + f k`。
+- **`<span class="bi">finite_cover_length</span>`**：`[p, q]` 被 `<span class="bi">N</span>` 個開區間覆蓋 ⇒ `q − p ≤ Σ (bₙ − aₙ)`
+  （對 `<span class="bi">N</span>` 歸納：取含 `q` 的區間 `(a_k, b_k)`；若 `a_k ≥ p`，`[p, a_k]` 被其餘 `<span class="bi">N</span>` 個覆蓋）。
+- **`<span class="bi">lebOuter_Icc</span>`**：`≤` 用單一區間 `(p − ε, q + ε)`；`≥` 用有限子覆蓋（v1.<span class="num">99</span>）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">LebesgueOuter</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">HeineBorelCover</span></code></pre>
+</details>
+
+    <h3>證明的 idea：對 $N$ 歸納</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取含 $q$ 的那個區間 $(a_k,b_k)$；</li>
+      <li>若 $a_k\ge p$，則 $[p,a_k]$ 被其餘 $N-1$ 個區間覆蓋，對 $N-1$ 用歸納假設；
+      再加上 $(a_k,b_k)$ 的長度，得到 $q-p \le \sum(b_n-a_n)$；</li>
+      <li>關鍵技術：<strong>拿掉第 $k$ 項後重新編號</strong>。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「拿掉一項」的技術</div>
+      <p>要對 $N-1$ 個區間用歸納假設，得把它們<strong>重新編號</strong>成 $0,\dots,N-2$。
+      這就是 <code>removeAt</code> 做的事。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：拿掉一項後重新編號<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">removeAt</span> {β : Type} (k : Nat) (f : Nat → β) : Nat → β := <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n &lt; k <span class="kw">then</span> f n <span class="kw">else</span> f (n + <span class="num">1</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：部分和的重新編號公式<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_removeAt</span> (f : Nat → <span class="bi">Real</span>) : ∀ <span class="bi">N</span> k, k ≤ <span class="bi">N</span> →
+    partialSum f (<span class="bi">N</span> + <span class="num">1</span>) = partialSum (<span class="bi">removeAt</span> k f) <span class="bi">N</span> + f k
+  | <span class="bi">N</span>, k, h =&gt; <span class="kw">by</span>
+    <span class="kw">induction</span> <span class="bi">N</span> <span class="kw">with</span>
+    | zero =&gt; <span class="kw">rw</span> [<span class="kw">show</span> k = <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + f <span class="num">0</span> = <span class="num">0</span> + f <span class="num">0</span>; <span class="kw">rfl</span>
+    | succ <span class="bi">N</span> ih =&gt;
+      rcases Nat.lt_or_ge k (<span class="bi">N</span> + <span class="num">1</span>) <span class="kw">with</span> h' | h'
+      · <span class="kw">show</span> partialSum f (<span class="bi">N</span> + <span class="num">1</span>) + f (<span class="bi">N</span> + <span class="num">1</span>) = partialSum (<span class="bi">removeAt</span> k f) <span class="bi">N</span> + <span class="bi">removeAt</span> k f <span class="bi">N</span> + f k
+        <span class="kw">rw</span> [ih (<span class="kw">by</span> <span class="kw">omega</span>)]
+        unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>)]; grind
+      · <span class="kw">rw</span> [<span class="kw">show</span> k = <span class="bi">N</span> + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]
+        <span class="kw">show</span> partialSum f (<span class="bi">N</span> + <span class="num">1</span>) + f (<span class="bi">N</span> + <span class="num">1</span>) = partialSum (<span class="bi">removeAt</span> (<span class="bi">N</span> + <span class="num">1</span>) f) (<span class="bi">N</span> + <span class="num">1</span>) + f (<span class="bi">N</span> + <span class="num">1</span>)
+        congr <span class="num">1</span>
+        <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> unfold <span class="bi">removeAt</span>; <span class="kw">rw</span> [ite_eq_left hn]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼需要 Heine–Borel</div>
+      <p>「$N$ 個開區間覆蓋閉集，必有有限子覆蓋」——這是 <strong>Heine–Borel 定理</strong>
+      在 $\mathbb{R}$ 上的形式。</p>
+      <p>本庫把它放在 <code>HeineBorelCover.lean</code>，本章用到它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 區間的外測度等於長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（閉區間）</div>
+      <p>$$[p,q] = \{x : p\le x\le q\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：閉區間的定義<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Icc</span> (p q : <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; p ≤ x ∧ x ≤ q</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $0\le p\le q\le 1$，則</p>
+      <div class="math-block">$$\lambda^*([p,q]) = q-p.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：λ*([p,q]) = q − p<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_Icc</span> {p q : <span class="bi">Real</span>} (hp : <span class="num">0</span> ≤ p) (hpq : p ≤ q) (hq : q ≤ <span class="num">1</span>) : lebOuter (<span class="bi">Icc</span> p q) = q - p := <span class="kw">by</span>
+  <span class="kw">apply</span> le_antisymm
+  · <span class="kw">apply</span> <span class="bi">le_of_forall_pos_le</span>; <span class="kw">intro</span> ε hε
+    <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+    <span class="kw">have</span> i2 : (<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+    obtain ⟨δ, hδ⟩ : ∃ δ, δ = ε * inv (<span class="num">1</span> + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+    <span class="kw">have</span> hδ0 : <span class="num">0</span> &lt; δ := <span class="kw">by</span> <span class="kw">rw</span> [hδ]; <span class="kw">exact</span> mul_pos hε (inv_pos h2)
+    <span class="kw">have</span> hδε : δ + δ = ε := <span class="kw">by</span> <span class="kw">rw</span> [hδ]; grind
+    <span class="kw">have</span> := lebOuter_le (<span class="bi">single_cover</span> (<span class="bi">A</span> := <span class="bi">Icc</span> p q) (c := p - δ) (d := q + δ) (<span class="kw">by</span> grind)
+      (<span class="kw">fun</span> x hx _ _ =&gt; ⟨<span class="kw">by</span> <span class="kw">have</span> := hx.<span class="num">1</span>; grind, <span class="kw">by</span> <span class="kw">have</span> := hx.<span class="num">2</span>; grind⟩))
+    grind
+  · <span class="kw">refine</span> (lebOuter_spec (<span class="bi">Icc</span> p q)).<span class="num">2</span> (q - p) <span class="kw">fun</span> <span class="bi">S</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ?_
+    obtain ⟨<span class="bi">N</span>, hN⟩ := finite_subcover (p := p) (q := q) (a := a) (b := b)
+      (<span class="kw">fun</span> x h1 h2 =&gt; hc x ⟨h1, h2⟩ (le_trans _ _ _ hp h1) (le_trans _ _ _ h2 hq))
+    <span class="kw">have</span> h1 := <span class="bi">finite_cover_length</span> <span class="bi">N</span> a b p q hab hpq hN
+    <span class="kw">have</span> h2 := le_lim_of_mono (partialSum_mono <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := hab n; grind) hS <span class="bi">N</span>
+    <span class="kw">exact</span> le_trans _ _ _ h1 h2</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p><strong>（$\le$ 方向）</strong>用單一區間 $(p-\delta,\,q+\delta)$ 覆蓋：
+    總長是 $q-p+2\delta$，令 $\delta\to0$。</p>
+
+    <details class="lean">
+<summary>對照：單一區間的覆蓋<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">single_cover</span> {<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>} {c d : <span class="bi">Real</span>} (hcd : c ≤ d)
+    (h : ∀ x, x ∈ <span class="bi">A</span> → <span class="num">0</span> ≤ x → x ≤ <span class="num">1</span> → c &lt; x ∧ x &lt; d) : d - c ∈ coverSums <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> c <span class="kw">else</span> <span class="num">0</span>, <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> d <span class="kw">else</span> <span class="num">0</span>,
+    ⟨<span class="kw">fun</span> n =&gt; ?_, <span class="kw">fun</span> x hx h0 h1 =&gt; ⟨<span class="num">0</span>, <span class="kw">by</span> <span class="kw">simp</span> only [ite_true]; <span class="kw">exact</span> h x hx h0 h1⟩⟩, ?_⟩
+  · by_cases hn : n = <span class="num">0</span>
+    · <span class="kw">simp</span> only [hn, ite_true]; <span class="kw">exact</span> hcd
+    · <span class="kw">simp</span> only [hn, ite_false]; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  · <span class="kw">have</span> := <span class="bi">FiniteMeasure</span>.eventually_const_hasSum
+      (u := <span class="kw">fun</span> n =&gt; (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> d <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> c <span class="kw">else</span> <span class="num">0</span>)) (<span class="bi">N</span> := <span class="num">1</span>)
+      (<span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">simp</span> only [<span class="kw">show</span> n ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>, ite_false]; grind)
+    <span class="kw">have</span> e : partialSum (<span class="kw">fun</span> n =&gt; (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> d <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> c <span class="kw">else</span> <span class="num">0</span>)) <span class="num">1</span> = d - c := <span class="kw">by</span>
+      <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + ((<span class="kw">if</span> (<span class="num">0</span> : Nat) = <span class="num">0</span> <span class="kw">then</span> d <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> (<span class="num">0</span> : Nat) = <span class="num">0</span> <span class="kw">then</span> c <span class="kw">else</span> <span class="num">0</span>)) = _
+      <span class="kw">simp</span> only [ite_true]; <span class="kw">rw</span> [zero_add]
+    rwa [e] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：ε-引理<span class="src">Minilib/IntervalLength.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">le_of_forall_pos_le</span> {x y : <span class="bi">Real</span>} (h : ∀ ε, <span class="num">0</span> &lt; ε → x ≤ y + ε) : x ≤ y := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hc =&gt; ?_
+  <span class="kw">have</span> hlt : y &lt; x := lt_of_not_ge hc
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 : (<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hd : <span class="num">0</span> &lt; (x - y) * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos (<span class="kw">by</span> grind) (inv_pos h2)
+  <span class="kw">have</span> := h _ hd
+  <span class="kw">have</span> e : (x - y) * inv (<span class="num">1</span> + <span class="num">1</span>) + (x - y) * inv (<span class="num">1</span> + <span class="num">1</span>) = x - y := <span class="kw">by</span>
+    <span class="kw">have</span> : (x - y) * inv (<span class="num">1</span> + <span class="num">1</span>) + (x - y) * inv (<span class="num">1</span> + <span class="num">1</span>) = (x - y) * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, i2, mul_one]
+  grind</code></pre>
+</details>
+
+    <p><strong>（$\ge$ 方向）</strong>：取任一覆蓋，用 Heine–Borel 抽出有限子覆蓋，
+    再用第 9.1 節的有限覆蓋不等式。</p>
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它是整個 Lebesgue 理論的<strong>錨點</strong>：
+      外測度在區間上恰好是「長度」，這就意味著 Lebesgue 測度
+      <strong>推廣</strong>了初等幾何的長度概念，而不是另起爐灶。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼限制 $0\le p\le q\le 1$</div>
+      <p>因為本庫的 Lebesgue 外測度只定義在 $[0,1]$ 上
+      （<code>Covers</code> 只要求覆蓋 $A\cap[0,1]$）。
+      這是刻意的簡化：避免處理「無窮區間的長度是 $+\infty$」的情況。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>有限覆蓋不等式</strong>：$q-p\le\sum(b_n-a_n)$——對 $N$ 歸納 + 重新編號。</li>
+      <li>$\lambda^*([p,q])=q-p$（$0\le p\le q\le1$）：上界用單一區間，下界用有限子覆蓋。</li>
+      <li>Lebesgue 外測度在區間上<strong>就是</strong>初等的長度。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>Lebesgue 外測度</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>Lebesgue 測度</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html" class="active"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

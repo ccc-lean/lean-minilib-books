@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　拓撲：開集與閉集 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="開集、閉集、連續的拓撲刻劃、一般拓撲空間">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 7 章　拓撲：開集與閉集</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 開集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「每個點附近都有一個球整個落在裡面」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（開集）</div>
+      <p>$U\subseteq X$ 是<strong>開集</strong>，若每個 $x\in U$ 都有一個 $\delta>0$ 使得
+      $B(x,\delta)\subseteq U$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：開集的定義<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsOpen</span> (<span class="bi">U</span> : <span class="bi">Set</span> <span class="bi">X</span>) : Prop := ∀ x, x ∈ <span class="bi">U</span> → ∃ δ : <span class="bi">F</span>, <span class="num">0</span> &lt; δ ∧ ∀ y, dist y x &lt; δ → y ∈ <span class="bi">U</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Topology.lean 的檔頭<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Topology</span>
+
+度量拓撲的骨幹。**本層零公理**。
+
+- **開集**（`<span class="bi">IsOpen</span>`，任意 `<span class="bi">DistSpace</span> <span class="bi">X</span> <span class="bi">F</span>`）：每點有一個球落在集合內；全空間、空集、
+  兩個開集的交、任意多個開集的併都是開集。有序域中的**開球是開集**。
+- **閉集**（`<span class="bi">IsClosed</span>`）：補集是開集；閉區間 `[a, b]` 是閉集。
+- **連續 ⇔ 開集的原像是開集**（`<span class="bi">continuous_iff_isOpen_preimage</span>`）。
+- 實數中：**閉集包含其中數列的極限**（`<span class="bi">IsClosed</span>.<span class="bi">mem_of_tendsTo</span>`）；
+  **<span class="bi">Heine</span>–<span class="bi">Borel</span>（數列版）**：有界閉集中的數列必有聚點落在集合內（`<span class="bi">heine_borel</span>`，由 <span class="bi">Bolzano</span>–<span class="bi">Weierstrass</span>）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Sequence</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">RealAnalysis</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>全空間與空集是開集；兩個開集的<strong>交集</strong>是開集；
+      任意多個開集的<strong>聯集</strong>是開集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：全空間是開集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isOpen_univ</span> : <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; True) :=
+  <span class="kw">fun</span> _ _ =&gt; ⟨<span class="num">1</span>, zero_lt_one, <span class="kw">fun</span> _ _ =&gt; trivial⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：空集是開集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isOpen_empty</span> : <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; False) := <span class="kw">fun</span> _ h =&gt; h.elim</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：兩個開集的交是開集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isOpen_inter</span> {<span class="bi">U</span> <span class="bi">V</span> : <span class="bi">Set</span> <span class="bi">X</span>} (hU : <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) <span class="bi">U</span>) (hV : <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) <span class="bi">V</span>) :
+    <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="bi">U</span> ∩ <span class="bi">V</span>) := <span class="kw">fun</span> x ⟨hxU, hxV⟩ =&gt; <span class="kw">by</span>
+  obtain ⟨δ₁, h₁, hb₁⟩ := hU x hxU
+  obtain ⟨δ₂, h₂, hb₂⟩ := hV x hxV
+  <span class="kw">exact</span> ⟨min δ₁ δ₂, lt_min h₁ h₂, <span class="kw">fun</span> y hy =&gt;
+    ⟨hb₁ y (lt_of_lt_of_le hy (min_le_left _ _)), hb₂ y (lt_of_lt_of_le hy (min_le_right _ _))⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：任意聯集是開集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isOpen_iUnion</span> {ι : Type} {<span class="bi">U</span> : ι → <span class="bi">Set</span> <span class="bi">X</span>} (h : ∀ i, <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="bi">U</span> i)) :
+    <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> x =&gt; ∃ i, x ∈ <span class="bi">U</span> i) := <span class="kw">fun</span> x ⟨i, hx⟩ =&gt; <span class="kw">by</span>
+  obtain ⟨δ, hδ, hb⟩ := h i x hx
+  <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> y hy =&gt; ⟨i, hb y hy⟩⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：開球是開集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isOpen_ball</span> (c r : <span class="bi">F</span>) : <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> z : <span class="bi">F</span> =&gt; abs (z - c) &lt; r) := <span class="kw">fun</span> x hx =&gt; <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨r - abs (x - c), sub_pos hx, <span class="kw">fun</span> y hy =&gt; ?_⟩
+  <span class="kw">have</span> hy' : abs (y - x) &lt; r - abs (x - c) := hy
+  <span class="kw">have</span> e : y - c = (y - x) + (x - c) := <span class="kw">by</span> grind
+  <span class="kw">show</span> abs (y - c) &lt; r
+  <span class="kw">rw</span> [e]
+  <span class="kw">refine</span> lt_of_le_of_lt (abs_triangle _ _) ?_
+  <span class="kw">have</span> := add_lt_add_right hy' (abs (x - c))
+  rwa [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">注意「有限交」與「任意聯」的不對稱</div>
+      <p>開集對<strong>有限</strong>交封閉，對<strong>任意</strong>聯封閉。</p>
+      <p>這是刻意的：任意個開集的交<strong>不</strong>一般是開的
+      （$(-1/n,1/n)$ 的交是 $\{0\}$，不開）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 閉集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（閉集）</div>
+      <p>$S\subseteq X$ 是<strong>閉集</strong>，若 $S^c$ 是開集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：閉集的定義<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsClosed</span> (<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">X</span>) : Prop := <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> x =&gt; ¬ x ∈ <span class="bi">S</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>閉區間 $[a,b]$ 是閉集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：閉區間是閉集<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isClosed_Icc</span> (a b : <span class="bi">Real</span>) : <span class="bi">IsClosed</span> (<span class="bi">F</span> := <span class="bi">Real</span>) (<span class="kw">fun</span> x : <span class="bi">Real</span> =&gt; a ≤ x ∧ x ≤ b) := <span class="kw">by</span>
+  <span class="kw">intro</span> x hx
+  <span class="kw">cases</span> em (a ≤ x) <span class="kw">with</span>
+  | inl hax =&gt;
+    <span class="kw">have</span> hbx : b &lt; x := lt_of_not_ge (<span class="kw">fun</span> h =&gt; hx ⟨hax, h⟩)
+    <span class="kw">refine</span> ⟨x - b, sub_pos hbx, <span class="kw">fun</span> y hy h =&gt; ?_⟩
+    <span class="kw">have</span> := lt_of_abs_sub_lt_lo (<span class="kw">show</span> abs (y - x) &lt; x - b <span class="kw">from</span> hy)
+    <span class="kw">rw</span> [<span class="kw">show</span> x - (x - b) = b <span class="kw">by</span> grind] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> lt_irrefl _ (lt_of_lt_of_le <span class="kw">this</span> h.<span class="num">2</span>)
+  | inr hnax =&gt;
+    <span class="kw">have</span> hxa : x &lt; a := lt_of_not_ge hnax
+    <span class="kw">refine</span> ⟨a - x, sub_pos hxa, <span class="kw">fun</span> y hy h =&gt; ?_⟩
+    <span class="kw">have</span> := lt_of_abs_sub_lt_hi (<span class="kw">show</span> abs (y - x) &lt; a - x <span class="kw">from</span> hy)
+    <span class="kw">rw</span> [<span class="kw">show</span> x + (a - x) = a <span class="kw">by</span> grind] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> lt_irrefl _ (lt_of_le_of_lt h.<span class="num">1</span> <span class="kw">this</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（閉集包含數列的極限）</div>
+      <p>若 $(u_n)$ 全在閉集 $S$ 裡且 $u_n\to L$，則 $L\in S$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：閉集包含數列的極限<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mem_of_tendsTo</span> {<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span>} (hS : <span class="bi">IsClosed</span> (<span class="bi">F</span> := <span class="bi">Real</span>) <span class="bi">S</span>) {u : Nat → <span class="bi">Real</span>} {<span class="bi">L</span> : <span class="bi">Real</span>}
+    (hu : ∀ n, u n ∈ <span class="bi">S</span>) (hL : <span class="bi">SeqTendsTo</span> u <span class="bi">L</span>) : <span class="bi">L</span> ∈ <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> by_contra <span class="kw">fun</span> hn =&gt; ?_
+  obtain ⟨δ, hδ, hb⟩ := hS <span class="bi">L</span> hn
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hL δ hδ
+  <span class="kw">exact</span> hb (u <span class="bi">N</span>) (hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>)) (hu <span class="bi">N</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條定理正是「閉」的意義</div>
+      <p>「閉」= 「不會有東西從外面跑進來」。
+      極限是「從內部逼近」，所以極限必須留在集合裡。</p>
+      <p>這條性質在第 8 章的 Heine–Borel 定理中是主角。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 連續的拓撲刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$f$ 在每一點連續 $\iff$ 對每個開集 $V$，$f^{-1}(V)$ 是開集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續 ⇔ 開集的原像開<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuous_iff_isOpen_preimage</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} :
+    (∀ x, <span class="bi">ContinuousAt</span> f x) ↔ ∀ <span class="bi">V</span> : <span class="bi">Set</span> <span class="bi">F</span>, <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) <span class="bi">V</span> → <span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>) (<span class="kw">fun</span> x =&gt; f x ∈ <span class="bi">V</span>) := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> hf <span class="bi">V</span> hV x hx
+    obtain ⟨ε, hε, hb⟩ := hV (f x) hx
+    obtain ⟨δ, hδ, hc⟩ := hf x ε hε
+    <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> y hy =&gt; hb (f y) ?_⟩
+    <span class="kw">cases</span> em (y = x) <span class="kw">with</span>
+    | inl e =&gt; <span class="kw">rw</span> [e]; <span class="kw">show</span> abs (f x - f x) &lt; ε; <span class="kw">rw</span> [sub_self, abs_of_nonneg (le_refl <span class="num">0</span>)]; <span class="kw">exact</span> hε
+    | inr hne =&gt; <span class="kw">exact</span> hc y hne hy
+  · <span class="kw">intro</span> h x ε hε
+    obtain ⟨δ, hδ, hb⟩ := h _ (<span class="bi">isOpen_ball</span> (f x) ε) x
+      (<span class="kw">by</span> <span class="kw">show</span> abs (f x - f x) &lt; ε; <span class="kw">rw</span> [sub_self, abs_of_nonneg (le_refl <span class="num">0</span>)]; <span class="kw">exact</span> hε)
+    <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> y _ hy =&gt; hb y hy⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它給了「連續」一個<strong>不需要極限</strong>的刻劃——
+      從而讓我們能談<strong>一般拓撲空間</strong>上的連續性（第 7.4 節）。</p>
+      <p>而且它把「連續」和「像」聯繫起來：
+      <strong>連續映射把開集映成開集</strong>（在 $f$ 是雙射時）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的兩套開集定義</div>
+      <p><code>Topology.lean</code> 裡的 <code>IsOpen</code> 是<strong>度量</strong>的定義
+      （每點有球）；<code>GenTopology.lean</code> 裡的 <code>TopSpace</code> 是
+      <strong>抽象</strong>的定義（開集族含全集、對有限交與任意聯封閉）。</p>
+      <p>兩者的關係由 <code>metricTop</code> 建立：給度量空間配上它的開集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：度量空間的拓樸<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">metricTop</span> (<span class="bi">F</span> : Type) [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>] (<span class="bi">X</span> : Type) [<span class="bi">DistSpace</span> <span class="bi">X</span> <span class="bi">F</span>] : <span class="bi">TopSpace</span> <span class="bi">X</span> <span class="kw">where</span>
+  <span class="bi">IsOpen</span> := <span class="bi">Topology</span>.<span class="bi">IsOpen</span> (<span class="bi">F</span> := <span class="bi">F</span>)
+  <span class="bi">open_univ</span> := <span class="bi">Topology</span>.isOpen_univ
+  <span class="bi">open_inter</span> _ _ hs ht := <span class="bi">Topology</span>.isOpen_inter hs ht
+  <span class="bi">open_sUnion</span> <span class="bi">S</span> hS := <span class="kw">fun</span> x ⟨s, hs, hx⟩ =&gt; <span class="kw">by</span>
+    obtain ⟨δ, hδ, hb⟩ := hS s hs x hx
+    <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> y hy =&gt; ⟨s, hs, hb y hy⟩⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 一般拓撲空間 <span class="tag">進階</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（拓撲空間）</div>
+      <p>$(X,T)$ 是拓撲空間，若 $T$ 是一族開集，含全空間與空集，
+      對有限交與任意聯封閉。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：拓撲空間的結構<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">TopSpace</span> (α : Type) <span class="kw">where</span>
+  <span class="bi">IsOpen</span> : <span class="bi">Set</span> α → Prop
+  <span class="bi">open_univ</span> : <span class="bi">IsOpen</span> univ
+  <span class="bi">open_inter</span> : ∀ s t, <span class="bi">IsOpen</span> s → <span class="bi">IsOpen</span> t → <span class="bi">IsOpen</span> (s ∩ t)
+  <span class="bi">open_sUnion</span> : ∀ <span class="bi">S</span> : <span class="bi">Set</span> (<span class="bi">Set</span> α), (∀ s, s ∈ <span class="bi">S</span> → <span class="bi">IsOpen</span> s) → <span class="bi">IsOpen</span> (<span class="bi">sUnion</span> <span class="bi">S</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：空集是開集<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">open_empty</span> : <span class="bi">T</span>.<span class="bi">IsOpen</span> ∅ := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">T</span>.<span class="bi">open_sUnion</span> (<span class="kw">fun</span> _ =&gt; False) (<span class="kw">fun</span> _ h =&gt; absurd h id)
+  <span class="kw">have</span> e : <span class="bi">sUnion</span> (<span class="kw">fun</span> (_ : <span class="bi">Set</span> α) =&gt; False) = (∅ : <span class="bi">Set</span> α) :=
+    <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> ⟨_, h, _⟩ =&gt; absurd h id, <span class="kw">fun</span> h =&gt; absurd h id⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：兩個開集的並是開集<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">open_union</span> {s t : <span class="bi">Set</span> α} (hs : <span class="bi">T</span>.<span class="bi">IsOpen</span> s) (ht : <span class="bi">T</span>.<span class="bi">IsOpen</span> t) : <span class="bi">T</span>.<span class="bi">IsOpen</span> (s ∪ t) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">T</span>.<span class="bi">open_sUnion</span> (<span class="kw">fun</span> u =&gt; u = s ∨ u = t) (<span class="kw">fun</span> u hu =&gt; hu.elim (<span class="kw">fun</span> e =&gt; e ▸ hs) (<span class="kw">fun</span> e =&gt; e ▸ ht))
+  <span class="kw">have</span> e : <span class="bi">sUnion</span> (<span class="kw">fun</span> u =&gt; u = s ∨ u = t) = s ∪ t := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> ⟨u, hu, ha⟩ =&gt; hu.elim (<span class="kw">fun</span> e =&gt; <span class="bi">Or</span>.inl (e ▸ ha)) (<span class="kw">fun</span> e =&gt; <span class="bi">Or</span>.inr (e ▸ ha)),
+     <span class="kw">fun</span> h =&gt; h.elim (<span class="kw">fun</span> h =&gt; ⟨s, <span class="bi">Or</span>.inl <span class="kw">rfl</span>, h⟩) (<span class="kw">fun</span> h =&gt; ⟨t, <span class="bi">Or</span>.inr <span class="kw">rfl</span>, h⟩)⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：閉集的定義<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsClosed</span> (s : <span class="bi">Set</span> α) : Prop := <span class="bi">T</span>.<span class="bi">IsOpen</span> (compl s)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：GenTopology.lean 的檔頭<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">GenTopology</span>
+
+**一般拓樸空間**（入門）。**本層零公理**，依賴 `<span class="bi">Topology</span>`。
+
+- `<span class="bi">TopSpace</span> α`：開集族含全集、對有限交與任意聯集封閉（空集也開）。
+- `<span class="bi">Continuous</span>`：開集的原像是開集；連續映射的合成連續。
+- `<span class="bi">IsCompact</span>`：每個開覆蓋都有有限（串列）子覆蓋；**緊緻集的連續像是緊緻**；
+  **緊緻空間的閉子集是緊緻**。
+- `<span class="bi">IsHausdorff</span>`；**<span class="bi">Hausdorff</span> 空間中的緊緻集是閉集**。
+- **度量拓樸**：任何帶距離的空間（`<span class="bi">Topology</span>.<span class="bi">IsOpen</span>`）構成拓樸空間。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Topology</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（緊緻）</div>
+      <p>$K$ 是<strong>緊緻</strong>的，若每個開覆蓋都有<strong>有限</strong>子覆蓋。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：緊緻性的定義<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsCompact</span> (<span class="bi">K</span> : <span class="bi">Set</span> α) : Prop :=
+  ∀ <span class="bi">S</span> : <span class="bi">Set</span> (<span class="bi">Set</span> α), (∀ s, s ∈ <span class="bi">S</span> → <span class="bi">T</span>.<span class="bi">IsOpen</span> s) → <span class="bi">K</span> ⊆ <span class="bi">sUnion</span> <span class="bi">S</span> →
+    ∃ <span class="bi">L</span> : List (<span class="bi">Set</span> α), (∀ s, s ∈ <span class="bi">L</span> → <span class="bi">S</span> s) ∧ <span class="bi">K</span> ⊆ <span class="bi">lUnion</span> <span class="bi">L</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（Hausdorff / $T_2$）</div>
+      <p>任意兩點 $x\ne y$ 可以被<strong>互不相交</strong>的開集分開。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Hausdorff 空間<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsHausdorff</span> : Prop :=
+  ∀ x y : α, x ≠ y → ∃ <span class="bi">U</span> <span class="bi">V</span>, <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">U</span> ∧ <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">V</span> ∧ x ∈ <span class="bi">U</span> ∧ y ∈ <span class="bi">V</span> ∧ ∀ z, z ∈ <span class="bi">U</span> → z ∈ <span class="bi">V</span> → False</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（連續映射）</div>
+      <p>$f:\alpha\to\beta$ 連續，若開集的原像是開集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續映射的定義<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Continuous</span> (<span class="bi">T</span> : <span class="bi">TopSpace</span> α) (<span class="bi">T'</span> : <span class="bi">TopSpace</span> β) (f : α → β) : Prop :=
+  ∀ <span class="bi">V</span>, <span class="bi">T'</span>.<span class="bi">IsOpen</span> <span class="bi">V</span> → <span class="bi">T</span>.<span class="bi">IsOpen</span> (preimage f <span class="bi">V</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>連續映射的合成仍連續；連續映射把緊緻集映成緊緻集。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續映射的合成<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuous_comp</span> {<span class="bi">T</span> : <span class="bi">TopSpace</span> α} {<span class="bi">T'</span> : <span class="bi">TopSpace</span> β} {<span class="bi">T''</span> : <span class="bi">TopSpace</span> γ} {f : α → β} {g : β → γ}
+    (hf : <span class="bi">Continuous</span> <span class="bi">T</span> <span class="bi">T'</span> f) (hg : <span class="bi">Continuous</span> <span class="bi">T'</span> <span class="bi">T''</span> g) : <span class="bi">Continuous</span> <span class="bi">T</span> <span class="bi">T''</span> (<span class="kw">fun</span> x =&gt; g (f x)) :=
+  <span class="kw">fun</span> <span class="bi">V</span> hV =&gt; hf _ (hg <span class="bi">V</span> hV)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：緊緻集的連續像是緊緻的<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compact_image</span> {<span class="bi">T</span> : <span class="bi">TopSpace</span> α} {<span class="bi">T'</span> : <span class="bi">TopSpace</span> β} {f : α → β} (hf : <span class="bi">Continuous</span> <span class="bi">T</span> <span class="bi">T'</span> f)
+    {<span class="bi">K</span> : <span class="bi">Set</span> α} (hK : <span class="bi">T</span>.<span class="bi">IsCompact</span> <span class="bi">K</span>) : <span class="bi">T'</span>.<span class="bi">IsCompact</span> (image f <span class="bi">K</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> <span class="bi">S</span> hS hcov
+  <span class="cm">-- 原像覆蓋 `K`</span>
+  obtain ⟨<span class="bi">L</span>, hL, hKL⟩ := hK (<span class="kw">fun</span> <span class="bi">U</span> =&gt; ∃ <span class="bi">V</span>, <span class="bi">S</span> <span class="bi">V</span> ∧ <span class="bi">U</span> = preimage f <span class="bi">V</span>)
+    (<span class="kw">fun</span> <span class="bi">U</span> ⟨<span class="bi">V</span>, hV, e⟩ =&gt; e ▸ hf <span class="bi">V</span> (hS <span class="bi">V</span> hV))
+    (<span class="kw">fun</span> a ha =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">V</span>, hV, hfa⟩ := hcov ⟨a, ha, <span class="kw">rfl</span>⟩
+      <span class="kw">exact</span> ⟨preimage f <span class="bi">V</span>, ⟨<span class="bi">V</span>, hV, <span class="kw">rfl</span>⟩, hfa⟩)
+  <span class="cm">-- 每個原像選一個 `V`</span>
+  <span class="kw">have</span> hch : ∀ <span class="bi">U</span>, <span class="bi">U</span> ∈ <span class="bi">L</span> → ∃ <span class="bi">V</span>, <span class="bi">S</span> <span class="bi">V</span> ∧ <span class="bi">U</span> = preimage f <span class="bi">V</span> := <span class="kw">fun</span> <span class="bi">U</span> hU =&gt; hL <span class="bi">U</span> hU
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>.attach.map (<span class="kw">fun</span> <span class="bi">U</span> =&gt; <span class="bi">Classical</span>.choose (hch <span class="bi">U</span>.<span class="num">1</span> <span class="bi">U</span>.<span class="num">2</span>)), <span class="kw">fun</span> <span class="bi">V</span> hV =&gt; ?_, <span class="kw">fun</span> b hb =&gt; ?_⟩
+  · obtain ⟨⟨<span class="bi">U</span>, hU⟩, _, <span class="kw">rfl</span>⟩ := List.mem_map.mp hV
+    <span class="kw">exact</span> (<span class="bi">Classical</span>.choose_spec (hch <span class="bi">U</span> hU)).<span class="num">1</span>
+  · obtain ⟨a, ha, <span class="kw">rfl</span>⟩ := hb
+    obtain ⟨<span class="bi">U</span>, hU, haU⟩ := <span class="bi">mem_lUnion</span>.mp (hKL ha)
+    <span class="kw">have</span> hspec := <span class="bi">Classical</span>.choose_spec (hch <span class="bi">U</span> hU)
+    <span class="kw">refine</span> <span class="bi">mem_lUnion</span>.mpr ⟨<span class="bi">Classical</span>.choose (hch <span class="bi">U</span> hU), List.mem_map.mpr ⟨⟨<span class="bi">U</span>, hU⟩, List.mem_attach _ _, <span class="kw">rfl</span>⟩, ?_⟩
+    <span class="kw">have</span> : a ∈ preimage f (<span class="bi">Classical</span>.choose (hch <span class="bi">U</span> hU)) := hspec.<span class="num">2</span> ▸ haU
+    <span class="kw">exact</span> <span class="kw">this</span>
+
+<span class="kw">attribute</span> [local <span class="kw">instance</span>] <span class="bi">Classical</span>.propDecidable</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">緊緻集的連續像是緊緻</div>
+      <p>證明很簡單：給 $f(K)$ 的一個開覆蓋，每個集合的原像（開）覆蓋 $K$，
+      取有限子覆蓋再映回去。</p>
+      <p>這條定理是「緊緻性是分析中最重要的概念」的第一個證據。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>開集</strong>：每點有球；對有限交、任意聯封閉。</li>
+      <li><strong>閉集</strong> = 補集開；<strong>閉集包含數列的極限</strong>。</li>
+      <li><strong>連續 $\iff$ 開集的原像是開集</strong>——不需要極限的刻劃。</li>
+      <li><strong>一般拓撲</strong>：緊緻、Hausdorff、連續映射；連續像保持緊緻。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>Cauchy 均值定理與 L′Hôpital</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>緊緻性與 Heine–Borel</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html" class="active"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

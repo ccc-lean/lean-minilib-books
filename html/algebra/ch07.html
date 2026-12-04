@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　有限群與 Lagrange 定理 — 代數學：從運算律到群論</title>
+<meta name="description" content="陪集、分割定理、|H| 整除 |G|">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 7 章　有限群與 Lagrange 定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 有限群 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">元素只有有限多個的群——數得清的結構。</p>
+
+    <p>本庫把「有限群」表示成一個<strong>列舉</strong>：</p>
+
+    <details class="lean">
+<summary>對照：有限群的定義（列舉）<span class="src">Minilib/FiniteGroup.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsEnum</span> (elems : List <span class="bi">G</span>) : Prop := elems.<span class="bi">Nodup</span> ∧ ∀ g, g ∈ elems</code></pre>
+</details>
+
+    <p>也就是說：給一個沒有重複的清單，而且清單包含群裡的<strong>所有</strong>元素。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼要這樣定義？</div>
+      <p>因為「有限群」要能<strong>數元素</strong>。列舉法直接給出
+      <code>elems.length</code> 就是群的「大小」。</p>
+      <p>而且它讓每個「數元素的論證」變成可以機械檢查的：把所有元素列出來，
+      證明它們落入某個分類。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 陪集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把群「平移」一下，得到陪集。</p>
+
+    <div class="box def">
+      <div class="hd">定義（陪集）</div>
+      <p>對子群 $H \le G$ 與元素 $a\in G$：</p>
+      <div class="math-block">$$aH = \{\,a\cdot h \mid h \in H\,\}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：陪集的定義<span class="src">Minilib/FiniteGroup.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">coset</span> (a : <span class="bi">G</span>) (<span class="bi">H</span> : <span class="bi">Set</span> <span class="bi">G</span>) : <span class="bi">Set</span> <span class="bi">G</span> := <span class="kw">fun</span> x =&gt; inv a * x ∈ <span class="bi">H</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">陪集的三個性質</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>等大小</strong>：$|aH| = |H|$（平移是雙射）。</li>
+        <li><strong>要麼相同、要麼不相交</strong>：$aH \cap bH \ne \varnothing \Rightarrow aH = bH$。</li>
+        <li><strong>要麼相同、要麼不相交</strong>也是說：$aH = bH \Rightarrow a^{-1}b \in H$。</li>
+      </ol>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（分割）</div>
+      <p>若 $S, T$ 不相交，則 $|S| + |T| \le |G|$；特別地，把 $G$ 分割成互不相交的陪集時，
+      陪集個數 $\times$ 每個陪集的大小 $=$ 群的大小。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：分割定理<span class="src">Minilib/FiniteGroup.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">card_split</span> (elems : List <span class="bi">G</span>) (<span class="bi">S</span> <span class="bi">T</span> : <span class="bi">Set</span> <span class="bi">G</span>) :
+    <span class="bi">card</span> elems <span class="bi">S</span> = <span class="bi">card</span> elems (<span class="kw">fun</span> x =&gt; <span class="bi">S</span> x ∧ <span class="bi">T</span> x) + <span class="bi">card</span> elems (<span class="kw">fun</span> x =&gt; <span class="bi">S</span> x ∧ ¬ <span class="bi">T</span> x) := <span class="kw">by</span>
+  unfold <span class="bi">card</span>
+  <span class="kw">induction</span> elems <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x l ih =&gt;
+    <span class="kw">simp</span> only [List.countP_cons]
+    <span class="kw">rw</span> [ih]
+    by_cases hS : <span class="bi">S</span> x &lt;;&gt; by_cases hT : <span class="bi">T</span> x &lt;;&gt; <span class="kw">simp</span> [hS, hT] &lt;;&gt; <span class="kw">omega</span>
+
+omit [<span class="bi">Group</span> <span class="bi">G</span>] <span class="kw">in</span></code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 Lagrange 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">子群的大小一定整除群的大小。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Lagrange）</div>
+      <p>若 $H \le G$ 且 $G$ 有限，則 $|H|$ 整除 $|G|$，而且</p>
+      <div class="math-block">$$[G : H] = \frac{|G|}{|H|} = \text{陪集的個數}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lagrange 定理<span class="src">Minilib/FiniteGroup.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lagrange</span> {elems : List <span class="bi">G</span>} (he : <span class="bi">IsEnum</span> elems) {<span class="bi">H</span> : <span class="bi">Set</span> <span class="bi">G</span>} (hH : <span class="bi">IsSubgroup</span> <span class="bi">H</span>) :
+    <span class="bi">card</span> elems <span class="bi">H</span> ∣ elems.length := <span class="kw">by</span>
+  <span class="cm">-- `S` 是陪集的聯集 ⇒ `|H|` 整除 `|S|`（對 `|S|` 強歸納）</span>
+  <span class="kw">have</span> key : ∀ n (<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">G</span>), <span class="bi">card</span> elems <span class="bi">S</span> = n →
+      (∀ x y, <span class="bi">S</span> x → inv x * y ∈ <span class="bi">H</span> → <span class="bi">S</span> y) → <span class="bi">card</span> elems <span class="bi">H</span> ∣ <span class="bi">card</span> elems <span class="bi">S</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> n
+    <span class="kw">induction</span> n using Nat.strongRecOn <span class="kw">with</span>
+    | _ n ih =&gt;
+      <span class="kw">intro</span> <span class="bi">S</span> hn hS
+      <span class="kw">cases</span> Nat.eq_zero_or_pos (<span class="bi">card</span> elems <span class="bi">S</span>) <span class="kw">with</span>
+      | inl h0 =&gt; <span class="kw">rw</span> [h0]; <span class="kw">exact</span> Nat.dvd_zero _
+      | inr hpos =&gt;
+        obtain ⟨a, ha⟩ := <span class="bi">exists_of_card_pos</span> hpos
+        <span class="cm">-- `aH ⊆ S`</span>
+        <span class="kw">have</span> hsub : ∀ x, <span class="bi">coset</span> a <span class="bi">H</span> x → <span class="bi">S</span> x := <span class="kw">fun</span> x hx =&gt; hS a x ha hx
+        <span class="kw">have</span> hsplit := <span class="bi">card_split</span> elems <span class="bi">S</span> (<span class="bi">coset</span> a <span class="bi">H</span>)
+        <span class="kw">have</span> hinter : <span class="bi">card</span> elems (<span class="kw">fun</span> x =&gt; <span class="bi">S</span> x ∧ <span class="bi">coset</span> a <span class="bi">H</span> x) = <span class="bi">card</span> elems <span class="bi">H</span> := <span class="kw">by</span>
+          <span class="kw">rw</span> [← <span class="bi">card_coset</span> he a <span class="bi">H</span>]
+          unfold <span class="bi">card</span>
+          <span class="kw">exact</span> List.countP_congr (<span class="kw">fun</span> x _ =&gt; <span class="kw">by</span> <span class="kw">simp</span> only [decide_eq_true_eq]; <span class="kw">exact</span> ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span>, <span class="kw">fun</span> h =&gt; ⟨hsub x h, h⟩⟩)
+        <span class="cm">-- `|H| &gt; 0`（`1 ∈ H`）</span>
+        <span class="kw">have</span> hHpos : <span class="num">0</span> &lt; <span class="bi">card</span> elems <span class="bi">H</span> := List.countP_pos_iff.mpr ⟨one, he.<span class="num">2</span> one, decide_eq_true hH.<span class="num">1</span>⟩
+        <span class="kw">have</span> hrest : <span class="bi">card</span> elems <span class="bi">H</span> ∣ <span class="bi">card</span> elems (<span class="kw">fun</span> x =&gt; <span class="bi">S</span> x ∧ ¬ <span class="bi">coset</span> a <span class="bi">H</span> x) := <span class="kw">by</span>
+          <span class="kw">refine</span> ih _ (<span class="kw">by</span> <span class="kw">rw</span> [← hn, hsplit, hinter]; <span class="kw">omega</span>) _ <span class="kw">rfl</span> (<span class="kw">fun</span> x y hx hxy =&gt; ⟨hS x y hx.<span class="num">1</span> hxy, <span class="kw">fun</span> hy =&gt; hx.<span class="num">2</span> ?_⟩)
+          <span class="cm">-- `a⁻¹y ∈ H`、`x⁻¹y ∈ H` ⇒ `a⁻¹x = (a⁻¹y)(x⁻¹y)⁻¹ ∈ H`</span>
+          <span class="kw">have</span> e : inv a * x = inv a * y * inv (inv x * y) := <span class="kw">by</span>
+            <span class="kw">rw</span> [<span class="bi">inv_inv_mul</span>, <span class="bi">Monoid</span>.mul_assoc, ← <span class="bi">Monoid</span>.mul_assoc y, mul_right_inv, <span class="bi">Monoid</span>.one_mul]
+          <span class="kw">show</span> inv a * x ∈ <span class="bi">H</span>
+          <span class="kw">rw</span> [e]; <span class="kw">exact</span> hH.<span class="num">2</span>.<span class="num">1</span> _ _ hy (hH.<span class="num">2</span>.<span class="num">2</span> _ hxy)
+        <span class="kw">rw</span> [hsplit, hinter]
+        <span class="kw">exact</span> Nat.dvd_add (Nat.dvd_refl _) hrest
+  <span class="kw">have</span> huniv := key _ (<span class="kw">fun</span> _ =&gt; True) <span class="kw">rfl</span> (<span class="kw">fun</span> _ _ _ _ =&gt; trivial)
+  <span class="kw">have</span> hlen : <span class="bi">card</span> elems (<span class="kw">fun</span> _ =&gt; True) = elems.length := <span class="kw">by</span>
+    unfold <span class="bi">card</span>; <span class="kw">exact</span> List.countP_eq_length.mpr (<span class="kw">fun</span> _ _ =&gt; <span class="kw">by</span> <span class="kw">simp</span>)
+  rwa [hlen] <span class="kw">at</span> huniv</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">推論</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>元素的階</strong>：$g$ 的階 $\mathrm{ord}(g)$ 整除 $|G|$。</li>
+        <li>若 $|G| = p$ 是質數，則 $G$ 只有平凡子群 $\{1\}$ 與 $G$ 自己。</li>
+        <li>拉格朗日定理是所有「有限群」分類理論的起点。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Lagrange 定理的證明 idea</div>
+      <p>把 $G$ 分割成互不相交的陪集：</p>
+      <div class="math-block">$$G = a_1H \sqcup a_2H \sqcup \dots \sqcup a_kH$$</div>
+      <p>每個陪集大小都是 $|H|$，所以 $|G| = k\cdot|H|$。得證。</p>
+      <p>難點在於「陪集要麼相同、要麼不相交」這條——它是 Lagrange 定理真正的內容。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 素數階的子群 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$p$ 是質數」這個條件非常有力。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $|G| = p$ 是質數，且 $H \le G$，則 $H = \{1\}$ 或 $H = G$。</p>
+    </div>
+
+    <p>證明的 idea：由 Lagrange，$|H|$ 整除 $p$。而 $p$ 的因數只有 $1$ 和 $p$，
+    所以 $|H| = 1$ 或 $|H| = p$。</p>
+
+    <details class="lean">
+<summary>對照：素數階的子群<span class="src">Minilib/FiniteGroup.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">subgroup_of_prime</span> {elems : List <span class="bi">G</span>} (he : <span class="bi">IsEnum</span> elems) {<span class="bi">H</span> : <span class="bi">Set</span> <span class="bi">G</span>} (hH : <span class="bi">IsSubgroup</span> <span class="bi">H</span>)
+    (hp : <span class="bi">NumberTheory</span>.<span class="bi">Prime</span> elems.length) : <span class="bi">card</span> elems <span class="bi">H</span> = <span class="num">1</span> ∨ <span class="bi">card</span> elems <span class="bi">H</span> = elems.length :=
+  hp.<span class="num">2</span> _ (<span class="bi">lagrange</span> he hH)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">應用：證明「乘法表是拉丁方」</div>
+      <p>要證明 $\{1,2,\dots,p\}$（模 $p$ 乘法）裡，每一行都是所有非零剩餘類的一個排列，
+      需要證明沒有零因子——那正是「$p$ 是質數 $\Rightarrow$ $\mathbb{Z}/p\mathbb{Z}$ 是域」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>有限群 = 一個不重複且窮盡的列舉。</li>
+      <li><strong>陪集</strong> $aH$：等大小；兩個陪集要麼相同、要麼不相交。</li>
+      <li><strong>Lagrange 定理</strong>：$|H|$ 整除 $|G|$；$[G:H] = |G|/|H|$。</li>
+      <li>推論：元素的階整除 $|G|$；$|G| = p$ 質數時只有平凡子群。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>群同態：核、像與單射</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>正規子群與商群</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html" class="active"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

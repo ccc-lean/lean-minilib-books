@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章　隨機漫步與 Lebesgue 測度 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="離散 Itô 公式、鞅性質、連續機率">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 12 章　隨機漫步與 Lebesgue 測度</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch12.html">第 12 章</a>
+  <a class="btn" href="ch11.html">← 上章</a>
+  <a class="btn" href="ch13.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>12.1 簡單隨機漫步 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">每一步往上或往下走一格。</p>
+
+    <details class="lean">
+<summary>對照：RandomWalk.lean 的檔頭<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">RandomWalk</span>
+
+**簡單隨機漫步、鞅性質與離散 <span class="bi">It</span>ô 公式**（隨機微積分入門）。**本層零公理**，依賴 `<span class="bi">BernoulliMoments</span>`。
+
+在 <span class="bi">Bernoulli</span> 過程上令 `<span class="bi">X</span>ₖ = +<span class="num">1</span>`（`x ∈ <span class="bi">A</span>ₖ`）或 `−<span class="num">1</span>`，`<span class="bi">S</span>ₙ = <span class="bi">X</span>₀ + ⋯ + <span class="bi">X</span>ₙ₋₁`。
+
+- `<span class="bi">S_eq</span>`：`<span class="bi">S</span>ₙ = <span class="num">2</span>·(成功數) − n`。
+- **離散 <span class="bi">It</span>ô 公式**（逐路徑）：`<span class="num">2</span> Σ_{k&lt;n} <span class="bi">S</span>ₖ <span class="bi">X</span>ₖ = <span class="bi">S</span>ₙ² − n`（因為 `<span class="bi">X</span>ₖ² = <span class="num">1</span>`）——連續版 `∫ <span class="bi">W</span> dW = (<span class="bi">W</span>² − t)/<span class="num">2</span>` 的離散形式。
+- **鞅性質**（`p = <span class="num">1</span>/<span class="num">2</span>`）：對任何由前 `n` 步決定的可測事件 `<span class="bi">E</span>`，`<span class="bi">P</span>(<span class="bi">E</span> ∩ {<span class="bi">X</span>ₙ = <span class="num">1</span>}) = <span class="bi">P</span>(<span class="bi">E</span> ∩ {<span class="bi">X</span>ₙ = −<span class="num">1</span>})`，
+  即增量 `<span class="bi">X</span>ₙ` 在過去的每個事件上平均為 <span class="num">0</span>。
+- `<span class="bi">E</span> <span class="bi">S</span>ₙ² = n`（`p = <span class="num">1</span>/<span class="num">2</span>`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">BernoulliMoments</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（增量）</div>
+      <p>$$X_k = \begin{cases} +1 &amp; \text{第 } k \text{ 步成功},\\ -1 &amp; \text{失敗}.\end{cases}$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：隨機漫步的增量<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">X</span> (k : Nat) (x : α) : <span class="bi">Real</span> := <span class="kw">if</span> x ∈ <span class="bi">B</span>.<span class="bi">A</span> k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> -<span class="num">1</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（漫步）</div>
+      <p>$$S_n = X_0 + X_1 + \cdots + X_{n-1}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：隨機漫步<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">S</span> (n : Nat) (x : α) : <span class="bi">Real</span> := partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">X</span> k x) n</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$X_k^2 = 1.$$</p>
+    </div>
+
+    <p>這是本章<strong>唯一</strong>用到的代數事實，卻足以推出離散 Itô 公式。</p>
+
+    <details class="lean">
+<summary>對照：增量的平方為一<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">X_sq</span> (k : Nat) (x : α) : <span class="bi">B</span>.<span class="bi">X</span> k x * <span class="bi">B</span>.<span class="bi">X</span> k x = <span class="num">1</span> := <span class="kw">by</span>
+  unfold <span class="bi">X</span>; split &lt;;&gt; grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（與二項分布的關係）</div>
+      <p>$$S_n = 2\cdot(\text{成功數}) - n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：漫步等於中心化的二項分布<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">S_eq</span> (x : α) : ∀ n, <span class="bi">B</span>.<span class="bi">S</span> n x = (<span class="num">1</span> + <span class="num">1</span>) * natCast (<span class="bi">B</span>.cnt n x) - natCast n
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">1</span> + <span class="num">1</span>) * natCast <span class="num">0</span> - natCast <span class="num">0</span>; <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">B</span>.<span class="bi">S</span> n x + <span class="bi">B</span>.<span class="bi">X</span> n x = (<span class="num">1</span> + <span class="num">1</span>) * natCast (<span class="bi">B</span>.cnt n x + (<span class="kw">if</span> x ∈ <span class="bi">B</span>.<span class="bi">A</span> n <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) - (natCast n + <span class="num">1</span>)
+    <span class="kw">rw</span> [<span class="bi">S_eq</span> x n]; unfold <span class="bi">X</span>
+    by_cases h : x ∈ <span class="bi">B</span>.<span class="bi">A</span> n
+    · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h, <span class="kw">show</span> natCast (<span class="bi">B</span>.cnt n x + <span class="num">1</span>) = natCast (<span class="bi">B</span>.cnt n x) + (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+    · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right h, Nat.add_zero]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">所以隨機漫步 = 中心化的二項分布</div>
+      <p>把 $S_n$ 除以 $\sigma=\sqrt{n}$ 再平移，就得到標準化的二項分布——
+      這正是第 11 章 CLT 處理的對象。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 離散 Itô 公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（離散 Itô 公式）</div>
+      <p>$$2\sum_{k=0}^{n-1} S_k X_k = S_n^2 - n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：離散 Itô 公式<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">discrete_ito</span> (x : α) : ∀ n,
+    (<span class="num">1</span> + <span class="num">1</span>) * partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">S</span> k x * <span class="bi">B</span>.<span class="bi">X</span> k x) n = <span class="bi">B</span>.<span class="bi">S</span> n x * <span class="bi">B</span>.<span class="bi">S</span> n x - natCast n
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="num">1</span> + <span class="num">1</span>) * (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) * <span class="num">0</span> - natCast <span class="num">0</span>; <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="num">1</span> + <span class="num">1</span>) * (partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">S</span> k x * <span class="bi">B</span>.<span class="bi">X</span> k x) n + <span class="bi">B</span>.<span class="bi">S</span> n x * <span class="bi">B</span>.<span class="bi">X</span> n x)
+      = (<span class="bi">B</span>.<span class="bi">S</span> n x + <span class="bi">B</span>.<span class="bi">X</span> n x) * (<span class="bi">B</span>.<span class="bi">S</span> n x + <span class="bi">B</span>.<span class="bi">X</span> n x) - (natCast n + <span class="num">1</span>)
+    <span class="kw">have</span> ih := <span class="bi">discrete_ito</span> x n; <span class="kw">have</span> hx := <span class="bi">B</span>.<span class="bi">X_sq</span> n x
+    grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>逐路徑歸納。關鍵是展開：</p>
+    <div class="math-block">$$
+  S_{n+1}^2 - S_n^2 = (S_n + X_n)^2 - S_n^2 = 2S_nX_n + X_n^2 = 2S_nX_n + 1.
+  $$</div>
+    <p>（最後一步用 $X_n^2=1$。）把 $n=0,\dots$ 加起來，得到</p>
+    <div class="math-block">$$S_n^2 - 0 = 2\sum_{k&lt;n}S_kX_k + n.$$</div>
+
+    <div class="box note">
+      <div class="hd">這是 $\int W\,dW = \frac{W^2-t}{2}$ 的離散版</div>
+      <p>連續時間的隨機微積分裡有 Itô 公式。本庫把它推到了<strong>最簡單</strong>的情形：
+      布朗運動 $W$ 滿足 $dW^2 = 2W\,dW + dt$，離散化之後正是上面那條恆等式。</p>
+      <p>這是「隨機微積分入門」最自然的第一步。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（二階矩）</div>
+      <p>若 $p=\tfrac12$，則 $E[S_n^2] = n$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：漫步的二階矩<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_S_sq</span> (hp : <span class="bi">B</span>.p + <span class="bi">B</span>.p = <span class="num">1</span>) (n : Nat) :
+    <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; ((<span class="num">1</span> + <span class="num">1</span>) * natCast k - natCast n) * ((<span class="num">1</span> + <span class="num">1</span>) * natCast k - natCast n)) = natCast n := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">B</span>.<span class="bi">E_dev_sq</span> n
+  <span class="kw">have</span> e : (<span class="kw">fun</span> k : Nat =&gt; ((<span class="num">1</span> + <span class="num">1</span>) * natCast k - natCast n) * ((<span class="num">1</span> + <span class="num">1</span>) * natCast k - natCast n))
+      = <span class="kw">fun</span> k =&gt; (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * ((natCast k - natCast n * <span class="bi">B</span>.p) * (natCast k - natCast n * <span class="bi">B</span>.p)) := <span class="kw">by</span>
+    funext k
+    <span class="kw">have</span> : natCast n = natCast n * (<span class="bi">B</span>.p + <span class="bi">B</span>.p) := <span class="kw">by</span> <span class="kw">rw</span> [hp, mul_one]
+    grind
+  <span class="kw">rw</span> [e, <span class="bi">B</span>.<span class="bi">E_smul</span>, h]
+  <span class="kw">have</span> : <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) = <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> h1 : <span class="num">1</span> - <span class="bi">B</span>.p = <span class="bi">B</span>.p := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [h1]
+    <span class="kw">have</span> : <span class="bi">B</span>.p * <span class="bi">B</span>.p * (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) = (<span class="bi">B</span>.p + <span class="bi">B</span>.p) * (<span class="bi">B</span>.p + <span class="bi">B</span>.p) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, hp, one_mul]
+  grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 鞅性質 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（鞅性質）</div>
+      <p>若 $p=\tfrac12$，且 $E$ 是由前 $n$ 步決定的可測事件，則</p>
+      <div class="math-block">$$P(E\cap\{X_n=+1\}) = P(E\cap\{X_n=-1\}).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：鞅性質<span class="src">Minilib/RandomWalk.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">martingale_increment</span> (hp : <span class="bi">B</span>.p + <span class="bi">B</span>.p = <span class="num">1</span>) (n : Nat) {<span class="bi">E</span> : <span class="bi">Set</span> α} (hE : <span class="bi">M</span>.meas <span class="bi">E</span>)
+    (hd : <span class="bi">Determined</span> <span class="bi">B</span>.<span class="bi">A</span> n <span class="bi">E</span>) : m.μ (<span class="bi">E</span> ∩ <span class="bi">B</span>.<span class="bi">A</span> n) = m.μ (<span class="bi">E</span> \ <span class="bi">B</span>.<span class="bi">A</span> n) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">B</span>.indep n <span class="bi">E</span> hE hd, <span class="bi">B</span>.indep_diff n hE hd]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「鞅」的意思</div>
+      <p>把 $S_n$ 想成一個賭徒的財富。
+      鞅性質說：<strong>不論過去發生了什麼</strong>，下一步的平均增益都是零。</p>
+      <p>用白話說：<strong>公平遊戲</strong>——過去的輸贏不會改變未來的期望。</p>
+      <p>這是隨機過程理論的核心概念，也是「選擇性風險偏好」的數學模型
+      （由一個關於未來下注的決策，只依賴過去資訊）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼 $p=\frac12$ 是特別的</div>
+      <p>當 $p=\tfrac12$ 時，增量的平均值是 $0$，所以
+      $E[S_n]=0$，並且 $E[S_n^2]=n$——<strong>二階矩隨 $n$ 線性增長</strong>，
+      標準差是 $\sqrt n$，正是隨機漫步的典型行為。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 Lebesgue 測度 <span class="tag">進階</span></h2>
+  <div class="body">
+    <p class="lead">連續的機率：長度就是機率。</p>
+
+    <details class="lean">
+<summary>對照：LebesgueMeasure.lean 的檔頭<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">LebesgueMeasure</span>
+
+**`[<span class="num">0</span>, <span class="num">1</span>]` 上的 <span class="bi">Lebesgue</span> 測度**。**本層零公理**（用到完備性），依賴 `<span class="bi">IntervalLength</span>`、`<span class="bi">CaraTheorem</span>`。
+
+- **`<span class="bi">isCara_Iic</span>`**：半直線 `(−∞, c]` 是 <span class="bi">Carath</span>éodory 可測的——覆蓋 `t` 的每個區間 `(a, b)` 依 `c` 切成兩段
+  （跨過 `c` 時取 `(a, c + δ)` 與 `(c, b)`），總長只多 `Σ δₙ = ε`。
+- `<span class="bi">Ioc</span> p q = (p, q]` 可測，**`<span class="bi">lebesgue_Ioc</span>`**：其測度為 `q − p`（`<span class="num">0</span> ≤ p ≤ q ≤ <span class="num">1</span>`）。
+- **`<span class="bi">lebesgue</span>`**：<span class="bi">Carath</span>éodory σ-代數上的 <span class="bi">Lebesgue</span> 測度；**`<span class="bi">lebesgue_isProb</span>`**：`λ(ℝ) = λ([<span class="num">0</span>, <span class="num">1</span>]) = <span class="num">1</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">IntervalLength</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">CaraTheorem</span></code></pre>
+</details>
+
+    <p>到目前為止都是<strong>離散</strong>機率（有限樣本空間）。
+    連續的情形——「在區間 $[0,1]$ 隨機取一點」——需要<strong>測度</strong>。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 測度）</div>
+      <p>在 Carathéodory σ-代數上的測度 $\lambda$，滿足</p>
+      <div class="math-block">$$\lambda((p,q]) = q-p \qquad (0\le p\le q\le 1).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 測度<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">lebesgue</span> : <span class="bi">FiniteMeasure</span> lebOuterMeasure.caraSigma := lebOuterMeasure.toMeasure</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">兩種區間</div>
+      <p>Lebesgue 測度最方便刻劃的是<strong>半開</strong>區間 $(p,q]$：
+      左開右閉避免了端點重複計數的麻煩。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半直線 (−∞, c]<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Iic</span> (c : <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; x ≤ c</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：半開區間 (p, q]<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Ioc</span> (p q : <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; p &lt; x ∧ x ≤ q</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：半開區間的可測性<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_Ioc</span> (p q : <span class="bi">Real</span>) : lebOuterMeasure.<span class="bi">IsCara</span> (<span class="bi">Ioc</span> p q) := <span class="kw">by</span>
+  <span class="kw">have</span> h := lebOuterMeasure.isCara_diff (<span class="bi">isCara_Iic</span> q) (<span class="bi">isCara_Iic</span> p)
+  <span class="kw">have</span> e : <span class="bi">Iic</span> q \ <span class="bi">Iic</span> p = <span class="bi">Ioc</span> p q := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> h =&gt; ⟨lt_of_not_ge h.<span class="num">2</span>, h.<span class="num">1</span>⟩, <span class="kw">fun</span> h =&gt; ⟨h.<span class="num">2</span>, <span class="kw">fun</span> h' =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 : p &lt; x := h.<span class="num">1</span>; <span class="kw">have</span> h2 : x ≤ p := h'; grind⟩⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：半開區間的測度<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_Ioc</span> {p q : <span class="bi">Real</span>} (hp : <span class="num">0</span> ≤ p) (hpq : p ≤ q) (hq : q ≤ <span class="num">1</span>) : <span class="bi">lebesgue</span>.μ (<span class="bi">Ioc</span> p q) = q - p := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter (<span class="bi">Ioc</span> p q) = q - p
+  <span class="kw">apply</span> le_antisymm
+  · <span class="kw">have</span> := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Ioc</span> p q) (<span class="bi">B</span> := <span class="bi">Icc</span> p q) (<span class="kw">fun</span> x h =&gt; ⟨le_of_lt h.<span class="num">1</span>, h.<span class="num">2</span>⟩)
+    rwa [lebOuter_Icc hp hpq hq] <span class="kw">at</span> <span class="kw">this</span>
+  · <span class="kw">have</span> h1 := lebOuterMeasure.union_le (<span class="bi">Ioc</span> p q) (<span class="bi">Icc</span> p p)
+    <span class="kw">have</span> h2 := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Icc</span> p q) (<span class="bi">B</span> := <span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) (<span class="kw">fun</span> x h =&gt;
+      <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hx : p &lt; x =&gt; <span class="bi">Or</span>.inl ⟨hx, h.<span class="num">2</span>⟩) (<span class="kw">fun</span> hx =&gt; <span class="bi">Or</span>.inr ⟨h.<span class="num">1</span>, <span class="kw">by</span> grind⟩))
+    <span class="kw">have</span> h3 := lebOuter_Icc hp (le_refl p) (le_trans _ _ _ hpq hq)
+    <span class="kw">show</span> q - p ≤ lebOuter (<span class="bi">Ioc</span> p q)
+    <span class="kw">rw</span> [lebOuter_Icc hp hpq hq] <span class="kw">at</span> h2
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q) = lebOuter (<span class="bi">Ioc</span> p q) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Lebesgue 測度是機率）</div>
+      <p>$$\lambda(\mathbb{R}) = \lambda([0,1]) = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 測度是機率<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_isProb</span> : <span class="bi">lebesgue</span>.<span class="bi">IsProb</span> := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter univ = <span class="num">1</span>
+  <span class="kw">have</span> e : coverSums univ = coverSums (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := funext <span class="kw">fun</span> <span class="bi">S</span> =&gt; propext
+    ⟨<span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x (mem_univ x) h0 h1⟩, hS⟩,
+     <span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x ⟨h0, h1⟩ h0 h1⟩, hS⟩⟩
+  <span class="kw">have</span> : lebOuter univ = lebOuter (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := <span class="kw">by</span> unfold lebOuter; <span class="kw">simp</span> only [e]
+  <span class="kw">rw</span> [<span class="kw">this</span>, lebOuter_Icc (le_refl <span class="num">0</span>) (le_of_lt zero_lt_one) (le_refl <span class="num">1</span>)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">可測性的核心難題</div>
+      <p>為什麼 $(-\infty,c]$ 是可測的？這是 Lebesgue 測度最難的一步。</p>
+      <p>本庫的做法（<code>isCara_Iic</code>）：
+      給定一個覆蓋，外測度<strong>上界</strong>的區間列，
+      把每個區間在 $c$ 處<strong>切開</strong>，
+      切開後的總長度只比原來多出 $\delta$；
+      對所有區間的 $\delta$ 求和，總誤差 $\le\varepsilon$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：半直線的可測性<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_Iic</span> (c : <span class="bi">Real</span>) : lebOuterMeasure.<span class="bi">IsCara</span> (<span class="bi">Iic</span> c) := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">OuterMeasure</span>.isCara_of_le; <span class="kw">intro</span> t
+  <span class="kw">show</span> lebOuter (t ∩ <span class="bi">Iic</span> c) + lebOuter (t \ <span class="bi">Iic</span> c) ≤ lebOuter t
+  <span class="kw">apply</span> <span class="bi">le_of_forall_pos_le2</span>; <span class="kw">intro</span> ε hε
+  obtain ⟨<span class="bi">S</span>, ⟨a, b, ⟨hab, hcov⟩, hS⟩, hSlt⟩ := exists_cover_lt t hε
+  obtain ⟨w, hw, hwS⟩ := exists_pos_weights hε
+  obtain ⟨<span class="bi">P</span>, hP⟩ := <span class="bi">Classical</span>.axiomOfChoice <span class="kw">fun</span> n =&gt; <span class="bi">split_length</span> (a n) (b n) c (w n) (hab n) (hw n)
+  <span class="kw">have</span> hl1 : ∀ n, <span class="num">0</span> ≤ (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">1</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hP n).<span class="num">1</span>; grind
+  <span class="kw">have</span> hl2 : ∀ n, <span class="num">0</span> ≤ (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">1</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hP n).<span class="num">2</span>.<span class="num">1</span>; grind
+  <span class="kw">have</span> hbig : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; (b n - a n) + w n) (<span class="bi">S</span> + ε) := <span class="kw">by</span>
+    <span class="kw">have</span> := seq_add hS hwS
+    <span class="kw">intro</span> δ hδ; obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> δ hδ
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">rw</span> [partialSum_add]; <span class="kw">exact</span> hN n hn⟩
+  <span class="kw">have</span> hbig0 : ∀ n, <span class="num">0</span> ≤ (b n - a n) + w n := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">have</span> := hab n; <span class="kw">have</span> := hw n; grind
+  <span class="kw">have</span> hsumle : ∀ n, partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n ≤ <span class="bi">S</span> + ε :=
+    <span class="kw">fun</span> n =&gt; le_trans _ _ _ (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; (hP k).<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span>) n)
+      (le_lim_of_mono (partialSum_mono hbig0) hbig n)
+  obtain ⟨<span class="bi">S1</span>, hS1, _⟩ := <span class="bi">exists_hasSum_le</span> hl1 (<span class="bi">B</span> := <span class="bi">S</span> + ε) <span class="kw">fun</span> n =&gt; le_trans _ _ _
+    (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">have</span> := hl2 k; grind) n) (hsumle n)
+  obtain ⟨<span class="bi">S2</span>, hS2, _⟩ := <span class="bi">exists_hasSum_le</span> hl2 (<span class="bi">B</span> := <span class="bi">S</span> + ε) <span class="kw">fun</span> n =&gt; le_trans _ _ _
+    (partialSum_le_termwise (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">have</span> := hl1 k; grind) n) (hsumle n)
+  <span class="kw">have</span> h12 : <span class="bi">S1</span> + <span class="bi">S2</span> ≤ <span class="bi">S</span> + ε := <span class="kw">by</span>
+    <span class="kw">have</span> hs := seq_add hS1 hS2
+    <span class="kw">refine</span> lim_le_of_le (u := <span class="kw">fun</span> n =&gt; partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n)
+      hsumle ?_
+    <span class="kw">intro</span> δ hδ; obtain ⟨<span class="bi">N</span>, hN⟩ := hs δ hδ
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> := hN n hn
+      <span class="kw">show</span> abs (partialSum (<span class="kw">fun</span> k =&gt; ((<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">1</span>.<span class="num">1</span>) + ((<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">2</span> - (<span class="bi">P</span> k).<span class="num">2</span>.<span class="num">1</span>)) n - (<span class="bi">S1</span> + <span class="bi">S2</span>)) &lt; δ
+      <span class="kw">rw</span> [partialSum_add]; <span class="kw">exact</span> <span class="kw">this</span>⟩
+  <span class="kw">have</span> c1 : <span class="bi">S1</span> ∈ coverSums (t ∩ <span class="bi">Iic</span> c) := ⟨<span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">1</span>, <span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">1</span>.<span class="num">2</span>,
+    ⟨<span class="kw">fun</span> n =&gt; (hP n).<span class="num">1</span>, <span class="kw">fun</span> x hx h0 h1 =&gt; <span class="kw">by</span>
+      obtain ⟨n, hn1, hn2⟩ := hcov x hx.<span class="num">1</span> h0 h1
+      <span class="kw">exact</span> ⟨n, (hP n).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span> x hn1 hn2 hx.<span class="num">2</span>⟩⟩, hS1⟩
+  <span class="kw">have</span> c2 : <span class="bi">S2</span> ∈ coverSums (t \ <span class="bi">Iic</span> c) := ⟨<span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">1</span>, <span class="kw">fun</span> n =&gt; (<span class="bi">P</span> n).<span class="num">2</span>.<span class="num">2</span>,
+    ⟨<span class="kw">fun</span> n =&gt; (hP n).<span class="num">2</span>.<span class="num">1</span>, <span class="kw">fun</span> x hx h0 h1 =&gt; <span class="kw">by</span>
+      obtain ⟨n, hn1, hn2⟩ := hcov x hx.<span class="num">1</span> h0 h1
+      <span class="kw">exact</span> ⟨n, (hP n).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span> x hn1 hn2 (lt_of_not_ge hx.<span class="num">2</span>)⟩⟩, hS2⟩
+  <span class="kw">have</span> := lebOuter_le c1; <span class="kw">have</span> := lebOuter_le c2
+  grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>簡單隨機漫步</strong>：$X_k=\pm1$，$S_n=\sum X_k$，$S_n=2\cdot\text{成功數}-n$。</li>
+      <li><strong>離散 Itô 公式</strong>：$2\sum_{k&lt;n}S_kX_k = S_n^2 - n$（只用 $X_k^2=1$）。</li>
+      <li><strong>鞅性質</strong>：$p=\frac12$ 時，過去決定的事件對下一步的期望沒有影響。</li>
+      <li><strong>Lebesgue 測度</strong>：$\lambda((p,q])=q-p$，且 $\lambda(\mathbb{R})=1$——連續機率。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch11.html"><span class="lbl">← 第 11 章</span>Bernoulli 過程與中央極限定理</a>
+<a class="next" href="ch13.html"><span class="lbl">第 13 章 →</span>結語：機率論的地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html" class="active"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

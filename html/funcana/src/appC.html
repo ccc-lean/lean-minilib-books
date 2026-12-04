@@ -1,0 +1,142 @@
+<section class="sec" id="s1">
+  <h2>C.1 習題 <span class="tag">複習</span></h2>
+  <div class="body">
+    <p class="lead">每章三題，答案在下一節。</p>
+
+    <div class="box ex">
+      <div class="hd">第 4 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>證明：賦範空間中 $\|u+v\|-\|v\|\le\|u\|$。</li>
+        <li>給出 $\mathbb{Q}$ 上的一個不完備 Cauchy 數列。</li>
+        <li>說明為什麼 $\ell^2$ 的單位球不緊緻。</li>
+      </ol>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">第 6 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>證明：若 $F$ 閉且不含球，則其補集含開球。</li>
+        <li>用一致有界原理證明：$C[0,1]$ 上連續函數的傅立葉級數不是逐點收斂到 $f$，
+        除非 $f$ 滿足某些條件（提示：對每個 $n$ 取 $x^n$）。</li>
+        <li>證明：壓縮映射的不動點唯一。</li>
+      </ol>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">第 8 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>證明：正交投影 $P_N$ 是幂等的：$P_N^2=P_N$。</li>
+        <li>證明：Riesz 表示中的 $z$ 唯一。</li>
+        <li>證明：標準正交系 $(e_i)$ 完備 $\iff$ 對每個 $u$ 有 Parseval 恆等式。</li>
+      </ol>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">第 10 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>證明 $\int_0^{2\pi}\sin(mx)\sin(nx)\,dx=0$（$m\ne n$）。</li>
+        <li>證明 $\int_0^{2\pi}\cos^2(mx)\,dx=\pi$（$m\ge1$）。</li>
+        <li>用 Bessel 不等式說明：只有有限多個「顯著」的傅立葉係數。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>C.2 解答提示 <span class="tag">複習</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">第 4 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>由三角不等式 $\|u+v\|\le\|u\|+\|v\|$ 與 $\|v\|\le\|v+u\|+\|u\|$ 聯立。</li>
+        <li>取 $x_n$ 為 $\sqrt2$ 的十進位截斷；證明它是 Cauchy 但極限 $\sqrt2\notin\mathbb{Q}$。</li>
+        <li>標準基底 $(e_n)$ 在單位球內，但 $\|e_m-e_n\|=\sqrt2$（$m\ne n$），
+        所以沒有收斂子序列。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">第 6 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>若 $p\notin F$ 且 $F$ 不含球，用反證逐步逼近 $p$ 構造一列 $F$ 中的點趨近 $p$，
+        與 $F$ 序列閉矛盾。</li>
+        <li>設 $T_nf(x)=x^nf(x)$。對每個 $f\in C[0,1]$，$\sup_n\|T_nf\|_\infty\le\|f\|_\infty$；
+        但 $\sup_n\|T_n\|=\sup_n x^n=1$，只給出一致界 1——不夠緊。
+        真正的反例要用微分算子 $T_nf=f^{(n)}$：對一般連續 $f$ 不一定有定義。
+        課堂上可用「一致有界原理要求每個 $T_n$ 都有界且逐點有界」的敘述說明此路不通。</li>
+        <li>若 $x,y$ 都是不動點，則 $\|x-y\|=\|Tx-Ty\|\le k\|x-y\|$，故 $\|x-y\|=0$。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">第 8 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$P_Nx\in N$ 且 $x-P_Nx\perp N$，故 $P_NP_Nx=P_Nx$。</li>
+        <li>取 $v=z-z'$ 得 $\|z-z'\|^2=\langle z-z',z-z'\rangle=0$。</li>
+        <li>由距離平方公式：$\|u-S_n\|^2=\|u\|^2-\sum_{i<n}c_i^2$，
+        左端 $\to0$ 與右端 $\to0$ 等價。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">第 10 章</div>
+      <ol style="margin:.2rem 0 0">
+        <li>用 $\sin a\sin b=\frac12[\cos(a-b)-\cos(a+b)]$ 與 $\int_0^{2\pi}\cos(kx)\,dx=0$（$k\ge1$）。</li>
+        <li>用 $\cos^2\theta=\frac12(1+\cos2\theta)$，得 $\frac12\cdot2\pi+0=\pi$。</li>
+        <li>Bessel：$\sum_{k<n}c_k^2\le\|f\|^2$，所以係數平方和被總能量界住，
+        對任何 $\varepsilon>0$ 只有有限多個 $|c_k|>\varepsilon$。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>C.3 動手做 <span class="tag">進階</span></h2>
+  <div class="body">
+    <p class="lead">四個有明確命題的挑戰。</p>
+
+    <div class="box ex">
+      <div class="hd">挑戰 1：證明 $L^2[0,1]$ 完备</div>
+      <p>提示：把 $L^2$ 看成 $L^1$ 的子空間，先證明任何 $L^2$ 的 Cauchy 數列
+      在 $L^1$ 中也有極限，再用「平方可積」把極限拉回 $L^2$。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">挑戰 2：證明 $\mathbb{R}^2$ 上所有自伴算子都可對角化</div>
+      <p>提示：$2\times2$ 對稱矩陣的特徵多項式為 $\lambda^2-\operatorname{tr}\lambda+\det$，
+      由二次方程公式有實根。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">挑戰 3：證明 Fejér 平均一致收斂於連續 $f$</div>
+      <p>提示：用 Fejér 核非負 + Dirichlet 逼近定理 +
+      $\int_0^{2\pi}K_N=2\pi$ 做「分割誤差 + 逼近誤差」的估計。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">挑戰 4：證明 Hilbert 空間上的閉圖定理</div>
+      <p>提示：把 $T$ 視為 $V\to V\times W$ 的算子 $(v\mapsto(v,Tv))$，
+      用閉圖 $\Rightarrow$ 開映射（第 6.3 節），再投影回 $W$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">提示</div>
+      <p>第 2、3、4 題在 Minilib 中已有對應的定理，可以直接對照 Lean 程式碼：
+      <code>bl_complete</code>、<code>uniform_boundedness</code>、
+      <code>open_mapping</code>、<code>banach_fixed_point</code>、
+      <code>riesz</code>、<code>parseval_iff</code>、<code>fourier_bessel</code>。</p>
+    </div>
+
+    {{lean:ac_banach_fixed}}
+
+    {{lean:ac_uniform_boundedness}}
+
+    {{lean:ac_open_mapping}}
+
+    {{lean:ac_riesz}}
+
+    {{lean:ac_parseval}}
+
+    {{lean:ac_fourier_bessel}}
+  </div>
+</section>

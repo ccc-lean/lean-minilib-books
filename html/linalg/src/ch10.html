@@ -1,0 +1,107 @@
+<section class="sec" id="s1">
+  <h2>10.1 內積與範數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把內積開根號，就是歐氏範數。</p>
+
+    {{lean:vn_file_head|對照：VectorNorm.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$a\cdot b = \sum_{k&lt;n} a_k b_k, \qquad \|a\| = \sqrt{a\cdot a}.$$</p>
+    </div>
+
+    {{lean:vn_dotN|對照：內積（有限維）}}
+
+    {{lean:vn_normN|對照：歐氏範數}}
+
+    <div class="box note">
+      <div class="hd">與第 9 章的關係</div>
+      <p>第 9 章的內積空間是<strong>抽象</strong>的；這裡是<strong>具體</strong>的：
+      向量是 $\mathbb{R}^n$ 的前 $n$ 個分量。</p>
+      <p>好處是：範數的<strong>平方</strong>是代數的（內積），
+      所以三角不等式可以用平方比較來證——這比抽象的內積空間更省力。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$a\cdot a \ge 0, \qquad \|a\| \ge 0, \qquad \|a\|^2 = a\cdot a.$$</p>
+    </div>
+
+    {{lean:vn_dotN_self_nonneg|對照：a·a ≥ 0}}
+
+    {{lean:vn_normN_nonneg|對照：範數非負}}
+
+    {{lean:vn_normN_mul_self|對照：‖a‖² = a·a}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 Cauchy–Schwarz 的範數形式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$|a\cdot b| \le \|a\|\,\|b\|.$$</p>
+    </div>
+
+    {{lean:vn_abs_dot_le|對照：Cauchy–Schwarz 的範數形式}}
+
+    <div class="box note">
+      <div class="hd">這是 Cauchy–Schwarz 的「可取絕對值」版本</div>
+      <p>第 9 章給的是 $\langle u,v\rangle^2\le\langle u,u\rangle\langle v,v\rangle$。
+      這裡的版本多了<strong>絕對值</strong>，因為要開根號——
+      所以必須保證兩邊非負。</p>
+      <p>本庫把它從級數層的 <code>cauchy_schwarz_sum</code> 導出來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 三角不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（三角不等式）</div>
+      <p>$$\|a+b\| \le \|a\| + \|b\|.$$</p>
+    </div>
+
+    {{lean:vn_norm_add_le|對照：三角不等式}}
+
+    <h3>證明的 idea</h3>
+    <p>兩邊都非負，所以可以<strong>平方後比較</strong>：</p>
+    <div class="math-block">$$
+  \begin{aligned}
+  \|a+b\|^2 &amp;= (a+b)\cdot(a+b)\\
+  &amp;= a\cdot a + 2\,a\cdot b + b\cdot b\\
+  &amp;\le \|a\|^2 + 2\|a\|\|b\| + \|b\|^2 &amp;&amp; \text{（Cauchy–Schwarz）}\\
+  &amp;= (\|a\|+\|b\|)^2.
+  \end{aligned}
+  $$</div>
+    <p>兩邊非負，平方保序，得證。</p>
+
+    <div class="box note">
+      <div class="hd">這是「幾何」與「代數」的接點</div>
+      <p>三角不等式正是幾何書第 3 章「距離是度量」的第四條性質。</p>
+      <p>而且證明裡只用到 Cauchy–Schwarz——這說明
+      <strong>三角不等式是 Cauchy–Schwarz 的後果</strong>。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（距離的三角不等式）</div>
+      <p>$$d(a,c) \le d(a,b) + d(b,c),\qquad d(a,b) := \|a-b\|.$$</p>
+    </div>
+
+    {{lean:vn_dist_triangle_n|對照：距離的三角不等式}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>內積 $a\cdot b = \sum a_kb_k$；範數 $\|a\|=\sqrt{a\cdot a}$。</li>
+      <li>$\|a\|^2 = a\cdot a$ 是代數的，$\|a\|$ 才是真正的「長度」。</li>
+      <li><strong>Cauchy–Schwarz</strong>：$|a\cdot b|\le\|a\|\|b\|$。</li>
+      <li><strong>三角不等式</strong>：$\|a+b\|\le\|a\|+\|b\|$——平方比較 + CS。</li>
+      <li>距離 $d(a,b)=\|a-b\|$ 滿足三角不等式。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　曲率 — 幾何學：從座標到定理</title>
+<meta name="description" content="曲率公式、圖形曲率、旋轉不變性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 10 章　曲率</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 參數曲線與速度 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">把曲線想成「一個點隨著時間移動」。</p>
+
+    <p>一條平面曲線寫成兩個函數：</p>
+    <div class="math-block">$$\gamma(t) = \bigl(x(t),\; y(t)\bigr).$$</div>
+
+    <p>它的<strong>速度</strong>是 $\gamma'(t) = (x'(t), y'(t))$，
+    <strong>速率</strong>（速度的長度）是 $\|\gamma'(t)\| = \sqrt{x'(t)^2+y'(t)^2}$。</p>
+
+    <p>速率為零的地方是「停住」——那時談曲率是沒有意義的。</p>
+
+    <div class="box note">
+      <div class="hd">本庫的三個核心定義</div>
+      <p>以 $x', y', x'', y''$ 四個函數作為輸入（而不是曲線本身），
+      這樣可以直接做代數運算，不必擔心 $\gamma$ 的表示方式。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：速率與曲率的定義<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">curvNum</span> (x' y' x'' y'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) : <span class="bi">Real</span> := x' t * y'' t - y' t * x'' t
+
+<span class="cm">/-- 速度平方 `x'² + y'²`。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">speedSq</span> (x' y' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) : <span class="bi">Real</span> := x' t * x' t + y' t * y' t
+
+<span class="cm">/-- 速率 `|γ'|`。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">speed</span> (x' y' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) : <span class="bi">Real</span> := <span class="bi">Real</span>.sqrt (<span class="bi">speedSq</span> x' y' t)
+
+<span class="cm">/-- **曲率** `κ = (x'y'' − y'x'')/|γ'|³`。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">curvature</span> (x' y' x'' y'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">curvNum</span> x' y' x'' y'' t * inv (<span class="bi">speed</span> x' y' t * <span class="bi">speed</span> x' y' t * <span class="bi">speed</span> x' y' t)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 曲率的公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">曲率 = 「轉得多快」÷「走得多快」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（曲率）</div>
+      <p>$$\kappa(t) = \frac{x'(t)y''(t) - y'(t)x''(t)}{\bigl(\sqrt{x'(t)^2+y'(t)^2}\bigr)^3}.$$</p>
+    </div>
+
+    <p>拆開來看：</p>
+    <ul style="margin:.3rem 0 0">
+      <li><strong>分子</strong> $x'y''-y'x''$ 是「速度向量轉向的快慢」；
+      它等於 $\|\gamma'\|^2\cdot\frac{d\theta}{dt}$（其中 $\theta$ 是切線方向角）。</li>
+      <li><strong>分母</strong> $\|\gamma'\|^3$ 是「走得多快」的度量。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">為什麼分母是三次方？</div>
+      <p>因為分子本身就帶了 $\|\gamma'\|^2$。除掉之後留下來的 $\frac{1}{\|\gamma'\|}$
+      正是「<strong>每單位弧長</strong>轉過多少角度」——這才是曲率的定義。</p>
+      <p>換句話說：曲率是<strong>弧長</strong>的不變量，不是<strong>參數</strong>的不變量。
+      下一節的旋轉不變性就是這個想法的第一個體現。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">特例一：直線</div>
+      <p>直線 $\gamma(t) = (t, v)$，二階導數全為零，所以分子為零，曲率為零。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：直線的曲率分子為零<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">line_curvNum</span> (u v t : <span class="bi">Real</span>) :
+    <span class="bi">curvNum</span> (<span class="kw">fun</span> _ =&gt; u) (<span class="kw">fun</span> _ =&gt; v) (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) t = <span class="num">0</span> := <span class="kw">by</span> unfold <span class="bi">curvNum</span>; grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">特例二：函數圖形</div>
+      <p>$\gamma(t) = (t, f(t))$，則 $x'=1, y'=f', x''=0, y''=f''$，所以分子是 $f''(t)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：函數圖形的曲率分子<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">graph_curvNum</span> (f' f'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) :
+    <span class="bi">curvNum</span> (<span class="kw">fun</span> _ =&gt; <span class="num">1</span>) f' (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) f'' t = f'' t := <span class="kw">by</span> unfold <span class="bi">curvNum</span>; grind</code></pre>
+</details>
+
+    <p>完整的曲率公式（分母展開）：</p>
+
+    <details class="lean">
+<summary>對照：函數圖形的曲率公式<span class="src">Minilib/CurveRigid.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">graph_curvature</span> (f' f'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) :
+    curvature (<span class="kw">fun</span> _ =&gt; <span class="num">1</span>) f' (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) f'' t
+      = f'' t * inv (<span class="bi">Real</span>.sqrt (<span class="num">1</span> + f' t * f' t) * <span class="bi">Real</span>.sqrt (<span class="num">1</span> + f' t * f' t) * <span class="bi">Real</span>.sqrt (<span class="num">1</span> + f' t * f' t)) := <span class="kw">by</span>
+  unfold curvature speed speedSq; <span class="kw">rw</span> [graph_curvNum, one_mul]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個公式很值得記</div>
+      <p>$$\kappa = \frac{f''}{\bigl(1+(f')^2\bigr)^{3/2}}$$</div>
+      <p>這就是「圖形 $y=f(x)$ 的曲率」的標準公式。
+      特別地，$f(x) = x^2$ 給出 $\kappa = \frac{2}{(1+4x^2)^{3/2}}$——
+      在 $x=0$ 處曲率最大（最「尖」），往兩邊逐漸變平。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 旋轉不改變曲率 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把曲線轉個角度，彎的程度不變。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（曲率的旋轉不變性）</div>
+      <p>若 $c^2+s^2=1$，則對任何曲線，旋轉前後的曲率相同。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：旋轉保持曲率<span class="src">Minilib/CurveRigid.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curvature_rot</span> {c s : <span class="bi">Real</span>} (hcs : c * c + s * s = <span class="num">1</span>) (x' y' x'' y'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) :
+    curvature (<span class="bi">rotX</span> c s x' y') (<span class="bi">rotY</span> c s x' y') (<span class="bi">rotX</span> c s x'' y'') (<span class="bi">rotY</span> c s x'' y'') t
+      = curvature x' y' x'' y'' t := <span class="kw">by</span>
+  unfold curvature speed; <span class="kw">rw</span> [<span class="bi">curvNum_rot</span> hcs, <span class="bi">speedSq_rot</span> hcs]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>分成三步，每一步都是代數：</p>
+    <ol style="margin:.3rem 0 0">
+      <li><strong>分子不變</strong>：旋轉矩陣是正交矩陣，它保持行列式。</li>
+      <li><strong>速度平方不變</strong>：旋轉保持長度。</li>
+      <li>兩者合起來，曲率不變。</li>
+    </ol>
+
+    <details class="lean">
+<summary>對照：旋轉保持曲率分子<span class="src">Minilib/CurveRigid.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curvNum_rot</span> {c s : <span class="bi">Real</span>} (hcs : c * c + s * s = <span class="num">1</span>) (x' y' x'' y'' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) :
+    curvNum (<span class="bi">rotX</span> c s x' y') (<span class="bi">rotY</span> c s x' y') (<span class="bi">rotX</span> c s x'' y'') (<span class="bi">rotY</span> c s x'' y'') t = curvNum x' y' x'' y'' t := <span class="kw">by</span>
+  unfold curvNum <span class="bi">rotX</span> <span class="bi">rotY</span>
+  <span class="kw">have</span> : curvNum x' y' x'' y'' t = (x' t * y'' t - y' t * x'' t) * (c * c + s * s) := <span class="kw">by</span>
+    unfold curvNum; <span class="kw">rw</span> [hcs, mul_one]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：旋轉保持速度平方<span class="src">Minilib/CurveRigid.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">speedSq_rot</span> {c s : <span class="bi">Real</span>} (hcs : c * c + s * s = <span class="num">1</span>) (x' y' : <span class="bi">Real</span> → <span class="bi">Real</span>) (t : <span class="bi">Real</span>) :
+    speedSq (<span class="bi">rotX</span> c s x' y') (<span class="bi">rotY</span> c s x' y') t = speedSq x' y' t := <span class="kw">by</span>
+  unfold speedSq <span class="bi">rotX</span> <span class="bi">rotY</span>
+  <span class="kw">have</span> : x' t * x' t + y' t * y' t = (x' t * x' t + y' t * y' t) * (c * c + s * s) := <span class="kw">by</span> <span class="kw">rw</span> [hcs, mul_one]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這件事值得證明</div>
+      <p>因為<strong>曲率是幾何量，不該依賴你怎麼擺放這個圖形</strong>。</p>
+      <p>直覺上「彎的程度」顯然與位置、朝向無關；但在座標法裡，
+      曲率是一堆代數式，「顯然」並不保證數學上成立——必須證。</p>
+      <p>這也說明：$c^2+s^2=1$ 這個條件<strong>剛好</strong>是需要的：
+      它保證旋轉保持長度，而長度是曲率公式裡的分母。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>曲率</strong> $\kappa = \dfrac{x'y''-y'x''}{\|\gamma'\|^3}$。</li>
+      <li>直線曲率為 $0$；圖形 $y=f(x)$ 的曲率是 $\dfrac{f''}{(1+f'^2)^{3/2}}$。</li>
+      <li>分母的三次方來自「曲率是<strong>每單位弧長</strong>的轉角率」。</li>
+      <li><strong>旋轉不變性</strong>：$c^2+s^2=1$ 時曲率不變——
+      曲率是幾何量，不是座標的偶然。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>塔利斯定理與圓</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>結語：幾何的地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html" class="active"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

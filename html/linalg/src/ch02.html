@@ -1,0 +1,136 @@
+<section class="sec" id="s1">
+  <h2>2.1 乘法結合律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">第一個「非平凡」的定理。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(AB)C = A(BC).$$</p>
+    </div>
+
+    {{lean:mx_mul_assoc|對照：乘法結合律}}
+
+    <h3>證明的 idea</h3>
+    <p>把兩邊的第 $(i,j)$ 項寫出來：</p>
+    <div class="math-block">$$
+  ((AB)C)_{ij} = \sum_k (AB)_{ik}C_{kj}
+  = \sum_k \Bigl(\sum_\ell A_{i\ell}B_{\ell k}\Bigr)C_{kj},
+  $$</div>
+    <p>而</p>
+    <div class="math-block">$$
+  (A(BC))_{ij} = \sum_k A_{ik}(BC)_{kj}
+  = \sum_k A_{ik}\Bigl(\sum_\ell B_{k\ell}C_{\ell j}\Bigr).
+  $$</div>
+    <p>兩邊都是 $\sum_k\sum_\ell A_{i\ell}B_{\ell k}C_{kj}$——
+    只是<strong>求和順序不同</strong>。用第 1 章的 <code>sumFin_comm</code> 交換即可。</p>
+
+    <div class="box note">
+      <div class="hd">這個證明的漂亮之處</div>
+      <p>它<strong>完全不需要</strong>矩陣的任何特殊性質——
+      只是「三重乘積可以重排」這件事。</p>
+      <p>所以同樣的論證可以搬到<strong>任何</strong>「結合運算 + 有限和」的結構上。
+      這是「把一個結構放進另一個結構」的典型例子。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 分配律與單位元 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$A(B+C) = AB+AC, \qquad (A+B)C = AC+BC, \qquad IA = A = AI.$$</p>
+    </div>
+
+    {{lean:mx_mul_add|對照：左分配律}}
+
+    {{lean:mx_add_mul|對照：右分配律}}
+
+    <p>加法也滿足交換律（逐項）：</p>
+
+    {{lean:mx_add_comm|對照：加法交換律}}
+
+    <p>而單位元：</p>
+
+    {{lean:mx_one_mul|對照：IA = A}}
+
+    {{lean:mx_mul_one|對照：AI = A}}
+
+    <div class="box note">
+      <div class="hd">「$IA = A$」是怎麼證的</div>
+      <p>$I$ 的第 $i$ 列是「只有第 $i$ 個位置是 1」的指示向量，
+      所以</p>
+      <div class="math-block">$$
+  (IA)_{ij} = \sum_k I_{ik}A_{kj} = \sum_k (\text{if } i=k \text{ then } 1 \text{ else } 0)A_{kj} = A_{ij}.
+  $$</div>
+      <p>這正是第 1 章的<strong>指示和</strong>引理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 純量倍 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(cA)B = c(AB), \qquad A(cB) = c(AB), \qquad c(dA) = (cd)A, \qquad 1A = A.$$</p>
+    </div>
+
+    {{lean:mx_smul_mul|對照：(cA)B = c(AB)}}
+
+    {{lean:mx_mul_smul|對照：A(cB) = c(AB)}}
+
+    {{lean:mx_one_smul|對照：1A = A}}
+
+    <div class="box note">
+      <div class="hd">一句話總結</div>
+      <p>矩陣構成一個<strong>非交換環</strong>（除了加法可交換，乘法<strong>不</strong>可交換）。</p>
+      <p>「非交換」的意思是：$AB \ne BA$ 一般是可能的——
+      交換的只有加法部分。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 轉置 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(A^T)^T = A, \qquad (AB)^T = B^TA^T.$$</p>
+    </div>
+
+    {{lean:mx_transpose_transpose|對照：轉置是對合}}
+
+    {{lean:mx_transpose_mul|對照：(AB)ᵀ = BᵀAᵀ}}
+
+    <h3>證明的 idea</h3>
+    <p>對 $(AB)^T$ 的第 $(i,j)$ 項：</p>
+    <div class="math-block">$$
+  ((AB)^T)_{ij} = (AB)_{ji} = \sum_k A_{jk}B_{ki}.
+  $$</div>
+    <p>而 $(B^TA^T)_{ij} = \sum_k (B^T)_{ik}(A^T)_{kj} = \sum_k B_{ki}A_{jk}$。</p>
+    <p>兩者相等只差<strong>乘法的交換律</strong>（$A_{jk}B_{ki} = B_{ki}A_{jk}$）。
+    注意：矩陣的乘法<strong>不</strong>可交換，但<strong>純量</strong>可交換。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼轉置重要</div>
+      <p>因為 $A^T$ 把「列向量 ↔ 行向量」對調。這讓我們能把
+      <strong>線性方程組</strong> $Ax=b$ 寫成對稱的形狀。</p>
+      <p>而且 $(AB)^T = B^TA^T$ 說明：<strong>轉置把乘法順序反轉</strong>——
+      這在證明「$AB = I$ 蘊含 $BA = I$」時是關鍵一步。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>矩陣乘法<strong>結合</strong>（靠更換求和順序）。</li>
+      <li>對加法的<strong>雙向分配律</strong>；$IA = AI = A$。</li>
+      <li>純量倍與乘法相容：$(cA)B = c(AB) = A(cB)$。</li>
+      <li><strong>轉置</strong>：$(A^T)^T = A$，$(AB)^T = B^TA^T$（順序反轉）。</li>
+      <li>矩陣構成<strong>非交換環</strong>。</li>
+    </ul>
+  </div>
+</section>

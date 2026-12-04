@@ -1,0 +1,141 @@
+<section class="sec" id="s1">
+  <h2>12.1 一條主線：從「逼近」到「存在」 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">整本書，其實是同一個想法的三個層次。</p>
+
+    <ol style="margin:.3rem 0">
+      <li><strong>用 $\delta$ 控制誤差</strong>（第 1～3 章）——
+      極限、導數、連續性都是「夠近就夠準」的精確版本。</li>
+      <li><strong>用上確界換取存在性</strong>（第 4～6 章）——
+      極值定理、中間值定理、均值定理都需要<strong>完备性</strong>。</li>
+      <li><strong>用一致性換取交換權</strong>（第 9～11 章）——
+      一致收斂讓極限與積分、微分可以交換。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「存在性從哪來」的三個答案</div>
+      <table class="vt">
+        <thead><tr><th>物件</th><th>來源</th><th>章</th></tr></thead>
+        <tbody>
+          <tr><td>極限值</td><td>極限定理（唯一性）</td><td>第 1 章</td></tr>
+          <tr><td>最大值、IVT 的解</td><td><strong>上確界</strong>（完备性）</td><td>第 4 章</td></tr>
+          <tr><td>級數和</td><td>部分和的極限（單調收斂）</td><td>第 9 章</td></tr>
+          <tr><td>聚點</td><td><strong>緊緻性</strong></td><td>第 8 章</td></tr>
+          <tr><td>一致極限</td><td>一致收斂</td><td>第 10 章</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 依賴關係總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <table class="vt">
+      <thead><tr><th>模組</th><th>內容</th><th>公理</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Limits</td><td>距離空間、ε–δ 極限、導數、連續性</td><td>0</td></tr>
+        <tr><td class="mono">RealAnalysis</td><td>EVT、IVT、Rolle、MVT、L'Hôpital、Taylor</td><td><strong>需完备性</strong></td></tr>
+        <tr><td class="mono">Topology</td><td>開集、閉集、連續的拓撲刻劃、Heine–Borel</td><td>需完备性</td></tr>
+        <tr><td class="mono">GenTopology</td><td>一般拓撲空間、緊緻性、連續映射</td><td>0</td></tr>
+        <tr><td class="mono">MetricCompact</td><td>度量空間、序列緊緻、完全有界、完備</td><td>需完备性</td></tr>
+        <tr><td class="mono">CompactInterval</td><td>閉區間緊緻、子空間拓樸</td><td>需完备性</td></tr>
+        <tr><td class="mono">Series</td><td>部分和、級數和、判別法、指數函數</td><td>0</td></tr>
+        <tr><td class="mono">UniformLimit</td><td>一致收斂、一致極限連續</td><td>0</td></tr>
+        <tr><td class="mono">TermwiseSeries</td><td>M 判別法、逐項積分與微分、冪級數</td><td>需完备性</td></tr>
+        <tr><td class="mono">TaylorN</td><td>任意階 Taylor 定理</td><td>需完备性</td></tr>
+        <tr><td class="mono">Weierstrass</td><td>Bernstein 多項式、逼近定理</td><td>需完备性</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">完備性只出現在一個地方</div>
+      <p>本庫的檔頭說得很清楚：
+      <code>RealAnalysis.lean</code> 是「本庫中<strong>唯一需要完備性公理</strong>的分析定理」。</p>
+      <p>極限定理、導數、連續性、級數判別法——全部<strong>零公理</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 本庫<strong>沒有</strong>的部分 <span class="tag">反思</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">缺席的經典內容</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>Bolzano–Weierstrass 定理</strong>的一般形式（有界數列有聚點）——
+        本庫有它的拓撲版本 <code>heine_borel</code>，但沒有獨立的一般敘述。</li>
+        <li><strong>Arzelà–Ascoli 定理</strong>（一致收斂子列的判準）。</li>
+        <li><strong>Stone–Weierstrass 定理</strong>（多項式逼近的更一般版本）。</li>
+        <li><strong>Lebesgue 積分</strong>與<strong>可測函數</strong>的完整理論（見《測度論》）。</li>
+        <li><strong>多變數分析</strong>（偏導數、方向導數、Fréchet 導數）。</li>
+        <li><strong>解析函數</strong>（複變數）、<strong>留數</strong>、<strong>解析延拓</strong>。</li>
+        <li><strong>微分方程</strong>（Picard–Lindelöf 存在唯一性）。</li>
+        <li><strong>一致收斂的 Weierstrass M 判別法</strong>之外的收斂性判別法
+        （Cauchy 判別法、Abel 判別法）。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的取捨</div>
+      <ul style="margin:.2rem 0 0">
+        <li>只做<strong>一元實分析</strong>——它是所有多變數分析的基礎。</li>
+        <li>極限定理<strong>對一般距離空間</strong>成立（不只是 $\mathbb{R}$）。</li>
+        <li>用<strong>上確界</strong>而不是「Dedekind 分割」或「Dedekind 有理數」來處理完备性。</li>
+        <li>Taylor 餘項用 $\mathrm{expTerm}$ 表示，避免除法。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 其他八本書 <span class="tag">延伸</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">互相的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../calculus/index.html">微積分</a>——第 4～6 章的 EVT、IVT、MVT
+        就是那本書的主題；這裡給的是它們<strong>依賴完备性</strong>的視角。</li>
+        <li><a href="../measure/index.html">測度論</a>——Lebesgue 積分是 Riemann 積分的推廣；
+        「一致收斂 $\Rightarrow$ 可積」的證明需要測度論的語言。</li>
+        <li><a href="../probstat/index.html">機率統計</a>——第 11 章的 Weierstrass 證明
+        用到二項分布；<strong>大數法則</strong>與 CLT 也建立在極限定理之上。</li>
+        <li><a href="../logic/index.html">邏輯</a>——「排中律」是實數完备性的邏輯對應物。</li>
+        <li><a href="../sets/index.html">集合論</a>——第 8 章的「序列緊緻」是集合論的敘述。</li>
+        <li><a href="../linalg/index.html">線性代數</a>——Cauchy–Schwarz 的兩個版本
+        （第 9.3 節與線性代數書第 9 章）是同一個不等式。</li>
+        <li><a href="../geometry/index.html">幾何學</a>——曲線的切線與微積分密切相關。</li>
+        <li><a href="../algebra/index.html">代數學</a>——本書的「$0/0$ 型極限」需要代數層的
+        分式運算。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/Limits.lean</code>、<code>RealAnalysis.lean</code>、
+      <code>Topology.lean</code>、<code>GenTopology.lean</code>、
+      <code>MetricCompact.lean</code>、<code>CompactInterval.lean</code>、
+      <code>Series.lean</code>、<code>UniformLimit.lean</code>、
+      <code>TermwiseSeries.lean</code>、<code>TaylorN.lean</code>、
+      <code>Weierstrass.lean</code>。</p>
+      <p>用 <code>#print axioms EVT</code> 你會看到它依賴實數的<strong>完備性公理</strong>；
+      用 <code>#print axioms lim_add</code> 則看不到——那是零公理的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>ε–δ 極限</strong>：$\delta$ 可依賴 $\varepsilon$；對一般距離空間成立。</li>
+      <li><strong>導數</strong> = 差商的極限；可導 $\Rightarrow$ 連續；Fermat 引理。</li>
+      <li><strong>EVT / IVT / Rolle / MVT</strong>：本庫唯一需要<strong>完备性</strong>的地方。</li>
+      <li><strong>Cauchy MVT</strong> $\Rightarrow$ <strong>L'Hôpital 法則</strong>。</li>
+      <li><strong>拓撲</strong>：開集、閉集、連續 $\iff$ 開集原像開、<strong>Heine–Borel</strong>。</li>
+      <li><strong>級數</strong>：部分和、判別法、絕對收斂、$\exp$、幾何級數。</li>
+      <li><strong>一致收斂</strong>：M 判別法、逐項積分與微分、冪級數。</li>
+      <li><strong>Taylor 定理</strong>與 <strong>Weierstrass 逼近定理</strong>。</li>
+    </ul>
+  </div>
+</section>

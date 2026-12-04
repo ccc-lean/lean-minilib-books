@@ -1,0 +1,157 @@
+<section class="sec" id="s1">
+  <h2>11.1 想法：用多項式去逼近曲線 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">多項式很單純：可以精確求導、可以精確積分。那就用它們來近似一般的函數。</p>
+
+    <p>Taylor 展開的想法是：選一個點 $a$，用在那裡的<strong>各階導數</strong>造一個多項式，
+    使得它和 $f$ 在 $a$ 處「吻合到最高可能的多階」。</p>
+
+    <div class="math-block">$$
+    T_n(x) \;=\; f(a) + f'(a)(x-a) + \frac{f''(a)}{2!}(x-a)^2 + \dots + \frac{f^{(n)}(a)}{n!}(x-a)^n
+    $$</div>
+
+    <div class="box note">
+      <div class="hd">吻合到第幾階？</div>
+      <p>$T_n$ 滿足 $T_n(a) = f(a)$、$T_n'(a) = f'(a)$、…、$T_n^{(n)}(a) = f^{(n)}(a)$。
+      也就是說 $f - T_n$ 在 $a$ 處有「高階零點」。</p>
+    </div>
+
+    <p>那麼誤差 $f(x) - T_n(x)$ 有多大？這才是重點——它決定了 Taylor 展開好不好用。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 拉格朗日餘項 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Taylor 定理，Lagrange 餘項）</div>
+      <p>設 $f, f', \dots, f^{(n)}$ 在 $[a,x]$ 上可微，$f^{(n+1)}$ 在 $(a,x)$ 內存在。
+      則存在 $\xi \in (a,x)$ 使得</p>
+      <div class="math-block">$$
+      f(x) - T_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}\,(x-a)^{n+1}.
+      $$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這個定理的威力</div>
+      <p>它把「誤差」寫成「高階導數在<strong>某個</strong>點的值 × 一個已知的因子」。
+      如果 $f^{(n+1)}$ 有界（設 $\le M$），立刻得到</p>
+      <div class="math-block">$$|f(x) - T_n(x)| \le \frac{M\,|x-a|^{n+1}}{(n+1)!}.$$</div>
+      <p>這是一個<strong>可以計算的誤差上界</strong>——只要 $|x-a|$ 不太大，$n$ 稍大就能把誤差壓到任意小。</p>
+    </div>
+
+    <h3>證明的 idea：又一次 Rolle 定理</h3>
+    <ol style="margin:.3rem 0">
+      <li>令 $N = f(x) - T_n(x)$，取 $M = \dfrac{N}{(x-a)^{n+1}}$，構造</li>
+      <div class="math-block">$$g(t) = f(x) - T_n(t) - M\,(x-t)^{n+1}.$$</div>
+      <li>可以驗證 $g(a) = 0$（由 $M$ 的定義）且 $g(x) = 0$（$T_n(x)$ 的定義）。</li>
+      <li>對 $g$ 用 Rolle 定理：存在 $\xi\in(a,x)$ 使 $g'(\xi)=0$。</li>
+      <li>計算 $g'$：它含有因子 $(x-\xi)^n$，而 $x - \xi \ne 0$，所以可以約掉，得到
+      $f^{(n+1)}(\xi) = M(n+1)!$，代回 $M$ 的定義即得結論。$\blacksquare$</li>
+    </ol>
+
+    {{lean:taylor2|對照：二階 Taylor 定理}}
+
+    <div class="box ex">
+      <div class="hd">例：$e^x$ 的誤差估計</div>
+      <p>對 $\exp$，$f^{(n+1)} = \exp$，所以</p>
+      <div class="math-block">$$\left|e^x - \sum_{k=0}^{n}\frac{x^k}{k!}\right| \le e^{|x|}\frac{|x|^{n+1}}{(n+1)!}.$$</div>
+      <p>取 $x=1$：$e \approx \sum_{k=0}^{n}\frac{1}{k!}$，誤差 $\le e\cdot\frac{1}{(n+1)!}$。
+      算到 $n = 10$，誤差已經小於 $10^{-6}$。</p>
+    </div>
+
+    {{lean:exp_taylor|對照：exp 的 Taylor 展開誤差}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 高階 Taylor 定理 <span class="tag">一般化</span></h2>
+  <div class="body">
+    <p class="lead">前面的 $T_n$ 是用「$f, f', \dots, f^{(n)}$ 在同一個點 $a$ 的值」組成的。
+    更一般地，可以讓係數分散在整個區間上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（$n$ 階 Taylor 定理）</div>
+      <p>設 $f, f', \dots, f^{(n)}$ 在 $[a,x]$ 上可微。則存在 $\xi \in (a,x)$ 使</p>
+      <div class="math-block">$$
+      f(x) - \sum_{k=0}^{n}\frac{f^{(k)}(a)}{k!}(x-a)^k
+      = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1}.
+      $$</div>
+    </div>
+
+    <p>證明的 idea 與 $n=1$ 完全平行，只是把「$f(t)$」換成「Taylor 部分和 $S(t)$」，
+    並用歸納法證明 $S'(t) = f'(t) + \dots + f^{(n)}(t)\dfrac{(x-t)^{n-1}}{(n-1)!}$。</p>
+
+    {{lean:taylor|對照：n 階 Taylor 定理}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 L'Hôpital 法則 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">$0/0$ 型與 $\infty/\infty$ 型極限的萬能钥匙。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（L'Hôpital 法則）</div>
+      <p>設 $f(a) = g(a) = 0$，$f, g$ 在 $a$ 附近可微，$g'(x)\ne0$（$x \ne a$），
+      且 $\displaystyle\lim_{x\to a}\frac{f'(x)}{g'(x)} = L$。則</p>
+      <div class="math-block">$$\lim_{x\to a}\frac{f(x)}{g(x)} = L.$$</div>
+    </div>
+
+    <h3>證明的 idea：Cauchy 中值定理</h3>
+    <p>對 $x \ne a$，由 Cauchy 中值定理，存在 $c$ 介於 $a$ 和 $x$ 之間，使</p>
+    <div class="math-block">$$
+    \frac{f(x)-f(a)}{g(x)-g(a)} = \frac{f'(c)}{g'(c)}.
+    $$</div>
+    <p>（這裡用了 $f(a)=g(a)=0$。）右邊在 $c \to a$ 時趨近 $L$。$\blacksquare$</p>
+
+    {{lean:lhopital|對照：L'Hôpital 法則}}
+
+    <div class="box ex">
+      <div class="hd">例 1：$0/0$ 型</div>
+      <p>$$\lim_{x\to0}\frac{\sin x}{x}
+      = \lim_{x\to0}\frac{\cos x}{1} = 1.$$</div>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 2：$0/0$ 型（需要合併）</div>
+      <p>$$\lim_{x\to0}\frac{\sin x - x}{x^3}
+      = \lim_{x\to0}\frac{\cos x - 1}{3x^2}
+      = \lim_{x\to0}\frac{-\sin x}{6x}
+      = \lim_{x\to0}\frac{-\cos x}{6} = -\frac16.$$</p>
+      <p>這裡連續用了三次 L'Hôpital；每一都要重新檢查條件（分子分母在 $0$ 都為 $0$，
+      分母的導數不為 $0$）。也可以用 $\cos x - 1 = -2\sin^2(x/2)$ 做一次手算再套一次 L'Hôpital。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 3：$\infty/\infty$ 型</div>
+      <p>$$\lim_{x\to\infty}\frac{x}{\ln x}
+      = \lim_{x\to\infty}\frac{1}{1/x} = \lim_{x\to\infty} x = +\infty.$$</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">L'Hôpital 的常見誤用</div>
+      <p>它是<strong>充分</strong>條件，不是必要條件。而且要小心：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$\frac{f'}{g'}$ 的極限必須<strong>存在</strong>（否則不能用）。</li>
+        <li>分子分母同時趨近 $0$ 或同時趨近 $\pm\infty$ 才能用；
+        一個趨近 $0$、另一個趨近 $\infty$ 時<strong>不能用</strong>。</li>
+        <li>每次套用都要重新檢查條件。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>Taylor 多項式 $T_n$ 用 $a$ 處的各階導數組成，讓 $f - T_n$ 在 $a$ 處有高階零點。</li>
+      <li><strong>拉格朗日餘項</strong>：$f(x)-T_n(x) = \dfrac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1}$，
+      $\xi\in(a,x)$——證明用 Rolle 定理。</li>
+      <li>誤差估計 $\le \dfrac{M|x-a|^{n+1}}{(n+1)!}$ 是 Taylor 展開實用性的來源。</li>
+      <li><strong>L'Hôpital</strong>：$\frac{f'}{g'}$ 有極限 $L$ ⇒ $\frac fg$ 也有極限 $L$；
+      證明用 Cauchy 中值定理。</li>
+    </ul>
+  </div>
+</section>

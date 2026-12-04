@@ -1,0 +1,186 @@
+<section class="sec" id="s1">
+  <h2>8.1 正交性與正交補 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「垂直」在無限維仍然說得清。</p>
+
+    <div class="box def">
+      <div class="hd">定義（正交、正交補）</div>
+      <p>$u\perp v$ 若 $\langle u,v\rangle=0$。</p>
+      <p>$N^\perp=\{x:\langle x,n\rangle=0\ \forall n\in N\}$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理的推論）</div>
+      <p>若 $u\perp v$ 則 $\|u+v\|^2=\|u\|^2+\|v\|^2$；反之若等號成立則 $u\perp v$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">分解：$V=N\oplus N^\perp$</div>
+      <p>在 Hilbert 空間裡，每個 $x$ 都可<strong>唯一</strong>寫成</p>
+      <div class="math-block">$$x=y+z,\qquad y\in N,\ z\in N^\perp.$$</div>
+      <p>$y$ 稱為 $x$ 在 $N$ 上的<strong>正交投影</strong> $P_Nx$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 正交投影定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「離 $x$ 最近的點」與「垂直落腳點」是同一件事。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（最近點 ⇒ 正交）</div>
+      <p>若 $N$ 是閉線性子空間，$y$ 是 $x$ 在 $N$ 中的最近點，則 $x-y\perp N$。</p>
+    </div>
+
+    {{lean:c8_proj_orth}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：往旁邊挪一步</div>
+      <p>若 $x-y$ 不垂直於某個 $k\in N$，則沿 $k$ 的方向挪動一小步會讓距離<strong>更短</strong>：</p>
+      <div class="math-block">$$\|x-(y+tk)\|^2=\|x-y\|^2-2t\langle x-y,k\rangle+t^2\|k\|^2.$$</div>
+      <p>取 $t=\langle x-y,k\rangle/\|k\|^2$ 就嚴格小於 $\|x-y\|^2$，矛盾。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（投影存在）</div>
+      <p>若 $V$ 完备、$N$ 是閉線性子空間，則對每個 $x\in V$ 存在 $y\in N$ 使
+      $x-y\perp N$。而且 $y$ 唯一。</p>
+    </div>
+
+    {{lean:c8_projection}}
+
+    <div class="box note">
+      <div class="hd">正交投影的兩個性質</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>最近點</strong>：$P_Nx$ 是 $N$ 中離 $x$ 最近的點。</li>
+        <li><strong>正交</strong>：$x-P_Nx\perp N$。</li>
+      </ol>
+      <p>唯一性來自：若 $y_1,y_2$ 都是最近點，則 $y_1-y_2\in N$ 且
+      $y_1-y_2\perp N$，故 $\|y_1-y_2\|^2=0$。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$L^2$ 上的最佳逼近</div>
+      <p>令 $N$ = 連續函數構成的子空間（在 $L^2$ 中）。它在 $L^2$ 中<strong>不閉</strong>，
+      所以 $L^2$ 中每個函數<strong>都</strong>有一個連續最佳逼近 $g$，滿足
+      $\|f-g\|_2$ 最小且 $f-g$ 與每個連續函數正交。</p>
+      <p>但 $C[0,1]$ 配 $\int fg$ <strong>不完备</strong>，所以那裡的最近點可能不存在——
+      這把第 7 章的「完备性是唯一額外條件」說得非常具體。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Riesz 表示定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">Hilbert 空間裡，每個連續線性泛函都是「一次內積」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Riesz 表示定理）</div>
+      <p>若 $V$ 是完备內積空間，$f:V\to\mathbb{R}$ 是有界線性泛函，
+      則存在<strong>唯一</strong>的 $z\in V$ 使</p>
+      <div class="math-block">$$f(v)=\langle v,z\rangle\qquad\forall v\in V.$$</div>
+    </div>
+
+    {{lean:c8_riesz}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：先處理核，再處理商</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$\ker f$ 是閉線性子空間（$f$ 連續）。</li>
+        <li>取 $x_0$ 使 $f(x_0)\ne0$，令 $w=x_0-P_{\ker f}x_0$，則 $w\perp\ker f$ 且 $f(w)=f(x_0)\ne0$。</li>
+        <li>定義 $z=\dfrac{f(w)}{\langle w,w\rangle}\,w$，則直接計算得 $\langle v,z\rangle=f(v)$。</li>
+        <li>唯一性：若 $\langle v,z\rangle=\langle v,z'\rangle$ 對所有 $v$ 成立，取 $v=z-z'$ 得
+        $\|z-z'\|^2=0$。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼這是全書的高峰之一</div>
+      <p>它說明在 Hilbert 空間中，<strong>函數與向量是同一件事</strong>：
+      對偶空間 $V^*$ 與 $V$ 本身<strong>同構</strong>（共軛線性地）。</p>
+      <p>對照第 5 章：一般的 Banach 空間裡，對偶空間 $X^*$ 只是<strong>更大</strong>的空間
+      （對偶永遠是 Banach 空間）；只有當 $X$ 是 Hilbert 空間時，它才會「回到原處」。</p>
+      <p>第 11 章的 Plancherel 定理正是這個現象的應用：傅立葉轉換是 $L^2$ 上的酉算子，
+      而「酉」正是用內積語言寫下的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 標準正交系、Bessel 不等式與 Parseval <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把向量在正交方向上「量」出來，加回來。</p>
+
+    <div class="box def">
+      <div class="hd">定義（標準正交系）</div>
+      <p>$(e_i)$ 是標準正交系若 $\langle e_i,e_j\rangle=\delta_{ij}$。</p>
+      <p>對 $u\in V$，定義<strong>傅立葉係數</strong> $c_i=\langle u,e_i\rangle$，
+      以及部分和 $S_n=\sum_{i<n}c_ie_i$。</p>
+    </div>
+
+    {{lean:c8_psumv}}
+
+    <div class="box thm">
+      <div class="hd">定理（Bessel 不等式）</div>
+      <p>$$\sum_{i<n}c_i^2\le\|u\|^2.$$</p>
+    </div>
+
+    {{lean:c8_bessel_h}}
+
+    {{lean:c8_inner_bessel}}
+
+    <div class="box thm">
+      <div class="hd">定理（距離平方公式）</div>
+      <p>$$\|u-S_n\|^2=\|u\|^2-\sum_{i<n}c_i^2.$$</p>
+    </div>
+
+    {{lean:c8_dist_sq_partial}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：把 $u$ 拆成「已量到的」與「剩餘」</div>
+      <p>展開 $\|u-S_n\|^2$：交叉項 $\langle u-S_n,S_n\rangle$ 因為 $u-S_n\perp e_i$（$i<n$）而消失，
+      只剩 $\|u\|^2-\sum c_i^2$。</p>
+      <p>「剩餘垂直於所有已用方向」正是第 8.2 節的正交投影性質。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Parseval 恆等式）</div>
+      <p>$$\sum_{i<n}c_i^2\ \longrightarrow\ \|u\|^2
+      \quad\Longleftrightarrow\quad S_n\to u.$$</p>
+    </div>
+
+    {{lean:c8_parseval_iff}}
+
+    <div class="box note">
+      <div class="hd">「完備正交系」的兩種說法</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>展開說法</strong>：每個 $u\in V$ 都可寫成 $u=\sum c_ie_i$。</li>
+        <li><strong>能量說法</strong>：對每個 $u$，$\sum c_i^2=\|u\|^2$。</li>
+      </ul>
+      <p>由距離平方公式，兩者<strong>完全等價</strong>——這就是 Parseval 定理的內容。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Parseval 是「能量守恆」</div>
+      <p>把 $u$ 想成能量為 $\|u\|^2$ 的狀態。$c_i^2$ 是它在方向 $e_i$ 上的能量分量。
+      Parseval 說：<strong>各方向分量之和剛好等於總能量</strong>。</p>
+      <p>第 10 章的傅立葉級數正是這個原理的具體版本：
+      $\int|f|^2=\sum_n|\hat f(n)|^2$——「時域能量 = 頻域能量」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>正交投影</strong>：最近點 ⇔ 正交落腳；存在性需完备 + 閉子空間。</li>
+      <li><strong>Riesz 表示定理</strong>：$f(v)=\langle v,z\rangle$，$z$ 唯一。</li>
+      <li><strong>Bessel 不等式</strong>：$\sum_{i<n}c_i^2\le\|u\|^2$。</li>
+      <li><strong>Parseval</strong>：$S_n\to u\iff\sum c_i^2\to\|u\|^2$——能量守恆。</li>
+      <li>Hilbert 空間的對偶 $V^*\cong V$；一般 Banach 空間則不然。</li>
+    </ul>
+  </div>
+</section>

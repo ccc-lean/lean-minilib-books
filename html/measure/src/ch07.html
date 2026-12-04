@@ -1,0 +1,160 @@
+<section class="sec" id="s1">
+  <h2>7.1 有限部分聯集 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">把可數的問題，先壓縮成有限的。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{finU}\,A\,n = A_0\cup A_1\cup\cdots\cup A_{n-1}.$$</p>
+    </div>
+
+    {{lean:ct_finu|對照：有限部分聯集}}
+
+    {{lean:ct_file_head|對照：CaraTheorem.lean 的檔頭}}
+
+    {{lean:ct_mem_finu|對照：有限部分聯集的成員判準}}
+
+    {{lean:ct_finu_subset_iunion|對照：有限部分聯集含於可數聯集}}
+
+    <div class="box thm">
+      <div class="hd">定理（有限部分聯集可測）</div>
+      <p>若每個 $A_n$ 可測，則每個 $\mathrm{finU}\,A\,n$ 可測。</p>
+    </div>
+
+    {{lean:ct_iscara_finu|對照：有限部分聯集可測}}
+
+    <div class="box thm">
+      <div class="hd">定理（有限部分的加法）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t\cap\mathrm{finU}\,A\,n) = \sum_{k&lt;n}\mu^*(t\cap A_k).$$</div>
+    </div>
+
+    {{lean:ct_measure_inter_finu|對照：有限部分的加法}}
+
+    <div class="box note">
+      <div class="hd">這個定理的用法</div>
+      <p>它是「無窮 → 有限」的橋：
+      <strong>先</strong>用有限可加把 $n$ 項加起來，
+      <strong>再</strong>讓 $n\to\infty$。</p>
+      <p>這與第 3 章的「有限部分聯集 $\mathrm{accum}$ + 由下連續」是同一個思路。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 關鍵估計 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（關鍵估計）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則對每個 $t$ 存在 $L$ 使</p>
+      <div class="math-block">$$\sum_k\mu^*(t\cap A_k) = L, \qquad
+      L+\mu^*(t\setminus U)\le\mu^*(t), \qquad \mu^*(t\cap U)\le L,$$</div>
+      <p>其中 $U=\bigcup_n A_n$。</p>
+    </div>
+
+    {{lean:ct_cara_key|對照：關鍵估計}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>由 <code>measure_inter_finU</code>，部分和是 $\sum_{k&lt;n}\mu^*(t\cap A_k)$；</li>
+      <li>這些部分和<strong>遞增且有上界</strong>（由次可加），
+      所以收斂到某個 $L$；</li>
+      <li>用「$t$ 被切成 $(t\cap U)$ 與 $(t\setminus U)$」與外測度的次可加，
+      得到兩個不等式。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">收斂到有限值 $L$ 是關鍵</div>
+      <p>注意 $L$ 是<strong>有限的實數</strong>。
+      這是「本庫的測度是有限值」的假設第一次發揮作用的地方——
+      如果允許 $+\infty$，這裡就要分情況討論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 Carathéodory 定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可數聯集可測）</div>
+      <p>若每個 $A_n$ 可測，則 $\bigcup_n A_n$ 可測。</p>
+    </div>
+
+    {{lean:ct_iscara_iunion|對照：可數聯集可測}}
+
+    <h3>證明的 idea：先化成兩兩不交</h3>
+    <p>一般的 $(A_n)$ 可能互相重疊，無法直接用可數可加。
+    技巧是改用「<strong>新增加的部分</strong>」：</p>
+    <div class="math-block">$$B_n = A_n\setminus\mathrm{finU}\,A\,n.$$</div>
+    <p>則：</p>
+    <ul style="margin:.3rem 0 0">
+      <li>$(B_n)$ <strong>兩兩不交</strong>；</li>
+      <li>$\bigcup_n B_n = \bigcup_n A_n$（每個 $A_n$ 的元素都會在某個 $B_k$ 中首次出現）；</li>
+      <li>每個 $B_n$ 可測（是有限個可測集合的差集）。</li>
+    </ul>
+
+    <div class="box thm">
+      <div class="hd">定理（兩兩不交時的可數聯集）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則 $\bigcup_n A_n$ 可測。</p>
+    </div>
+
+    {{lean:ct_iscara_iunion_pairwise|對照：兩兩不交時的可數聯集可測}}
+
+    <div class="box thm">
+      <div class="hd">定理（可數可加）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則</p>
+      <div class="math-block">$$\sum_n\mu^*(A_n) = \mu^*\Bigl(\bigcup_n A_n\Bigr).$$</div>
+    </div>
+
+    {{lean:ct_cara_countable_add|對照：可數可加性}}
+
+    <div class="box note">
+      <div class="hd">注意「等號」是怎麼來的</div>
+      <p>外測度只給了<strong>不等式</strong> $\le$（第 5 章）。
+      現在變成等號，是因為在可測集合上，
+      Carathéodory 判準讓我們能<strong>精確地</strong>加起來。</p>
+      <p>這正是整個理論的<strong>核心機制</strong>：
+      外測度提供上界，可測性提供精確性。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 σ-代數與測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（Carathéodory σ-代數）</div>
+      <p>$$\mathcal{M}_{\mu^*} = \{s : s \text{ 是 Carathéodory 可測的}\}.$$</p>
+    </div>
+
+    {{lean:ct_carasigma|對照：Carathéodory σ-代數}}
+
+    <div class="box thm">
+      <div class="hd">定理（Carathéodory 定理）</div>
+      <p>$\mu^*$ 限制在 $\mathcal{M}_{\mu^*}$ 上，是一個測度。</p>
+    </div>
+
+    {{lean:ct_tomeasure|對照：Carathéodory 定理}}
+
+    <div class="box note">
+      <div class="hd">整個理論的成果</div>
+      <p>我們從<strong>任意</strong>外測度出發，
+      得到了一個 σ-代數 $\mathcal{M}_{\mu^*}$ 和其上的測度。</p>
+      <p>這是一個<strong>構造性</strong>的定理：
+      「可測集」不是被假設的，而是被<strong>推導</strong>出來的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>有限部分聯集</strong> <code>finU</code>：把可數壓縮成有限的橋。</li>
+      <li><strong>關鍵估計</strong>（<code>cara_key</code>）：部分和收斂到有限的 $L$。</li>
+      <li><strong>可數聯集可測</strong>：先化成兩兩不交（去掉已出現的部分）。</li>
+      <li><strong>可數可加</strong>：在可測集合上，外測度的不等式變成等號。</li>
+      <li><strong>Carathéodory 定理</strong>：外測度 → σ-代數 + 測度。</li>
+    </ul>
+  </div>
+</section>

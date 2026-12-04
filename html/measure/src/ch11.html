@@ -1,0 +1,117 @@
+<section class="sec" id="s1">
+  <h2>11.1 可測函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「幾乎所有點」的語言。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可測函數）</div>
+      <p>$f:X\to\mathbb{R}$ 是 <strong>可測</strong>的，若對每個 $c\in\mathbb{R}$，
+      超水平集 $\{x : c&lt;f(x)\}$ 都可測。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼用「超水平集」</div>
+      <p>因為它是<strong>最弱</strong>的要求：只要「$f$ 大於某個數」的集合都可測，
+      其他一切（等於、小於、大於等於）都能用集合運算推出來。</p>
+      <p>而且這讓可測性的問題<strong>歸結</strong>到集合的可測性——
+      也就是 σ-代數的封閉性。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">和機率論的關係</div>
+      <p>「隨機變數」在機率論裡就是「可測函數」；
+      「幾乎 surely 等價」就是「差集是零測集」。</p>
+      <p>所以測度論是機率論的<strong>基礎</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 可測函數的代數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">可測函數對代數運算封閉。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f,g$ 可測，則：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$f+g$、$f-g$ 可測；</li>
+        <li>$c\cdot f$ 可測（$c\ge0$）；</li>
+      </ul>
+      <p>若 $f,g$ 可測，則 $\max(f,g)$、$|f|$ 可測；
+      常數函數可測；$f$ 可測時 $\{f\ge d\}$ 可測。</p>
+    </div>
+
+    {{lean:mc2_meas_add|對照：可測函數對加法封閉}}
+
+    {{lean:mc2_meas_sub|對照：可測函數對減法封閉}}
+
+    {{lean:mc2_meas_neg|對照：可測函數對取負封閉}}
+
+    {{lean:mc2_meas_smul|對照：可測函數對非負倍數封閉}}
+
+    {{lean:mc2_meas_max|對照：可測函數對 max 封閉}}
+
+    {{lean:mc2_meas_abs|對照：可測函數對絕對值封閉}}
+
+    {{lean:mc2_meas_const|對照：常數函數可測}}
+
+    {{lean:mc2_meas_ge|對照：{f ≥ d} 可測}}
+
+    <div class="box note">
+      <div class="hd">「$f+g$ 可測」為什麼需要技巧</div>
+      <p>因為 $\{f+g>c\}$ 沒有直接的可加分解。
+      本庫的解法是<strong>用一個稠密的二進位格點</strong>把不等式拆開：</p>
+      <div class="math-block">$$\{f+g>c\} = \bigcup_{n,k}\Bigl(\{f>q_{nk}\}\cap\{g>c-q_{nk}\}\Bigr).$$</div>
+      <p>因為 $f+g>c$ 等價於「存在某個 $q_{nk}$ 使 $f>q_{nk}$ 且 $g>c-q_{nk}$」——
+      而這正是「$q_{nk}$ 稠密」的用處。</p>
+    </div>
+
+    {{lean:mc2_qd|對照：二進位格點}}
+
+    {{lean:mc2_dense_q|對照：二進位格點的稠密性}}
+
+    {{lean:mc2_file_head|對照：MeasClosure.lean 的檔頭}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 上確界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可測函數族的上確界可測）</div>
+      <p>若 $(F_k)$ 是可測函數的可數族，且逐點有上界，則</p>
+      <div class="math-block">$$x\mapsto\sup_k F_k(x)$$</div>
+      <p>可測。</p>
+    </div>
+
+    {{lean:mc2_supseq|對照：上確界的構造}}
+
+    {{lean:mc2_meas_sup|對照：可測函數族的上確界可測}}
+
+    <h3>證明的 idea</h3>
+    <p>關鍵恆等式：</p>
+    <div class="math-block">$$\Bigl\{\sup_k F_k>c\Bigr\} = \bigcup_k\{F_k>c\}.$$</div>
+    <p>（因為 $\sup > c$ 等價於「有一項大於 $c$」。）</p>
+
+    <div class="box note">
+      <div class="hd">「上確界」是極限的離散版</div>
+      <p>連續函數的上確界（在每個點取鄰域上的上界）是極限；
+      可數族的上確界則是「離散的極限」。</p>
+      <p>有了它，<strong>單調收斂定理</strong>（$f_n\uparrow f$ 的極限可測）
+      才有基礎——那是積分理論的引擎。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可測函數</strong>：所有超水平集 $\{f>c\}$ 可測。</li>
+      <li>可測函數對 $+$、$-$、$\times$（$c\ge0$）、$\max$、$|\cdot|$ 封閉。</li>
+      <li>證明「$f+g$ 可測」需要<strong>稠密的二進位格點</strong>。</li>
+      <li><strong>上確界</strong>可測 → 單調收斂定理的基礎。</li>
+    </ul>
+  </div>
+</section>

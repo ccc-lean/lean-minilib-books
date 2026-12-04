@@ -1,0 +1,150 @@
+<section class="sec" id="s1">
+  <h2>10.1 半直線的可測性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">最難的一步：證明 $(-\infty,c]$ 是可測的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（半直線）</div>
+      <p>$$(-\infty,c] = \{x : x\le c\}.$$</p>
+    </div>
+
+    {{lean:lm_iic|對照：半直線的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼這是最難的一步</div>
+      <p>因為 $\lambda^*$ 是用「區間覆蓋」定義的，而 $(-\infty,c]$ 是<strong>無界的</strong>——
+      要覆蓋它，總長必須無窮大。</p>
+      <p>所以必須證明：不管怎麼覆蓋 $\lambda^*(t)$，
+      切開之後的兩塊加起來<strong>不會超過</strong> $\lambda^*(t)$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">引理（切開區間）</div>
+      <p>區間 $(a,b)$ 可以在 $c$ 處切成兩段，總長至多 $(b-a)+\delta$。</p>
+    </div>
+
+    {{lean:lm_split_length|對照：在 c 處切開區間}}
+
+    <div class="box thm">
+      <div class="hd">定理（半直線可測）</div>
+      <p>$(-\infty,c]$ 是 Carathéodory 可測的。</p>
+    </div>
+
+    {{lean:lm_iscara_iic|對照：半直線可測}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取一個覆蓋 $t$ 的區間列 $(a_n,b_n)$，總長 $&lt;\lambda^*(t)+\varepsilon$；</li>
+      <li>把每個區間在 $c$ 處切成兩段，多出的長度 $\delta_n$ 讓
+      $\sum_n\delta_n = \varepsilon$；</li>
+      <li>切出來的兩組區間分別覆蓋 $t\cap(-\infty,c]$ 與 $t\setminus(-\infty,c]$；</li>
+      <li>所以 $\lambda^*(t\cap(-\infty,c])+\lambda^*(t\setminus(-\infty,c])\le\lambda^*(t)+\varepsilon$；</li>
+      <li>令 $\varepsilon\to0$。</li>
+    </ol>
+
+    {{lean:lm_le_of_forall_pos_le2|對照：ε-引理（兩側版）}}
+
+    <div class="box note">
+      <div class="hd">需要一個技術引理</div>
+      <p>第 5 步需要：非負數列的部分和有界 ⇒ 級數收斂到某個不超過該界的值。
+      這是實數完备性（單調收斂定理）的應用。</p>
+    </div>
+
+    {{lean:lm_exists_hassum_le|對照：有界非負級數收斂}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 區間與 Lebesgue 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（半開區間）</div>
+      <p>$$(p,q] = \{x : p&lt;x\le q\}.$$</p>
+    </div>
+
+    {{lean:lm_ioc|對照：半開區間的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$(p,q]$ 是 Carathéodory 可測的。</p>
+    </div>
+
+    {{lean:lm_iscara_ioc|對照：半開區間可測}}
+
+    <p>因為 $(p,q] = (-\infty,q]\setminus(-\infty,p]$，用差集的封閉性即可。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 測度）</div>
+      <p>$$\lambda := \lambda^*\big|_{\mathcal{M}_{\lambda^*}}$$——限制在 Carathéodory σ-代數上。</p>
+    </div>
+
+    {{lean:lm_lebesgue|對照：Lebesgue 測度}}
+
+    {{lean:lm_file_head|對照：LebesgueMeasure.lean 的檔頭}}
+
+    <div class="box thm">
+      <div class="hd">定理（區間的測度）</div>
+      <p>若 $0\le p\le q\le 1$，則</p>
+      <div class="math-block">$$\lambda((p,q]) = q-p.$$</div>
+    </div>
+
+    {{lean:lm_lebesgue_ioc|對照：λ((p,q]) = q − p}}
+
+    <div class="box note">
+      <div class="hd">從外測度到測度</div>
+      <p>外測度只給出上界 $\lambda^*((p,q])\le q-p$。
+      要得到<strong>等號</strong>，需要反向的估計——
+      用可數次可加：$\lambda((p,q])+\lambda([p,p])\ge\lambda([p,q])$，
+      而 $\lambda([p,p])=0$。</p>
+      <p>這說明「外測度 + 可測性」如何把上界變成精確值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 Lebesgue 測度是機率測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda(\mathbb{R}) = \lambda([0,1]) = 1.$$</p>
+    </div>
+
+    {{lean:lm_lebesgue_isprob|對照：Lebesgue 測度是機率測度}}
+
+    <div class="box note">
+      <div class="hd">這個定理的意義</div>
+      <p>它把 Lebesgue 測度<strong>正規化</strong>成了機率測度——
+      於是「在 $[0,1]$ 上隨機取一點」這件事，
+      就可以用 $\lambda$ 當作機率分布。</p>
+      <p>這正是機率統計書第 12 章的 Lebesgue 測度章節的基礎。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">整條推導鏈</div>
+      <pre class="mermaid">
+flowchart TD
+  A["區間覆蓋"] --> B["Lebesgue 外測度 λ*"]
+  B --> C["λ* 的可數次可加<br/>（第 8 章）"]
+  B --> D["λ*([p,q]) = q−p<br/>（第 9 章）"]
+  C --> E["Carathéodory 定理<br/>外測度 → 測度<br/>（第 7 章）"]
+  D --> F["半直線可測<br/>（第 10.1 節）"]
+  F --> G["λ((p,q]) = q−p<br/>（第 10.2 節）"]
+  E --> H["Lebesgue 測度 λ"]
+  G --> H
+  H --> I["λ(ℝ) = 1<br/>是機率測度"]
+      </pre>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>半直線可測</strong>是 Lebesgue 理論最難的一步：用「切開區間」控制誤差。</li>
+      <li>$(p,q]$ 可測；<strong>Lebesgue 測度</strong> $\lambda$ = $\lambda^*$ 限制在 Carathéodory σ-代數上。</li>
+      <li>$\lambda((p,q])=q-p$：外測度給上界，可測性給等號。</li>
+      <li>$\lambda(\mathbb{R})=1$：Lebesgue 測度是<strong>機率測度</strong>。</li>
+    </ul>
+  </div>
+</section>

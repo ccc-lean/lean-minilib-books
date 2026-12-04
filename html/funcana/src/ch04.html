@@ -1,0 +1,141 @@
+<section class="sec" id="s1">
+  <h2>4.1 範數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「長度」搬到任意向量空間上。</p>
+
+    <div class="box def">
+      <div class="hd">定義（賦範向量空間）</div>
+      <p>實向量空間 $V$ 加上一個<strong>範數</strong> $\|\cdot\|:V\to\mathbb{R}$，滿足：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\|u\|\ge0$；</li>
+        <li>$\|u\|=0\iff u=0$；</li>
+        <li>$\|cu\|=|c|\,\|u\|$（齊次）；</li>
+        <li>$\|u+v\|\le\|u\|+\|v\|$（三角不等式）。</li>
+      </ol>
+    </div>
+
+    {{lean:c4_normedvs}}
+
+    {{lean:c4_realnormed}}
+
+    <div class="box thm">
+      <div class="hd">定理（推論）</div>
+      <p>$$\|u-v\|=\|v-u\|, \qquad \|u-w\|\le\|u-v\|+\|v-w\|,$$</p>
+      <p>$$\bigl|\|u\|-\|v\|\bigr|\le\|u-v\|.$$</p>
+    </div>
+
+    {{lean:c4_norm_neg}}
+
+    {{lean:c4_norm_sub_comm}}
+
+    {{lean:c4_norm_sub_le}}
+
+    {{lean:c4_abs_norm_sub_le}}
+
+    <div class="box note">
+      <div class="hd">為什麼這些推論重要</div>
+      <p>它們讓範數空間成為<strong>度量空間</strong>（距離 $d(u,v)=\|u-v\|$）。
+      於是第 1 章說的「有限維的免費午餐失效」，
+      現在有了精確的語言。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 收斂、Cauchy 數列與完备性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$u_n\to L \iff \forall\varepsilon>0\ \exists N\ \forall n\ge N:\ \|u_n-L\|<\varepsilon.$$</p>
+      <p>$(u_n)$ 是 <strong>Cauchy 數列</strong>若 $\forall\varepsilon>0\ \exists N\
+      \forall m,n\ge N:\ \|u_m-u_n\|<\varepsilon$。</p>
+      <p>$V$ <strong>完備</strong>若每個 Cauchy 數列都收斂（在 $V$ 內）。</p>
+    </div>
+
+    {{lean:c4_tendsto}}
+
+    {{lean:c4_cauchy}}
+
+    {{lean:c4_complete}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>極限唯一；收斂 $\Rightarrow$ Cauchy。</p>
+    </div>
+
+    {{lean:c4_tendsto_unique}}
+
+    {{lean:c4_cauchy_of_tendsto}}
+
+    <div class="box thm">
+      <div class="hd">定理（$\mathbb{R}$ 是 Banach 空間）</div>
+      <p>$(\mathbb{R},|\cdot|)$ 是完備的。</p>
+    </div>
+
+    {{lean:c4_real_complete}}
+
+    <div class="box note">
+      <div class="hd">「Banach 空間」的命名</div>
+      <p>Banach 空間 = 完备的賦範向量空間。</p>
+      <p>「完备」是<strong>唯一</strong>需要假設的性質；其他所有結果
+      （極限唯一、級數收斂、算子理論）都從它推出來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 無限維的奇異幾何 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（度量空間與序緊緻）</div>
+      <p>$(X,d)$ 是度量空間若 $d(x,x)=0$、$d(x,y)=d(y,x)$、$d(x,z)\le d(x,y)+d(y,z)$。</p>
+      <p>$K$ <strong>序列緊緻</strong>若每個 $K$ 中的數列都有收斂到 $K$ 中某點的子序列。</p>
+    </div>
+
+    {{lean:c4_metricsp}}
+
+    {{lean:c4_conv}}
+
+    {{lean:c4_cauchym}}
+
+    {{lean:c4_seqcompact}}
+
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完備）</div>
+      <p>$K$ 序列緊緻，則 $K$ 中的 Cauchy 數列收斂到 $K$ 中的點。</p>
+    </div>
+
+    {{lean:c4_seqcompact_complete}}
+
+    <div class="box note">
+      <div class="hd">無限維球面的問題</div>
+      <p>在 $\ell^2$ 中，標準基底 $e_1,e_2,\dots$ 是<strong>有界</strong>的，
+      但沒有收斂子序列——因為 $\|e_m-e_n\|=\sqrt2$ 對 $m\ne n$。</p>
+      <p>所以<strong>單位球在無限維不緊緻</strong>。</p>
+      <p>而在 $\mathbb{R}^n$（有限維）裡，有界閉集<strong>就是</strong>緊緻的：</p>
+    </div>
+
+    {{lean:c4_heine_borel}}
+
+    {{lean:c4_compact_icc}}
+
+    <div class="box note">
+      <div class="hd">Heine–Borel 與緊緻性</div>
+      <p>「有界閉集 $\Leftrightarrow$ 緊緻」是 <strong>有限維</strong>的特權。
+      在無限維空間裡，「有界閉」<strong>不</strong>蘊含緊緻。</p>
+      <p>這是泛函分析與有限維分析的根本分水嶺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>賦範向量空間</strong>：非負、正定、齊次、三角不等式。</li>
+      <li><strong>Banach 空間</strong> = 完備的賦範空間；$\mathbb{R}$ 是 Banach 空間。</li>
+      <li>收斂 $\Rightarrow$ Cauchy；極限唯一。</li>
+      <li>序列緊緻 $\Rightarrow$ 完備；有界閉集緊緻<strong>只對有限維成立</strong>。</li>
+    </ul>
+  </div>
+</section>

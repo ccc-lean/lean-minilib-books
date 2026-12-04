@@ -1,0 +1,119 @@
+<section class="sec" id="s1">
+  <h2>7.1 有限群 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">元素只有有限多個的群——數得清的結構。</p>
+
+    <p>本庫把「有限群」表示成一個<strong>列舉</strong>：</p>
+
+    {{lean:fg_isenum|對照：有限群的定義（列舉）}}
+
+    <p>也就是說：給一個沒有重複的清單，而且清單包含群裡的<strong>所有</strong>元素。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼要這樣定義？</div>
+      <p>因為「有限群」要能<strong>數元素</strong>。列舉法直接給出
+      <code>elems.length</code> 就是群的「大小」。</p>
+      <p>而且它讓每個「數元素的論證」變成可以機械檢查的：把所有元素列出來，
+      證明它們落入某個分類。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 陪集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把群「平移」一下，得到陪集。</p>
+
+    <div class="box def">
+      <div class="hd">定義（陪集）</div>
+      <p>對子群 $H \le G$ 與元素 $a\in G$：</p>
+      <div class="math-block">$$aH = \{\,a\cdot h \mid h \in H\,\}.$$</div>
+    </div>
+
+    {{lean:fg_coset|對照：陪集的定義}}
+
+    <div class="box note">
+      <div class="hd">陪集的三個性質</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>等大小</strong>：$|aH| = |H|$（平移是雙射）。</li>
+        <li><strong>要麼相同、要麼不相交</strong>：$aH \cap bH \ne \varnothing \Rightarrow aH = bH$。</li>
+        <li><strong>要麼相同、要麼不相交</strong>也是說：$aH = bH \Rightarrow a^{-1}b \in H$。</li>
+      </ol>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（分割）</div>
+      <p>若 $S, T$ 不相交，則 $|S| + |T| \le |G|$；特別地，把 $G$ 分割成互不相交的陪集時，
+      陪集個數 $\times$ 每個陪集的大小 $=$ 群的大小。</p>
+    </div>
+
+    {{lean:fg_card_split|對照：分割定理}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 Lagrange 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">子群的大小一定整除群的大小。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Lagrange）</div>
+      <p>若 $H \le G$ 且 $G$ 有限，則 $|H|$ 整除 $|G|$，而且</p>
+      <div class="math-block">$$[G : H] = \frac{|G|}{|H|} = \text{陪集的個數}.$$</div>
+    </div>
+
+    {{lean:fg_lagrange|對照：Lagrange 定理}}
+
+    <div class="box ex">
+      <div class="hd">推論</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>元素的階</strong>：$g$ 的階 $\mathrm{ord}(g)$ 整除 $|G|$。</li>
+        <li>若 $|G| = p$ 是質數，則 $G$ 只有平凡子群 $\{1\}$ 與 $G$ 自己。</li>
+        <li>拉格朗日定理是所有「有限群」分類理論的起点。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Lagrange 定理的證明 idea</div>
+      <p>把 $G$ 分割成互不相交的陪集：</p>
+      <div class="math-block">$$G = a_1H \sqcup a_2H \sqcup \dots \sqcup a_kH$$</div>
+      <p>每個陪集大小都是 $|H|$，所以 $|G| = k\cdot|H|$。得證。</p>
+      <p>難點在於「陪集要麼相同、要麼不相交」這條——它是 Lagrange 定理真正的內容。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 素數階的子群 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$p$ 是質數」這個條件非常有力。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $|G| = p$ 是質數，且 $H \le G$，則 $H = \{1\}$ 或 $H = G$。</p>
+    </div>
+
+    <p>證明的 idea：由 Lagrange，$|H|$ 整除 $p$。而 $p$ 的因數只有 $1$ 和 $p$，
+    所以 $|H| = 1$ 或 $|H| = p$。</p>
+
+    {{lean:fg_subgroup_of_prime|對照：素數階的子群}}
+
+    <div class="box ex">
+      <div class="hd">應用：證明「乘法表是拉丁方」</div>
+      <p>要證明 $\{1,2,\dots,p\}$（模 $p$ 乘法）裡，每一行都是所有非零剩餘類的一個排列，
+      需要證明沒有零因子——那正是「$p$ 是質數 $\Rightarrow$ $\mathbb{Z}/p\mathbb{Z}$ 是域」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>有限群 = 一個不重複且窮盡的列舉。</li>
+      <li><strong>陪集</strong> $aH$：等大小；兩個陪集要麼相同、要麼不相交。</li>
+      <li><strong>Lagrange 定理</strong>：$|H|$ 整除 $|G|$；$[G:H] = |G|/|H|$。</li>
+      <li>推論：元素的階整除 $|G|$；$|G| = p$ 質數時只有平凡子群。</li>
+    </ul>
+  </div>
+</section>

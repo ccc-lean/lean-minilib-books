@@ -1,0 +1,145 @@
+<section class="sec" id="s1">
+  <h2>8.1 期望值 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「長期平均會落在哪裡」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（期望值）</div>
+      <p>在均勻模型上，隨機變數 $f$ 的期望值是</p>
+      <div class="math-block">$$E[f] = \frac{1}{n}\sum_{i=1}^{n} f(x_i).$$</div>
+    </div>
+
+    {{lean:dp_expectation|對照：期望值的定義}}
+
+    <p>注意：期望值<strong>就是</strong>第 5 章的平均數——
+    差別只在於現在 $f$ 是一個<strong>函數</strong>（隨機變數）。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（線性性）</div>
+      <p>$$E[f+g] = E[f]+E[g], \qquad E[c\cdot f] = c\cdot E[f].$$</p>
+    </div>
+
+    {{lean:dp_expectation_add|對照：期望值的加法線性性}}
+
+    {{lean:dp_expectation_const_mul|對照：期望值的齊次線性性}}
+
+    <div class="box note">
+      <div class="hd">線性性是期望值最重要的性質</div>
+      <p>它意味著：你可以把一個複雜的期望值<strong>拆開</strong>算，
+      每一項單獨算，最後加起來。</p>
+      <p>而且——這是關鍵——<strong>線性性不需要獨立性</strong>！
+      這是初學者最常搞錯的地方：$E[XY] = E[X]E[Y]$ <strong>需要</strong>獨立，
+      但 $E[X+Y] = E[X]+E[Y]$ <strong>永遠</strong>成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 平均數與變異數的平移、縮放 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{mean}(X+c) = \mathrm{mean}(X)+c, \qquad
+      \mathrm{Var}(X+c) = \mathrm{Var}(X),$$</p>
+      <p>$$\mathrm{Var}(cX) = c^2\,\mathrm{Var}(X).$$</p>
+    </div>
+
+    {{lean:dp_mean_add_const|對照：平均數的平移}}
+
+    {{lean:dp_variance_add_const|對照：變異數的平移不變性}}
+
+    {{lean:dp_variance_const_mul|對照：變異數的縮放}}
+
+    <div class="box note">
+      <div class="hd">兩個直覺</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>平移不改變散度</strong>：把所有資料都加上 $c$，只是整體平移，形狀不變。</li>
+        <li><strong>縮放平方變異數</strong>：把所有資料乘上 $c$，距離乘 $c$，平方後乘 $c^2$。</li>
+      </ul>
+      <p>這兩條在第 11 章很有用：中央極限定理要處理「標準化」後的變數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Markov 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「機率很小，但值可能很大」——用期望值控制它。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Markov 不等式）</div>
+      <p>若 $f\ge 0$ 且 $c>0$，則</p>
+      <div class="math-block">$$P(f\ge c)\le \frac{E[f]}{c}.$$</div>
+    </div>
+
+    {{lean:dp_markov|對照：Markov 不等式}}
+
+    <h3>證明的 idea</h3>
+    <p>在事件 $f\ge c$ 上，$f\ge c$；在事件外，$f\ge 0$。
+    所以<strong>處處</strong>有 $f \ge c\cdot\mathbb{1}_{f\ge c}$。
+    取期望值：</p>
+    <div class="math-block">$$
+  E[f] \ge c\cdot P(f\ge c).
+  $$</div>
+    <p>兩邊除以 $c$ 即得。</p>
+
+    <div class="box note">
+      <div class="hd">這個「指標函數」技巧</div>
+      <p>$\mathbb{1}_{A}$ 是<strong>指標函數</strong>：在 $A$ 上是 $1$，在 $A$ 外是 $0$。
+      它的妙用是：任何「關於事件 $A$ 的不等式」都可以寫成
+      「一個函數 $\ge c\cdot\mathbb{1}_A$」，然後取期望值。</p>
+      <p>這是整個機率論最常用的<strong>一擊</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>若 $X\ge 0$ 且 $E[X]=1$，則 $P(X\ge 10)\le 1/10$。</p>
+      <p>所以「期望值是 1」的變數，很少會大到 10 以上。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 Chebyshev 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 Markov 不等式用在「偏差的平方」上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Chebyshev 不等式）</div>
+      <p>若 $c>0$，則</p>
+      <div class="math-block">$$P\bigl((X-\mathrm{mean}(X))^2\ge c\bigr)\le \frac{\mathrm{Var}(X)}{c}.$$</div>
+    </div>
+
+    {{lean:dp_chebyshev|對照：Chebyshev 不等式}}
+
+    <h3>證明的 idea</h3>
+    <p>對 $g = (X-\mathrm{mean})^2$（非負）套用 Markov 不等式，並用
+    $E[g] = \mathrm{Var}(X)$（第 5 章的公式）。</p>
+
+    <div class="box note">
+      <div class="hd">等價的「距離」版本</div>
+      <p>把 $c$ 換成 $t^2$，用 $a^2\ge b^2 \iff a\ge b$（$a,b\ge0$）：</p>
+      <div class="math-block">$$P\bigl(|X-\mathrm{mean}(X)|\ge t\bigr)\le \frac{\mathrm{Var}(X)}{t^2}.$$</div>
+      <p>這才是教科書上的常見寫法。它的意義是：
+      <strong>變異數越小，變數就越集中在平均數附近</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>若 $\mathrm{Var}(X)=1$，則 $P(|X-\mathrm{mean}(X)|\ge 10)\le 1/100$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>期望值</strong> = 隨機變數的平均；<strong>線性性</strong>永遠成立（不需要獨立）。</li>
+      <li>平移不改變變異數；縮放 $c$ 使變異數變成 $c^2$ 倍。</li>
+      <li><strong>Markov 不等式</strong>：$P(f\ge c)\le E[f]/c$（$f\ge0$）。</li>
+      <li><strong>Chebyshev 不等式</strong>：$P(|X-\mu|\ge t)\le \mathrm{Var}(X)/t^2$。</li>
+      <li>兩者都是「放寬事件 → 得到上界」的同一個技巧。</li>
+    </ul>
+  </div>
+</section>

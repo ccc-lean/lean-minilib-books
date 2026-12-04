@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　緊緻性與 Heine–Borel — 分析學：從極限到逼近定理</title>
+<meta name="description" content="度量空間、序列緊緻、Heine–Borel、閉區間緊緻">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 8 章　緊緻性與 Heine–Borel</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 度量空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">真正的「度量」：三條公理。</p>
+
+    <div class="box def">
+      <div class="hd">定義（度量空間）</div>
+      <p>$d:X\times X\to\mathbb{R}$ 是<strong>度量</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$d(x,x)=0$；</li>
+        <li>$d(x,y)=d(y,x)$；</li>
+        <li>$d(x,z)\le d(x,y)+d(y,z)$（三角不等式）。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照：度量空間的類別<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">MetricSp</span> (<span class="bi">X</span> : Type) <span class="kw">where</span>
+  <span class="bi">d</span> : <span class="bi">X</span> → <span class="bi">X</span> → <span class="bi">Real</span>
+  <span class="bi">d_self</span> : ∀ x, <span class="bi">d</span> x x = <span class="num">0</span>
+  <span class="bi">d_comm</span> : ∀ x y, <span class="bi">d</span> x y = <span class="bi">d</span> y x
+  <span class="bi">d_tri</span> : ∀ x y z, <span class="bi">d</span> x z ≤ <span class="bi">d</span> x y + <span class="bi">d</span> y z</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：MetricCompact.lean 的檔頭<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">MetricCompact</span>
+
+**一般拓樸 (<span class="num">5</span>)：度量空間的序列緊緻**。**本層零公理**（用到完備性），依賴 `<span class="bi">ProdTop</span>`。
+
+- `<span class="bi">MetricSp</span> <span class="bi">X</span>`：度量空間（`<span class="bi">d</span>(x,x) = <span class="num">0</span>`、對稱、三角不等式）。
+- `<span class="bi">SeqCompact</span> <span class="bi">K</span>`：`<span class="bi">K</span>` 中每個序列都有子序列收斂到 `<span class="bi">K</span>` 中的點。
+- **`<span class="bi">seqCompact_totBdd</span>`**：序列緊緻 ⇒ **完全有界**（否則可貪婪地取出兩兩距離 `≥ ε` 的序列，沒有收斂子序列）。
+- **`<span class="bi">seqCompact_complete</span>`**：序列緊緻 ⇒ **完備**（<span class="bi">Cauchy</span> 序列有收斂子序列 ⇒ 本身收斂）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">ProdTop</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>$$0\le d(x,y).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：距離非負<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">d_nonneg</span> (x y : <span class="bi">X</span>) : <span class="num">0</span> ≤ <span class="bi">d</span> x y := <span class="kw">by</span>
+  <span class="kw">have</span> := <span class="bi">d_tri</span> x y x; <span class="kw">rw</span> [<span class="bi">d_self</span>, <span class="bi">d_comm</span> y x] <span class="kw">at</span> <span class="kw">this</span>; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">非負性是「推導」出來的</div>
+      <p>由三角不等式 $d(x,y)\le d(x,x)+d(x,y)=d(x,y)$，
+      配合 $d(x,x)=0$ 與對稱性可得 $0\le2d(x,y)$。</p>
+      <p>這是「公理之間的關係」的漂亮例子：非負性<strong>不是</strong>公理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 序列緊緻 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>數列 $(u_n)$ <strong>收斂</strong>到 $L$：對每個 $\varepsilon>0$，
+      存在 $N$ 使 $n\ge N\Rightarrow d(u_n,L)&lt;\varepsilon$。</p>
+      <p>數列 $(u_n)$ 是 <strong>Cauchy 數列</strong>：對每個 $\varepsilon>0$，
+      存在 $N$ 使 $m,n\ge N\Rightarrow d(u_m,u_n)&lt;\varepsilon$。</p>
+      <p>$K$ 是 <strong>序列緊緻</strong>的：$K$ 中每個數列都有<strong>收斂子序列</strong>
+      收斂到 $K$ 中的點。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：度量空間中的收斂<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Conv</span> (u : Nat → <span class="bi">X</span>) (<span class="bi">L</span> : <span class="bi">X</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ n, <span class="bi">N</span> ≤ n → <span class="bi">d</span> (u n) <span class="bi">L</span> &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Cauchy 數列<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">CauchyM</span> (u : Nat → <span class="bi">X</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ m n, <span class="bi">N</span> ≤ m → <span class="bi">N</span> ≤ n → <span class="bi">d</span> (u m) (u n) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：序列緊緻<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">SeqCompact</span> (<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>) : Prop :=
+  ∀ u : Nat → <span class="bi">X</span>, (∀ n, u n ∈ <span class="bi">K</span>) → ∃ φ : Nat → Nat, (∀ n, φ n &lt; φ (n + <span class="num">1</span>)) ∧ ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">K</span> ∧ <span class="bi">Conv</span> (<span class="kw">fun</span> n =&gt; u (φ n)) <span class="bi">L</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">三個概念的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li>收斂 $\Rightarrow$ Cauchy（容易）。</li>
+        <li>Cauchy $\Rightarrow$ 收斂 <strong>只在完备空間成立</strong>。</li>
+        <li>序列緊緻 $\Rightarrow$ 完备（且更強）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 緊緻性的兩個後果 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完全有界）</div>
+      <p>若 $K$ 序列緊緻，則 $K$ 可被有限多個 $\varepsilon$-球覆蓋。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：完全有界<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">TotBdd</span> (<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">L</span> : List <span class="bi">X</span>, (∀ c, c ∈ <span class="bi">L</span> → c ∈ <span class="bi">K</span>) ∧ ∀ x, x ∈ <span class="bi">K</span> → ∃ c, c ∈ <span class="bi">L</span> ∧ <span class="bi">d</span> x c &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：序列緊緻 ⇒ 完全有界<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">seqCompact_totBdd</span> {<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>} (hK : <span class="bi">SeqCompact</span> <span class="bi">K</span>) : <span class="bi">TotBdd</span> <span class="bi">K</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hno =&gt; ?_
+  <span class="cm">-- 貪婪地取 `x₀, x₁, …`，每個離之前的點都 `≥ ε`</span>
+  <span class="kw">have</span> step : ∀ <span class="bi">L</span> : List <span class="bi">X</span>, (∀ c, c ∈ <span class="bi">L</span> → c ∈ <span class="bi">K</span>) → ∃ x, x ∈ <span class="bi">K</span> ∧ ∀ c, c ∈ <span class="bi">L</span> → ε ≤ <span class="bi">d</span> x c := <span class="kw">fun</span> <span class="bi">L</span> hL =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h =&gt; hno ⟨<span class="bi">L</span>, hL, <span class="kw">fun</span> x hx =&gt; ?_⟩
+    <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; h ⟨x, hx, <span class="kw">fun</span> c hc =&gt; ?_⟩
+    <span class="kw">exact</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; h' ⟨c, hc, hlt⟩
+  <span class="cm">-- 以前綴清單遞迴</span>
+  <span class="kw">let</span> pts : Nat → List <span class="bi">X</span> := <span class="kw">fun</span> n =&gt; Nat.rec [] (<span class="kw">fun</span> _ <span class="bi">L</span> =&gt; <span class="kw">if</span> h : (∀ c, c ∈ <span class="bi">L</span> → c ∈ <span class="bi">K</span>) <span class="kw">then</span>
+    <span class="bi">Classical</span>.choose (step <span class="bi">L</span> h) :: <span class="bi">L</span> <span class="kw">else</span> <span class="bi">L</span>) n
+  <span class="kw">have</span> hK' : ∀ n, ∀ c, c ∈ pts n → c ∈ <span class="bi">K</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> n; <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">intro</span> c hc; <span class="kw">exact</span> absurd (<span class="kw">show</span> c ∈ ([] : List <span class="bi">X</span>) <span class="kw">from</span> hc) (<span class="kw">by</span> <span class="kw">intro</span> h; <span class="kw">cases</span> h)
+    | succ n ih =&gt;
+      <span class="kw">intro</span> c hc
+      <span class="kw">have</span> : pts (n + <span class="num">1</span>) = <span class="bi">Classical</span>.choose (step (pts n) ih) :: pts n := <span class="kw">by</span>
+        <span class="kw">show</span> (<span class="kw">if</span> h : (∀ c, c ∈ pts n → c ∈ <span class="bi">K</span>) <span class="kw">then</span> _ <span class="kw">else</span> _) = _; <span class="kw">rw</span> [dite_eq_left ih]
+      <span class="kw">rw</span> [<span class="kw">this</span>] <span class="kw">at</span> hc
+      rcases List.mem_cons.mp hc <span class="kw">with</span> e | e
+      · <span class="kw">rw</span> [e]; <span class="kw">exact</span> (<span class="bi">Classical</span>.choose_spec (step (pts n) ih)).<span class="num">1</span>
+      · <span class="kw">exact</span> ih c e
+  <span class="kw">let</span> u : Nat → <span class="bi">X</span> := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (step (pts n) (hK' n))
+  <span class="kw">have</span> hu : ∀ n, u n ∈ <span class="bi">K</span> ∧ ∀ c, c ∈ pts n → ε ≤ <span class="bi">d</span> (u n) c := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (step (pts n) (hK' n))
+  <span class="kw">have</span> hpts : ∀ n m, m &lt; n → u m ∈ pts n := <span class="kw">by</span>
+    <span class="kw">intro</span> n; <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">intro</span> m h; <span class="kw">omega</span>
+    | succ n ih =&gt;
+      <span class="kw">intro</span> m hm
+      <span class="kw">have</span> : pts (n + <span class="num">1</span>) = u n :: pts n := <span class="kw">by</span>
+        <span class="kw">show</span> (<span class="kw">if</span> h : (∀ c, c ∈ pts n → c ∈ <span class="bi">K</span>) <span class="kw">then</span> _ <span class="kw">else</span> _) = _; <span class="kw">rw</span> [dite_eq_left (hK' n)]
+      <span class="kw">rw</span> [<span class="kw">this</span>]
+      rcases Nat.lt_or_ge m n <span class="kw">with</span> h | h
+      · <span class="kw">exact</span> List.mem_cons_of_mem _ (ih m h)
+      · <span class="kw">rw</span> [<span class="kw">show</span> m = n <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> List.mem_cons_self
+  <span class="kw">have</span> sep : ∀ m n, m &lt; n → ε ≤ <span class="bi">d</span> (u n) (u m) := <span class="kw">fun</span> m n h =&gt; (hu n).<span class="num">2</span> _ (hpts n m h)
+  obtain ⟨φ, hφ, <span class="bi">L</span>, _, hL⟩ := hK u (<span class="kw">fun</span> n =&gt; (hu n).<span class="num">1</span>)
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hL (ε * inv (<span class="num">1</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos (<span class="kw">by</span> grind)))
+  <span class="kw">have</span> a := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>); <span class="kw">have</span> b := hN (<span class="bi">N</span> + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> t := <span class="bi">d_tri</span> (u (φ (<span class="bi">N</span> + <span class="num">1</span>))) <span class="bi">L</span> (u (φ <span class="bi">N</span>))
+  <span class="kw">rw</span> [<span class="bi">d_comm</span> <span class="bi">L</span>] <span class="kw">at</span> t
+  <span class="kw">have</span> := sep (φ <span class="bi">N</span>) (φ (<span class="bi">N</span> + <span class="num">1</span>)) (hφ <span class="bi">N</span>)
+  <span class="kw">have</span> : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, <span class="kw">this</span>, mul_one]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea（貪婪法）</div>
+      <p>反證：若 $K$ 不能被有限多個 $\varepsilon$-球覆蓋，
+      就貪婪地挑出 $x_1,x_2,\dots$ 使它們<strong>兩兩距離 $\ge\varepsilon$</strong>。</p>
+      <p>這個數列不可能有收斂子序列——因為收斂子序列的後段全都擠在一個小球裡，
+    距離趨近 $0$，與「兩兩距離 $\ge\varepsilon$」矛盾。</p>
+      <p>這是數學中典型的「<strong>貪婪構造 + 緊緻性反證</strong>」技巧。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完備）</div>
+      <p>$K$ 中的 Cauchy 數列收斂到 $K$ 中的點。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：序列緊緻 ⇒ 完備<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">seqCompact_complete</span> {<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>} (hK : <span class="bi">SeqCompact</span> <span class="bi">K</span>) {u : Nat → <span class="bi">X</span>} (hu : ∀ n, u n ∈ <span class="bi">K</span>) (hc : <span class="bi">CauchyM</span> u) :
+    ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">K</span> ∧ <span class="bi">Conv</span> u <span class="bi">L</span> := <span class="kw">by</span>
+  obtain ⟨φ, hφ, <span class="bi">L</span>, hLK, hL⟩ := hK u hu
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, hLK, <span class="kw">fun</span> ε hε =&gt; ?_⟩
+  <span class="kw">have</span> h2 : <span class="num">0</span> &lt; ε * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos hε (inv_pos (<span class="kw">by</span> grind))
+  obtain ⟨<span class="bi">N1</span>, hN1⟩ := hc _ h2
+  obtain ⟨<span class="bi">N2</span>, hN2⟩ := hL _ h2
+  <span class="kw">refine</span> ⟨<span class="bi">N1</span> + <span class="bi">N2</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> hφn := <span class="bi">phi_ge</span> hφ (<span class="bi">N1</span> + <span class="bi">N2</span>)
+  <span class="kw">have</span> a := hN1 n (φ (<span class="bi">N1</span> + <span class="bi">N2</span>)) (<span class="kw">by</span> <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> b := hN2 (<span class="bi">N1</span> + <span class="bi">N2</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> t := <span class="bi">d_tri</span> (u n) (u (φ (<span class="bi">N1</span> + <span class="bi">N2</span>))) <span class="bi">L</span>
+  <span class="kw">have</span> : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, <span class="kw">this</span>, mul_one]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>Cauchy 數列有收斂子序列（由緊緻性），
+      而 Cauchy 數列的<strong>每個</strong>收斂子序列都收斂到<strong>同一個</strong>極限
+      （這是 Cauchy 數列的標準性質）。於是原數列也收斂到那個點。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 Heine–Borel 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Heine–Borel，數列形式）</div>
+      <p>若 $S\subseteq\mathbb{R}$ 是<strong>閉</strong>且<strong>有界</strong>，
+      則 $S$ 中每個數列都有<strong>聚點</strong>落在 $S$ 內。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Heine–Borel 定理<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">heine_borel</span> {<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span>} (hS : <span class="bi">IsClosed</span> (<span class="bi">F</span> := <span class="bi">Real</span>) <span class="bi">S</span>) {<span class="bi">B</span> : <span class="bi">Real</span>}
+    (hB : ∀ x, x ∈ <span class="bi">S</span> → abs x ≤ <span class="bi">B</span>) {u : Nat → <span class="bi">Real</span>} (hu : ∀ n, u n ∈ <span class="bi">S</span>) :
+    ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">S</span> ∧ ∀ ε, <span class="num">0</span> &lt; ε → ∀ <span class="bi">N</span>, ∃ n, <span class="bi">N</span> ≤ n ∧ abs (u n - <span class="bi">L</span>) &lt; ε := <span class="kw">by</span>
+  obtain ⟨<span class="bi">L</span>, hL⟩ := bolzano_weierstrass (<span class="kw">fun</span> n =&gt; hB (u n) (hu n))
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, by_contra <span class="kw">fun</span> hn =&gt; ?_, hL⟩
+  obtain ⟨δ, hδ, hb⟩ := hS <span class="bi">L</span> hn
+  obtain ⟨n, _, hn'⟩ := hL δ hδ <span class="num">0</span>
+  <span class="kw">exact</span> hb (u n) hn' (hu n)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（有界閉集上的最大值定理）</div>
+      <p>若 $S$ 是有界閉集且非空，$f$ 在 $S$ 上連續，則 $f$ 在 $S$ 上取到最大值。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有界閉集上的最大值定理<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_max</span> {<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span>} (hS : <span class="bi">IsClosed</span> (<span class="bi">F</span> := <span class="bi">Real</span>) <span class="bi">S</span>) {<span class="bi">B</span> : <span class="bi">Real</span>}
+    (hB : ∀ x, x ∈ <span class="bi">S</span> → abs x ≤ <span class="bi">B</span>) (hne : ∃ x, x ∈ <span class="bi">S</span>) {f : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (hf : ∀ x, x ∈ <span class="bi">S</span> → <span class="bi">ContinuousAt</span> f x) : ∃ x, x ∈ <span class="bi">S</span> ∧ ∀ y, y ∈ <span class="bi">S</span> → f y ≤ f x := <span class="kw">by</span>
+  <span class="cm">-- 第一步：`f(S)` 有上界（否則取 `f(uₙ) &gt; n`，聚點處的連續性矛盾）</span>
+  <span class="kw">have</span> hbdd : ∃ <span class="bi">M</span>, ∀ y, y ∈ <span class="bi">S</span> → f y ≤ <span class="bi">M</span> := <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hn =&gt; ?_
+    <span class="kw">have</span> hbig : ∀ n : Nat, ∃ y, y ∈ <span class="bi">S</span> ∧ natCast n &lt; f y := <span class="kw">fun</span> n =&gt;
+      by_contra <span class="kw">fun</span> h =&gt; hn ⟨natCast n, <span class="kw">fun</span> y hy =&gt; <span class="kw">by</span>
+        <span class="kw">refine</span> by_contra <span class="kw">fun</span> hle =&gt; h ⟨y, hy, lt_of_not_ge hle⟩⟩
+    <span class="kw">let</span> u := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (hbig n)
+    <span class="kw">have</span> hu : ∀ n, u n ∈ <span class="bi">S</span> ∧ natCast n &lt; f (u n) := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (hbig n)
+    obtain ⟨<span class="bi">L</span>, hLS, hL⟩ := <span class="bi">heine_borel</span> hS hB (<span class="kw">fun</span> n =&gt; (hu n).<span class="num">1</span>)
+    obtain ⟨δ, hδ, hc⟩ := <span class="bi">lt_of_continuousAt</span> (hf <span class="bi">L</span> hLS) zero_lt_one
+    obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="bi">Real</span>.archimedean (f <span class="bi">L</span> + <span class="num">1</span>)
+    obtain ⟨n, hn, hd⟩ := hL δ hδ <span class="bi">N</span>
+    <span class="kw">exact</span> lt_irrefl _ (lt_trans (lt_trans (hc (u n) hd) (lt_of_lt_of_le hN (<span class="bi">Real</span>.natCast_le_natCast hn)))
+      (hu n).<span class="num">2</span>)
+  <span class="cm">-- 第二步：取上確界 `M`，逼近 `M` 的數列的聚點就是最大值點</span>
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨<span class="bi">M</span>, hMub, hMleast⟩ := completeness (<span class="kw">fun</span> v =&gt; ∃ y, y ∈ <span class="bi">S</span> ∧ f y = v) ⟨f x₀, x₀, hx₀, <span class="kw">rfl</span>⟩
+    (<span class="kw">let</span> ⟨<span class="bi">M</span>, hM⟩ := hbdd; ⟨<span class="bi">M</span>, <span class="kw">fun</span> v ⟨y, hy, e⟩ =&gt; e ▸ hM y hy⟩)
+  <span class="kw">have</span> happ : ∀ n : Nat, ∃ y, y ∈ <span class="bi">S</span> ∧ <span class="bi">M</span> - inv (natCast n + <span class="num">1</span>) &lt; f y := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hn =&gt; ?_
+    <span class="kw">have</span> hle : <span class="bi">M</span> ≤ <span class="bi">M</span> - inv (natCast n + <span class="num">1</span>) := hMleast _ (<span class="kw">fun</span> v ⟨y, hy, e⟩ =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [← e]; <span class="kw">exact</span> le_of_not_lt (<span class="kw">fun</span> h =&gt; hn ⟨y, hy, h⟩))
+    <span class="kw">exact</span> lt_irrefl _ (lt_of_le_of_lt hle (sub_lt_self (inv_pos (lt_of_le_of_lt (<span class="bi">Real</span>.natCast_nonneg n) (lt_add_one _)))))
+  <span class="kw">let</span> u := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (happ n)
+  <span class="kw">have</span> hu : ∀ n, u n ∈ <span class="bi">S</span> ∧ <span class="bi">M</span> - inv (natCast n + <span class="num">1</span>) &lt; f (u n) := <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (happ n)
+  obtain ⟨<span class="bi">L</span>, hLS, hL⟩ := <span class="bi">heine_borel</span> hS hB (<span class="kw">fun</span> n =&gt; (hu n).<span class="num">1</span>)
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, hLS, <span class="kw">fun</span> y hy =&gt; ?_⟩
+  <span class="kw">have</span> hfL : f <span class="bi">L</span> ≤ <span class="bi">M</span> := hMub _ ⟨<span class="bi">L</span>, hLS, <span class="kw">rfl</span>⟩
+  <span class="cm">-- 若 `f L &lt; M`，取 `ε = (M − f L)/2` 得矛盾</span>
+  <span class="kw">have</span> hML : <span class="bi">M</span> ≤ f <span class="bi">L</span> := <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hlt =&gt; ?_
+    <span class="kw">have</span> hgap : <span class="num">0</span> &lt; <span class="bi">M</span> - f <span class="bi">L</span> := sub_pos (lt_of_not_ge hlt)
+    obtain ⟨δ, hδ, hc⟩ := <span class="bi">lt_of_continuousAt</span> (hf <span class="bi">L</span> hLS) (half_pos hgap)
+    obtain ⟨<span class="bi">N</span>, hN⟩ := seq_inv_nat (half (<span class="bi">M</span> - f <span class="bi">L</span>)) (half_pos hgap)
+    obtain ⟨n, hn, hd⟩ := hL δ hδ <span class="bi">N</span>
+    <span class="kw">have</span> h1 := hc (u n) hd
+    <span class="kw">have</span> := hN n hn
+    <span class="kw">have</span> := inv_pos (lt_of_le_of_lt (<span class="bi">Real</span>.natCast_nonneg n) (lt_add_one _))
+    <span class="kw">have</span> := half_add (<span class="bi">M</span> - f <span class="bi">L</span>)
+    <span class="cm">-- `f(uₙ) &gt; M − 1/(n+1) &gt; M − (M − f L)/2 = f L + (M − f L)/2 &gt; f(uₙ)`</span>
+    <span class="kw">have</span> h3 : f <span class="bi">L</span> + half (<span class="bi">M</span> - f <span class="bi">L</span>) &lt; <span class="bi">M</span> - inv (natCast n + <span class="num">1</span>) := <span class="kw">by</span> grind [abs]
+    <span class="kw">exact</span> lt_irrefl _ (lt_trans (lt_trans h1 h3) (hu n).<span class="num">2</span>)
+  <span class="kw">exact</span> le_trans _ _ _ (hMub _ ⟨y, hy, <span class="kw">rfl</span>⟩) hML</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">緊緻性的兩個性質</div>
+      <p>在 Hausdorff 空間中：緊緻集是閉集；緊緻集的閉子集是緊緻的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：緊緻集的閉子集是緊緻的<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compact_of_closed_subset</span> {<span class="bi">T</span> : <span class="bi">TopSpace</span> α} {<span class="bi">K</span> <span class="bi">C</span> : <span class="bi">Set</span> α} (hK : <span class="bi">T</span>.<span class="bi">IsCompact</span> <span class="bi">K</span>) (hC : <span class="bi">T</span>.<span class="bi">IsClosed</span> <span class="bi">C</span>)
+    (hCK : <span class="bi">C</span> ⊆ <span class="bi">K</span>) : <span class="bi">T</span>.<span class="bi">IsCompact</span> <span class="bi">C</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> <span class="bi">S</span> hS hcov
+  obtain ⟨<span class="bi">L</span>, hL, hKL⟩ := hK (<span class="kw">fun</span> s =&gt; <span class="bi">S</span> s ∨ s = compl <span class="bi">C</span>)
+    (<span class="kw">fun</span> s hs =&gt; hs.elim (hS s) (<span class="kw">fun</span> e =&gt; e ▸ hC))
+    (<span class="kw">fun</span> a ha =&gt; <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> haC : a ∈ <span class="bi">C</span> =&gt; <span class="kw">let</span> ⟨s, hs, has⟩ := hcov haC; ⟨s, <span class="bi">Or</span>.inl hs, has⟩)
+      (<span class="kw">fun</span> haC =&gt; ⟨compl <span class="bi">C</span>, <span class="bi">Or</span>.inr <span class="kw">rfl</span>, haC⟩))
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>.filter (<span class="kw">fun</span> s =&gt; <span class="kw">decide</span> (<span class="bi">S</span> s)), <span class="kw">fun</span> s hs =&gt; ?_, <span class="kw">fun</span> a ha =&gt; ?_⟩
+  · <span class="kw">exact</span> of_decide_eq_true (List.mem_filter.mp hs).<span class="num">2</span>
+  · obtain ⟨s, hs, has⟩ := <span class="bi">mem_lUnion</span>.mp (hKL (hCK ha))
+    <span class="kw">refine</span> <span class="bi">mem_lUnion</span>.mpr ⟨s, List.mem_filter.mpr ⟨hs, decide_eq_true ?_⟩, has⟩
+    <span class="kw">exact</span> (hL s hs).elim id (<span class="kw">fun</span> e =&gt; <span class="kw">by</span> <span class="kw">rw</span> [e] <span class="kw">at</span> has; <span class="kw">exact</span> absurd ha has)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Hausdorff 空間中緊緻集是閉集<span class="src">Minilib/GenTopology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">closed_of_compact</span> {<span class="bi">T</span> : <span class="bi">TopSpace</span> α} (hT : <span class="bi">T</span>.<span class="bi">IsHausdorff</span>) {<span class="bi">K</span> : <span class="bi">Set</span> α} (hK : <span class="bi">T</span>.<span class="bi">IsCompact</span> <span class="bi">K</span>) :
+    <span class="bi">T</span>.<span class="bi">IsClosed</span> <span class="bi">K</span> := <span class="kw">by</span>
+  <span class="cm">-- 每個 `x ∉ K` 有開鄰域與 `K` 不交</span>
+  <span class="kw">have</span> key : ∀ x, x ∉ <span class="bi">K</span> → ∃ <span class="bi">V</span>, <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">V</span> ∧ x ∈ <span class="bi">V</span> ∧ ∀ z, z ∈ <span class="bi">V</span> → z ∉ <span class="bi">K</span> := <span class="kw">fun</span> x hx =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hsep : ∀ y : {y // y ∈ <span class="bi">K</span>}, ∃ <span class="bi">UV</span> : <span class="bi">Set</span> α × <span class="bi">Set</span> α, <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">UV</span>.<span class="num">1</span> ∧ <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">UV</span>.<span class="num">2</span> ∧ y.<span class="num">1</span> ∈ <span class="bi">UV</span>.<span class="num">1</span> ∧ x ∈ <span class="bi">UV</span>.<span class="num">2</span> ∧
+        ∀ z, z ∈ <span class="bi">UV</span>.<span class="num">1</span> → z ∈ <span class="bi">UV</span>.<span class="num">2</span> → False := <span class="kw">fun</span> y =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, <span class="bi">V</span>, h1, h2, h3, h4, h5⟩ := hT y.<span class="num">1</span> x (<span class="kw">fun</span> e =&gt; hx (e ▸ y.<span class="num">2</span>))
+      <span class="kw">exact</span> ⟨(<span class="bi">U</span>, <span class="bi">V</span>), h1, h2, h3, h4, h5⟩
+    obtain ⟨<span class="bi">P</span>, hP⟩ := <span class="bi">Classical</span>.axiomOfChoice hsep
+    obtain ⟨<span class="bi">L</span>, hL, hKL⟩ := hK (<span class="kw">fun</span> <span class="bi">U</span> =&gt; ∃ y : {y // y ∈ <span class="bi">K</span>}, <span class="bi">U</span> = (<span class="bi">P</span> y).<span class="num">1</span>)
+      (<span class="kw">fun</span> <span class="bi">U</span> ⟨y, e⟩ =&gt; e ▸ (hP y).<span class="num">1</span>)
+      (<span class="kw">fun</span> a ha =&gt; ⟨(<span class="bi">P</span> ⟨a, ha⟩).<span class="num">1</span>, ⟨⟨a, ha⟩, <span class="kw">rfl</span>⟩, (hP ⟨a, ha⟩).<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span>⟩)
+    <span class="kw">have</span> hch : ∀ <span class="bi">U</span>, <span class="bi">U</span> ∈ <span class="bi">L</span> → ∃ y : {y // y ∈ <span class="bi">K</span>}, <span class="bi">U</span> = (<span class="bi">P</span> y).<span class="num">1</span> := <span class="kw">fun</span> <span class="bi">U</span> hU =&gt; hL <span class="bi">U</span> hU
+    <span class="kw">refine</span> ⟨<span class="bi">lInter</span> (<span class="bi">L</span>.attach.map <span class="kw">fun</span> <span class="bi">U</span> =&gt; (<span class="bi">P</span> (<span class="bi">Classical</span>.choose (hch <span class="bi">U</span>.<span class="num">1</span> <span class="bi">U</span>.<span class="num">2</span>))).<span class="num">2</span>), ?_, ?_, ?_⟩
+    · <span class="kw">exact</span> <span class="bi">open_lInter</span> _ <span class="kw">fun</span> <span class="bi">V</span> hV =&gt; <span class="kw">by</span>
+        obtain ⟨⟨<span class="bi">U</span>, hU⟩, _, <span class="kw">rfl</span>⟩ := List.mem_map.mp hV; <span class="kw">exact</span> (hP _).<span class="num">2</span>.<span class="num">1</span>
+    · <span class="kw">exact</span> <span class="bi">mem_lInter</span>.mpr <span class="kw">fun</span> <span class="bi">V</span> hV =&gt; <span class="kw">by</span>
+        obtain ⟨⟨<span class="bi">U</span>, hU⟩, _, <span class="kw">rfl</span>⟩ := List.mem_map.mp hV; <span class="kw">exact</span> (hP _).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">1</span>
+    · <span class="kw">intro</span> z hz hzK
+      obtain ⟨<span class="bi">U</span>, hU, hzU⟩ := <span class="bi">mem_lUnion</span>.mp (hKL hzK)
+      <span class="kw">have</span> hspec := <span class="bi">Classical</span>.choose_spec (hch <span class="bi">U</span> hU)
+      <span class="kw">have</span> h1 : z ∈ (<span class="bi">P</span> (<span class="bi">Classical</span>.choose (hch <span class="bi">U</span> hU))).<span class="num">1</span> := hspec ▸ hzU
+      <span class="kw">have</span> h2 : z ∈ (<span class="bi">P</span> (<span class="bi">Classical</span>.choose (hch <span class="bi">U</span> hU))).<span class="num">2</span> :=
+        <span class="bi">mem_lInter</span>.mp hz _ (List.mem_map.mpr ⟨⟨<span class="bi">U</span>, hU⟩, List.mem_attach _ _, <span class="kw">rfl</span>⟩)
+      <span class="kw">exact</span> (hP _).<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span>.<span class="num">2</span> z h1 h2
+  <span class="cm">-- `Kᶜ` 是這些開集的聯集</span>
+  <span class="kw">have</span> h := <span class="bi">T</span>.<span class="bi">open_sUnion</span> (<span class="kw">fun</span> <span class="bi">V</span> =&gt; <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">V</span> ∧ ∀ z, z ∈ <span class="bi">V</span> → z ∉ <span class="bi">K</span>) (<span class="kw">fun</span> <span class="bi">V</span> hV =&gt; hV.<span class="num">1</span>)
+  <span class="kw">have</span> e : <span class="bi">sUnion</span> (<span class="kw">fun</span> <span class="bi">V</span> =&gt; <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">V</span> ∧ ∀ z, z ∈ <span class="bi">V</span> → z ∉ <span class="bi">K</span>) = compl <span class="bi">K</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> ⟨<span class="bi">V</span>, ⟨_, hV⟩, ha⟩ =&gt; hV a ha, <span class="kw">fun</span> ha =&gt; <span class="kw">let</span> ⟨<span class="bi">V</span>, h1, h2, h3⟩ := key a ha; ⟨<span class="bi">V</span>, ⟨h1, h3⟩, h2⟩⟩
+  unfold <span class="bi">TopSpace</span>.<span class="bi">IsClosed</span>; rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>$f$ 在 $S$ 上有界（因為 $S$ 有界 + $f$ 連續 + EVT 的推廣）。</li>
+      <li>取 $M=\sup f(S)$，並取逼近數列 $x_n$ 使 $f(x_n)\to M$。</li>
+      <li>由 Heine–Borel，$(x_n)$ 有聚點 $L\in S$。</li>
+      <li>由閉集包含極限，$L\in S$；由連續性，$f(L)=M$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">這個定理的地位</div>
+      <p>它是「緊緻 $\Rightarrow$ 各種存在性」的典型代表：
+      有界閉集 = $\mathbb{R}$ 中的緊緻集，而緊緻性帶來最大值的存在。</p>
+      <p>而且它把「閉」與「有界」這兩個<strong>初等</strong>條件，
+      翻譯成「緊緻」這個<strong>拓撲</strong>概念。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 閉區間的緊緻性 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>閉區間 $[a,b]$ 在度量拓樸中是<strong>緊緻</strong>的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：閉區間是緊緻的<span class="src">Minilib/CompactInterval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compact_Icc</span> {a b : <span class="bi">Real</span>} (hab : a ≤ b) :
+    (metricTop <span class="bi">Real</span> <span class="bi">Real</span>).<span class="bi">IsCompact</span> (<span class="kw">fun</span> x =&gt; a ≤ x ∧ x ≤ b) := <span class="kw">by</span>
+  <span class="kw">intro</span> <span class="bi">S</span> hS hcov
+  <span class="cm">-- 每一點都在某個覆蓋集裡，且有 `δ`-球</span>
+  <span class="kw">have</span> hloc : ∀ s, a ≤ s → s ≤ b → ∃ <span class="bi">U</span> δ, <span class="bi">S</span> <span class="bi">U</span> ∧ <span class="num">0</span> &lt; δ ∧ ∀ y, <span class="bi">LinearOrderedField</span>.abs (y - s) &lt; δ → y ∈ <span class="bi">U</span> :=
+    <span class="kw">fun</span> s h1 h2 =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, hU, hsU⟩ := hcov ⟨h1, h2⟩
+      obtain ⟨δ, hδ, hb⟩ := hS <span class="bi">U</span> hU s hsU
+      <span class="kw">exact</span> ⟨<span class="bi">U</span>, δ, hU, hδ, <span class="kw">fun</span> y hy =&gt; hb y (<span class="kw">by</span> <span class="kw">rw</span> [dist_eq_abs]; <span class="kw">exact</span> hy)⟩
+  <span class="kw">have</span> key := interval_induction hab
+    (<span class="kw">fun</span> x =&gt; ∃ <span class="bi">L</span> : List (<span class="bi">Set</span> <span class="bi">Real</span>), (∀ s, s ∈ <span class="bi">L</span> → <span class="bi">S</span> s) ∧ ∀ y, a ≤ y → y ≤ x → y ∈ <span class="bi">TopSpace</span>.lUnion <span class="bi">L</span>)
+    (<span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, δ, hU, _, hb⟩ := hloc a (le_refl a) hab
+      <span class="kw">refine</span> ⟨[<span class="bi">U</span>], <span class="kw">fun</span> s hs =&gt; <span class="kw">by</span> <span class="kw">rw</span> [List.mem_singleton.mp hs]; <span class="kw">exact</span> hU, <span class="kw">fun</span> y h1 h2 =&gt; ?_⟩
+      <span class="kw">have</span> : y = a := le_antisymm _ _ h2 h1
+      <span class="kw">exact</span> <span class="bi">Or</span>.inl (hb y (<span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">this</span>, sub_self, abs_of_nonneg (le_refl <span class="num">0</span>)]; grind)))
+    (<span class="kw">fun</span> s h1 h2 =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, δ, hU, hδ, hb⟩ := hloc s h1 h2
+      <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> x hx1 hx2 hxa ⟨<span class="bi">L</span>, hL, hcovL⟩ t ht1 ht2 ht3 =&gt; ⟨<span class="bi">U</span> :: <span class="bi">L</span>, ?_, <span class="kw">fun</span> y hy1 hy2 =&gt; ?_⟩⟩
+      · <span class="kw">intro</span> <span class="bi">V</span> hV; rcases List.mem_cons.mp hV <span class="kw">with</span> e | hV'
+        · <span class="kw">exact</span> e ▸ hU
+        · <span class="kw">exact</span> hL <span class="bi">V</span> hV'
+      · by_cases hyx : y ≤ x
+        · <span class="kw">exact</span> <span class="bi">Or</span>.inr (hcovL y hy1 hyx)
+        · <span class="kw">exact</span> <span class="bi">Or</span>.inl (hb y (<span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs])))
+  obtain ⟨<span class="bi">L</span>, hL, hcovL⟩ := key
+  <span class="kw">exact</span> ⟨<span class="bi">L</span>, hL, <span class="kw">fun</span> y hy =&gt; hcovL y hy.<span class="num">1</span> hy.<span class="num">2</span>⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">附帶：Heine–Cantor</div>
+      <p>「閉區間上連續 $\Rightarrow$ 一致連續」是本庫的另一個大定理，
+      它用<strong>區間歸納原理</strong>證明。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Heine–Cantor 定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">heine_cantor</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b)
+    (hcont : <span class="bi">ContinuousOn</span> f a b) : <span class="bi">UniformContinuousOn</span> f a b := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> key := <span class="bi">interval_induction</span> hab (<span class="kw">fun</span> x =&gt; ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ y z, a ≤ y → y ≤ x →
+      a ≤ z → z ≤ x → abs (y - z) &lt; δ → abs (f y - f z) &lt; ε) ?_ ?_
+  · obtain ⟨δ, hδ, hb⟩ := key
+    <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> x y hax hxb hay hyb hxy =&gt; hb x y hax hxb hay hyb hxy⟩
+  · <span class="cm">-- `P a`：`[a, a]` 只有一點</span>
+    <span class="kw">refine</span> ⟨<span class="num">1</span>, zero_lt_one, <span class="kw">fun</span> y z hay hya haz hza _ =&gt; ?_⟩
+    <span class="kw">rw</span> [le_antisymm y a hya hay, le_antisymm z a hza haz]
+    <span class="kw">exact</span> abs_sub_self_lt hε
+  · <span class="kw">intro</span> s hsa hsb
+    <span class="cm">-- 在 `s` 的連續性：`|w − s| &lt; δ₀ ⇒ |f w − f s| &lt; ε/2`</span>
+    obtain ⟨δ0, hδ0, hc0⟩ := hcont s hsa hsb (half ε) (half_pos hε)
+    <span class="kw">have</span> hc : ∀ w, abs (w - s) &lt; δ0 → abs (f w - f s) &lt; half ε := <span class="kw">fun</span> w hw =&gt; <span class="kw">by</span>
+      by_cases he : w = s
+      · <span class="kw">rw</span> [he]; <span class="kw">exact</span> abs_sub_self_lt (half_pos hε)
+      · <span class="kw">exact</span> hc0 w he hw
+    <span class="kw">have</span> hd : <span class="num">0</span> &lt; half δ0 := half_pos hδ0
+    <span class="kw">refine</span> ⟨half δ0, hd, <span class="kw">fun</span> x hxlt _ _ ⟨δx, hδx, hbx⟩ t _ _ htlt =&gt; ?_⟩
+    <span class="kw">refine</span> ⟨min δx (half δ0), lt_min hδx hd, <span class="kw">fun</span> y z hay hyt haz hzt hyz =&gt; ?_⟩
+    <span class="kw">have</span> hyz' : abs (y - z) &lt; half δ0 := lt_of_lt_of_le hyz (min_le_right _ _)
+    <span class="cm">-- 兩點都在 `s` 附近時，經由 `f s` 估計</span>
+    <span class="kw">have</span> hnear : abs (y - s) &lt; δ0 → abs (z - s) &lt; δ0 → abs (f y - f z) &lt; ε := <span class="kw">fun</span> h1 h2 =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h := abs_triangle (f y - f s) (-(f z - f s))
+      <span class="kw">rw</span> [abs_neg, <span class="kw">show</span> f y - f s + -(f z - f s) = f y - f z <span class="kw">by</span> grind] <span class="kw">at</span> h
+      <span class="kw">have</span> := hc y h1
+      <span class="kw">have</span> := hc z h2
+      <span class="kw">have</span> := half_add ε
+      grind
+
+    <span class="kw">cases</span> le_total y x <span class="kw">with</span>
+    | inl hyx =&gt;
+      <span class="kw">cases</span> le_total z x <span class="kw">with</span>
+      | inl hzx =&gt; <span class="kw">exact</span> hbx y z hay hyx haz hzx (lt_of_lt_of_le hyz (min_le_left _ _))
+      | inr hxz =&gt;
+        <span class="kw">have</span> h := <span class="bi">near_pair</span> hxlt hxz hyt hzt htlt hyz' hd
+        <span class="kw">rw</span> [half_add] <span class="kw">at</span> h
+        <span class="kw">exact</span> hnear h.left h.right
+    | inr hxy =&gt;
+      <span class="kw">have</span> hzy : abs (z - y) &lt; half δ0 := <span class="kw">by</span> <span class="kw">rw</span> [sub_swap, abs_neg]; <span class="kw">exact</span> hyz'
+      <span class="kw">have</span> h := <span class="bi">near_pair</span> hxlt hxy hzt hyt htlt hzy hd
+      <span class="kw">rw</span> [half_add] <span class="kw">at</span> h
+      <span class="kw">exact</span> hnear h.right h.left</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：CompactInterval.lean 的檔頭<span class="src">Minilib/CompactInterval.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CompactInterval</span>
+
+**`[a, b]` 在度量拓樸中是緊緻的**（<span class="bi">Heine</span>–<span class="bi">Borel</span> 的一般開覆蓋形式）；**子空間拓樸**。
+**本層零公理**（用到完備性），依賴 `<span class="bi">GenTopology</span>`、`<span class="bi">RealAnalysis</span>`。
+
+- `<span class="bi">compact_Icc</span>`：`<span class="bi">P</span>(x)` =「`[a, x]` 被有限多個覆蓋集蓋住」，用 `interval_induction`（上確界論證）
+  從 `a` 推到 `b`：在 `s` 附近取含 `s` 的開集 `<span class="bi">U</span>`（含一個 `δ`-球），把 `<span class="bi">U</span>` 加進串列即可往右延伸。
+- `<span class="bi">subspace</span> <span class="bi">T</span> <span class="bi">A</span>`：`<span class="bi">A</span>` 上的子空間拓樸（開集 = 某個開集與 `<span class="bi">A</span>` 的交）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">GenTopology</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明用了「區間歸納」</div>
+      <p>令 $P(x)$ =「$[a,x]$ 可被給定的開覆蓋用有限個成員蓋住」，
+      用第 4 章的<strong>區間歸納原理</strong>從 $a$ 推到 $b$。</p>
+      <p>這是第 4 章的技術<strong>第二次</strong>派上用場。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">子空間拓樸</div>
+      <p>給定 $A\subseteq\alpha$，可以在 $A$ 上裝上「子空間拓樸」：
+      開集是 $\alpha$ 的某個開集與 $A$ 的交。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：子空間拓樸<span class="src">Minilib/CompactInterval.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">subspace</span> {α : Type} (<span class="bi">T</span> : <span class="bi">TopSpace</span> α) (<span class="bi">A</span> : <span class="bi">Set</span> α) : <span class="bi">TopSpace</span> {x // x ∈ <span class="bi">A</span>} <span class="kw">where</span>
+  <span class="bi">IsOpen</span> <span class="bi">V</span> := ∃ <span class="bi">U</span>, <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">U</span> ∧ ∀ x : {x // x ∈ <span class="bi">A</span>}, x ∈ <span class="bi">V</span> ↔ x.<span class="num">1</span> ∈ <span class="bi">U</span>
+  <span class="bi">open_univ</span> := ⟨univ, <span class="bi">T</span>.<span class="bi">open_univ</span>, <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> _ =&gt; trivial, <span class="kw">fun</span> _ =&gt; trivial⟩⟩
+  open_inter s t := <span class="kw">fun</span> ⟨<span class="bi">U</span>, hU, hs⟩ ⟨<span class="bi">U'</span>, hU', ht⟩ =&gt;
+    ⟨<span class="bi">U</span> ∩ <span class="bi">U'</span>, <span class="bi">T</span>.open_inter _ _ hU hU', <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> ⟨h1, h2⟩ =&gt; ⟨(hs x).mp h1, (ht x).mp h2⟩,
+      <span class="kw">fun</span> ⟨h1, h2⟩ =&gt; ⟨(hs x).mpr h1, (ht x).mpr h2⟩⟩⟩
+  open_sUnion <span class="bi">S</span> hS := <span class="kw">by</span>
+    <span class="cm">-- 對每個 `V ∈ S` 選一個 `U`</span>
+    <span class="kw">refine</span> ⟨sUnion <span class="kw">fun</span> <span class="bi">U</span> =&gt; <span class="bi">T</span>.<span class="bi">IsOpen</span> <span class="bi">U</span> ∧ ∃ <span class="bi">V</span>, <span class="bi">S</span> <span class="bi">V</span> ∧ ∀ x : {x // x ∈ <span class="bi">A</span>}, x ∈ <span class="bi">V</span> ↔ x.<span class="num">1</span> ∈ <span class="bi">U</span>,
+      <span class="bi">T</span>.open_sUnion _ <span class="kw">fun</span> <span class="bi">U</span> hU =&gt; hU.<span class="num">1</span>, <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> ⟨<span class="bi">V</span>, hV, hx⟩ =&gt; ?_, <span class="kw">fun</span> ⟨<span class="bi">U</span>, ⟨_, <span class="bi">V</span>, hV, hiff⟩, hx⟩ =&gt; ?_⟩⟩
+    · obtain ⟨<span class="bi">U</span>, hU, hiff⟩ := hS <span class="bi">V</span> hV
+      <span class="kw">exact</span> ⟨<span class="bi">U</span>, ⟨hU, <span class="bi">V</span>, hV, hiff⟩, (hiff x).mp hx⟩
+    · <span class="kw">exact</span> ⟨<span class="bi">V</span>, hV, (hiff x).mpr hx⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">本庫在這裡的極限</div>
+      <p>本庫<strong>不做</strong>：任意度量空間的緊緻性一般理論、
+      Bolzano–Weierstrass 定理的一般形式、
+      $\mathbb{R}^n$ 的緊緻性、Arzelà–Ascoli。</p>
+      <p>它做的是最核心的部分：<strong>度量空間的定義</strong>、
+      <strong>序列緊緻</strong>與它的兩個後果、
+      <strong>Heine–Borel</strong>、<strong>閉區間緊緻</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>8.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>度量空間</strong>：$d(x,x)=0$、對稱、三角不等式（非負性是推論）。</li>
+      <li><strong>序列緊緻</strong> = 每個數列有收斂子序列。</li>
+      <li>序列緊緻 $\Rightarrow$ <strong>完全有界</strong>與<strong>完備</strong>。</li>
+      <li><strong>Heine–Borel</strong>：有界閉集中的數列有聚點落在其中。</li>
+      <li><strong>閉區間緊緻</strong>（用區間歸納證）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>拓撲：開集與閉集</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>級數</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html" class="active"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　弱大數法則 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="偏差機率、有限形式與極限形式、夾擠">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 10 章　弱大數法則</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 大數法則的問題 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">擲 1000 次硬幣，「正面的比例」會是多少？</p>
+
+    <p>第 9 章告訴我們：$E[X]=np$、$\mathrm{Var}(X)=np(1-p)$。
+    所以如果只看<strong>絕對</strong>偏差，$X$ 的典型波動是 $\sqrt{np(1-p)}$——
+    隨 $n$ 變大而變大。</p>
+
+    <p>但我們真正關心的是<strong>比例</strong> $X/n$：它會不會愈來愈接近 $p$？</p>
+
+    <div class="box def">
+      <div class="hd">定義（偏差機率）</div>
+      <p>$$\mathrm{devProb}(n,p,\varepsilon) = P\bigl(|X - np| \ge n\varepsilon\bigr).$$</div>
+      <p>這正是「$|X/n - p|\ge\varepsilon$」的機率。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：偏差機率的定義<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">open</span> <span class="kw">scoped</span> <span class="bi">Classical</span> <span class="kw">in</span>
+<span class="cm">/-- `n` 次試驗中「`|X − np| ≥ nε`」的機率（即 `|X/n − p| ≥ ε`）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">devProb</span> (n : Nat) (p ε : <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  sumRange (<span class="kw">fun</span> k =&gt; <span class="kw">if</span> natCast n * ε ≤ abs (natCast k - natCast n * p) <span class="kw">then</span> <span class="bi">binomPmf</span> n p k <span class="kw">else</span> <span class="num">0</span>) (n + <span class="num">1</span>)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 弱大數法則 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（弱大數法則，有限形式）</div>
+      <p>若 $0\le p\le 1$ 且 $\varepsilon>0$，則</p>
+      <div class="math-block">$$n\,\varepsilon^2\,\mathrm{devProb}(n,p,\varepsilon) \le p(1-p).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：弱大數法則（有限形式）<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">weak_lln</span> {p ε : <span class="bi">Real</span>} (hp0 : <span class="num">0</span> ≤ p) (hp1 : p ≤ <span class="num">1</span>) (hε : <span class="num">0</span> &lt; ε) (n : Nat) :
+    natCast (n + <span class="num">1</span>) * (ε * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε ≤ p * (<span class="num">1</span> - p) := <span class="kw">by</span>
+  <span class="kw">have</span> hN : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast (n + <span class="num">1</span>) := natCast_pos _ (Nat.succ_pos n)
+  <span class="kw">have</span> h := <span class="bi">binom_chebyshev</span> hp0 hp1 (mul_pos hN hε) (n + <span class="num">1</span>)
+  <span class="cm">-- 兩邊除以 `N`</span>
+  <span class="kw">have</span> h2 := mul_le_mul_left h (inv (natCast (n + <span class="num">1</span>))) (le_of_lt (inv_pos hN))
+  <span class="kw">have</span> e1 : inv (natCast (n + <span class="num">1</span>)) * (natCast (n + <span class="num">1</span>) * ε * (natCast (n + <span class="num">1</span>) * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε)
+      = natCast (n + <span class="num">1</span>) * (ε * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast (n + <span class="num">1</span>) * ε * (natCast (n + <span class="num">1</span>) * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε
+        = natCast (n + <span class="num">1</span>) * (natCast (n + <span class="num">1</span>) * (ε * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε) <span class="kw">by</span> grind,
+      ← mul_assoc, <span class="bi">Field</span>.inv_mul_cancel _ (<span class="bi">Ne</span>.symm hN.right), one_mul]
+  <span class="kw">have</span> e2 : inv (natCast (n + <span class="num">1</span>)) * (natCast (n + <span class="num">1</span>) * p * (<span class="num">1</span> - p)) = p * (<span class="num">1</span> - p) := <span class="kw">by</span>
+    <span class="kw">rw</span> [mul_assoc (natCast (n + <span class="num">1</span>)), ← mul_assoc, <span class="bi">Field</span>.inv_mul_cancel _ (<span class="bi">Ne</span>.symm hN.right), one_mul]
+  unfold <span class="bi">devProb</span> <span class="kw">at</span> e1 ⊢
+  rwa [e1, e2] <span class="kw">at</span> h2</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>直接用第 9 章的 Chebyshev 不等式，除以 $n^2$：</p>
+    <div class="math-block">$$
+  P\bigl(|X-np|\ge n\varepsilon\bigr)
+  \le \frac{np(1-p)}{n^2\varepsilon^2}
+  = \frac{p(1-p)}{n\varepsilon^2}.
+  $$</div>
+    <p>移項即得定理的式子。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（弱大數法則，極限形式）</div>
+      <p>對每個固定的 $\varepsilon>0$，</p>
+      <div class="math-block">$$\mathrm{devProb}(n,p,\varepsilon)\ \longrightarrow\ 0 \qquad (n\to\infty).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：弱大數法則（極限形式）<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">weak_lln_tendsTo</span> {p ε : <span class="bi">Real</span>} (hp0 : <span class="num">0</span> ≤ p) (hp1 : p ≤ <span class="num">1</span>) (hε : <span class="num">0</span> &lt; ε) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε) <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">K</span> := p * (<span class="num">1</span> - p) * inv (ε * ε)
+  <span class="kw">have</span> hεε : <span class="num">0</span> &lt; ε * ε := mul_pos hε hε
+  <span class="kw">have</span> hupper : ∀ n, <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε ≤ <span class="bi">K</span> * inv (natCast n + <span class="num">1</span>) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hN : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast (n + <span class="num">1</span>) := natCast_pos _ (Nat.succ_pos n)
+    <span class="kw">have</span> h := mul_le_mul_right (<span class="bi">weak_lln</span> hp0 hp1 hε n)
+      (le_of_lt (mul_pos (inv_pos hεε) (inv_pos hN)))
+    <span class="kw">have</span> e : natCast (n + <span class="num">1</span>) * (ε * ε) * <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε * (inv (ε * ε) * inv (natCast (n + <span class="num">1</span>)))
+        = <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε := <span class="kw">by</span>
+      <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="bi">Ne</span>.symm hεε.right)
+      <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="bi">Ne</span>.symm hN.right)
+      grind
+    <span class="kw">rw</span> [e] <span class="kw">at</span> h
+    <span class="kw">refine</span> le_trans _ _ _ h (le_of_eq ?_)
+    <span class="kw">exact</span> (mul_assoc (p * (<span class="num">1</span> - p)) (inv (ε * ε)) (inv (natCast n + <span class="num">1</span>))).symm
+  <span class="kw">have</span> hnn : ∀ n, <span class="num">0</span> ≤ <span class="bi">devProb</span> (n + <span class="num">1</span>) p ε := <span class="kw">fun</span> n =&gt;
+    <span class="bi">sumRange_nonneg</span> (<span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+      split
+      · <span class="kw">exact</span> <span class="bi">binomPmf_nonneg</span> hp0 hp1 _ _
+      · <span class="kw">exact</span> le_refl <span class="num">0</span>) _
+  <span class="kw">have</span> hw := seq_const_mul <span class="bi">K</span> <span class="bi">RealAnalysis</span>.seq_inv_nat
+  <span class="kw">rw</span> [mul_zero] <span class="kw">at</span> hw
+  <span class="kw">exact</span> seq_squeeze hnn hupper (seq_const <span class="num">0</span>) hw</code></pre>
+</details>
+
+    <h3>證明的 idea：夾擠</h3>
+    <p>由有限形式：</p>
+    <div class="math-block">$$
+  0 \le \mathrm{devProb}(n,p,\varepsilon) \le \frac{p(1-p)}{n\varepsilon^2}.
+  $$</div>
+    <p>右邊 $\to 0$（因為 $1/n\to 0$），所以由<strong>夾擠定理</strong>，中間也 $\to 0$。</p>
+
+    <div class="box note">
+      <div class="hd">夾擠定理在 Lean 裡</div>
+      <p><code>weak_lln_tendsTo</code> 的最後一行是
+      <code>exact seq_squeeze hnn hupper (seq_const 0) hw</code>——
+      <code>seq_squeeze</code> 就是夾擠定理。</p>
+      <p>這是本庫第一次出現「序列趨近某個極限」的敘述，
+      也預告了第 11 章中央極限定理的寫法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 大數法則的意義 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">「頻數 ≈ 機率 × 次數」</div>
+      <p>弱大數法則說：擲 $n$ 次，正面的<strong>比例</strong>幾乎必然接近 $p$。</p>
+      <p>所以我們可以用「實驗得到的比例」來<strong>估計</strong>機率 $p$。
+      這是<strong>統計推論</strong>最基本的手法——也是統計學存在的理由。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：估計 $\pi$</div>
+      <p>在單位圓內隨機取點，落在圓內的比例趨近 $\pi/4$。
+      取 $10^6$ 個點，比例的標準差是 $\sqrt{p(1-p)/n}\approx 0.00028$——
+      所以「盧谷恭親手算圓周率」這類方法的<strong>精度</strong>是可以算出來的。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">弱大數法則<strong>不</strong>保證什麼</div>
+      <p>它只說「對<strong>每個固定的</strong> $\varepsilon$，偏差機率趨於 0」。
+      它<strong>不</strong>保證：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>偏差一定會<strong>趨於</strong> 0（事實上通常不會——它會一直抖動）；</li>
+        <li>對<strong>所有</strong> $\varepsilon$ 同時成立（$n$ 與 $\varepsilon$ 會互相牽制）。</li>
+      </ul>
+      <p>第 11 章的中央極限定理會告訴你「抖動」的<strong>確切大小</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>偏差機率</strong> $\mathrm{devProb}(n,p,\varepsilon)=P(|X-np|\ge n\varepsilon)$。</li>
+      <li><strong>弱大數法則</strong>：$n\varepsilon^2\,\mathrm{devProb}\le p(1-p)$，且 $\mathrm{devProb}\to0$。</li>
+      <li>證明用 Chebyshev + <strong>夾擠</strong>。</li>
+      <li>意義：可以用實驗比例<strong>估計</strong>機率。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>二項式定理與二項分布</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>Bernoulli 過程與中央極限定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html" class="active"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

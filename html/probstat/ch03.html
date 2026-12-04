@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　條件機率與 Bayes 定理 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="條件機率、Bayes 定理、全機率公式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 3 章　條件機率與 Bayes 定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 條件機率 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「已知 $B$ 發生」的情況下，$A$ 的機率變成多少？</p>
+
+    <div class="box def">
+      <div class="hd">定義（條件機率）</div>
+      <p>若 $P(B)\ne 0$，定義</p>
+      <div class="math-block">$$P(A\mid B) = \frac{P(A\cap B)}{P(B)}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：條件機率的定義<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">p_cond</span> (s t : <span class="bi">Set</span> Ω) (_ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) : <span class="bi">Real</span> :=
+  <span class="bi">P</span> (s ∩ t) / <span class="bi">P</span> t</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要寫成「比值」</div>
+      <p>直覺：把所有「$B$ 發生的情況」<strong>重新當成全部</strong>。
+      這些情況原本佔 $P(B)$ 的比例，其中同時發生 $A$ 的佔 $P(A\cap B)$。
+      所以在新裡面，$A$ 的比例是 $P(A\cap B)/P(B)$。</p>
+      <p>這就是為什麼分母必須<strong>非零</strong>——在 Lean 裡，
+      這個條件是 <code>p_cond</code> 的一個<strong>參數</strong>：</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Lean 裡的「幽靈參數」</div>
+      <p>注意 <code>p_cond (s t : Set Ω) (_ht : P t ≠ 0)</code>：
+      那個證明參數在函式體裡<strong>沒被用到</strong>（名字前有底線）。</p>
+      <p>它的作用是<strong>強迫</strong>使用者在呼叫時提供「$P(B)\ne 0$」這個資訊，
+      但它<strong>不影響</strong>函式的值。這是 Lean 表達「前提條件」的標準手法。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$P(A\mid B)\le 1, \qquad P(A\mid A) = 1\ \text{（當 } P(A)\ne 0\text{）}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：條件機率不超過一<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_cond_le_one</span> (s t : <span class="bi">Set</span> Ω) (ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) : <span class="bi">p_cond</span> s t ht ≤ <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) ≤ <span class="num">1</span>
+  <span class="kw">have</span> hpt : <span class="num">0</span> &lt; <span class="bi">P</span> t := ⟨<span class="bi">p_nonneg</span> t, <span class="bi">Ne</span>.symm ht⟩
+  <span class="kw">have</span> h1 : <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) ≤ <span class="bi">P</span> t * inv (<span class="bi">P</span> t) :=
+    mul_le_mul_right (<span class="bi">p_inter_le_right</span> s t) (le_of_lt (inv_pos hpt))
+  <span class="kw">rw</span> [mul_inv_cancel (<span class="bi">P</span> t) ht] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：自身條件機率為一<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_cond_self</span> (s : <span class="bi">Set</span> Ω) (hs : <span class="bi">P</span> s ≠ <span class="num">0</span>) : <span class="bi">p_cond</span> s s hs = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ s) / <span class="bi">P</span> s = <span class="num">1</span>
+  <span class="kw">rw</span> [inter_self]
+  <span class="kw">exact</span> div_self (<span class="bi">P</span> s) hs</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 Bayes 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「已知結果，反推原因」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Bayes 定理）</div>
+      <p>若 $P(A)\ne 0$ 且 $P(B)\ne 0$，則</p>
+      <div class="math-block">$$P(A\mid B) = \frac{P(B\mid A)\,P(A)}{P(B)}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Bayes 定理<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bayes</span> (s t : <span class="bi">Set</span> Ω) (hs : <span class="bi">P</span> s ≠ <span class="num">0</span>) (ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">p_cond</span> s t ht = <span class="bi">p_cond</span> t s hs * <span class="bi">P</span> s / <span class="bi">P</span> t := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) = (<span class="bi">P</span> (t ∩ s) * inv (<span class="bi">P</span> s)) * <span class="bi">P</span> s * inv (<span class="bi">P</span> t)
+  <span class="kw">rw</span> [inter_comm s t, <span class="bi">Ring</span>.mul_assoc (<span class="bi">P</span> (t ∩ s)) (inv (<span class="bi">P</span> s)) (<span class="bi">P</span> s),
+    inv_mul_cancel (<span class="bi">P</span> s) hs, <span class="bi">Ring</span>.mul_one]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把 $P(A\mid B)$ 與 $P(B\mid A)$ 都展開成分子除以分母：</p>
+    <div class="math-block">$$
+  \frac{P(A\cap B)}{P(B)} = \frac{P(B\cap A)/P(A)}{P(B)}
+  = \frac{P(A\cap B)}{P(A)}\cdot\frac{P(A)}{P(B)}.
+  $$</div>
+    <p>用到 $A\cap B = B\cap A$（交集的交換律），以及 $P(A)\cdot\frac1{P(A)} = 1$。</p>
+
+    <div class="box ex">
+      <div class="hd">例：疾病檢測</div>
+      <p>某疾病患病率 $0.1\%$。檢驗的靈敏度：患病者檢出陽性的機率 $99\%$。
+      假陽性率：未患病者檢出陽性的機率 $5\%$。</p>
+      <p>問：某人檢出陽性，他真的患病的機率是多少？</p>
+      <div class="math-block">$$
+  P(\text{病}\mid\text{陽}) = \frac{0.99\times 0.001}{0.99\times 0.001 + 0.05\times 0.999}
+  = \frac{0.00099}{0.00099+0.04995} \approx 1.94\%.
+  $$</div>
+      <p><strong>只有 2% 左右</strong>——遠低於直覺上的 99%。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼差這麼多</div>
+      <p>因為<strong>基準率</strong>：疾病很罕見，所以即使檢驗靈敏度很高，
+      陽性結果中「假陽性」的數量仍然遠多於「真陽性」。</p>
+      <p>這是 Bayes 定理最重要的實際應用，也是它最容易被誤用的地方——
+      把 $P(\text{病}\mid\text{陽})$ 當成 $P(\text{陽}\mid\text{病})$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 全機率公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把複雜事件拆成互斥的簡單情形。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（全機率公式）</div>
+      <p>若 $B_1\cup B_2 = \Omega$ 且 $B_1\cap B_2=\varnothing$，則</p>
+      <div class="math-block">$$P(A) = P(A\cap B_1) + P(A\cap B_2).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：全機率公式（二分割）<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_total</span> (s t₁ t₂ : <span class="bi">Set</span> Ω) (hcov : t₁ ∪ t₂ = univ) (hdisj : <span class="bi">Disjoint</span> t₁ t₂) :
+    <span class="bi">P</span> s = <span class="bi">P</span> (s ∩ t₁) + <span class="bi">P</span> (s ∩ t₂) := <span class="kw">by</span>
+  <span class="kw">have</span> hsplit : s = s ∩ t₁ ∪ s ∩ t₂ := <span class="kw">by</span>
+    <span class="kw">rw</span> [← inter_distrib_left, hcov, inter_univ]
+  <span class="kw">have</span> hd : <span class="bi">Disjoint</span> (s ∩ t₁) (s ∩ t₂) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> h1 : a ∈ s ∧ a ∈ t₁ := hpair.left
+    <span class="kw">have</span> h2 : a ∈ s ∧ a ∈ t₂ := hpair.right
+    <span class="kw">exact</span> hdisj a ⟨h1.right, h2.right⟩
+  conv =&gt;
+    lhs
+    <span class="kw">rw</span> [hsplit]
+  <span class="kw">exact</span> (<span class="bi">p_add</span> (s ∩ t₁) (s ∩ t₂) hd).symm</code></pre>
+</details>
+
+    <p>證明的 idea：$A$ 可以拆成 $(A\cap B_1)\sqcup(A\cap B_2)$——
+    因為 $B_1\cup B_2=\Omega$，每個 $A$ 的元素必在其中之一；而兩者不相交。
+    然後套用可加性。</p>
+
+    <div class="box note">
+      <div class="hd">這就是貝葉斯的證明方式</div>
+      <p>把「$P(B)$」寫成 $P(B\cap A) + P(B\cap A^c)$，
+    就得到 $P(A\mid B) = \frac{P(A\cap B)}{P(A\cap B)+P(B\cap A^c)}$。
+    這是計算後驗機率最實用的形式。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（條件機率的不相交可加）</div>
+      <p>若 $A_1\cap A_2=\varnothing$，則</p>
+      <div class="math-block">$$P(A_1\cup A_2\mid B) = P(A_1\mid B) + P(A_2\mid B).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：條件機率的不相交可加<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_cond_add</span> (s₁ s₂ t : <span class="bi">Set</span> Ω) (h : <span class="bi">Disjoint</span> s₁ s₂) (ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">p_cond</span> (s₁ ∪ s₂) t ht = <span class="bi">p_cond</span> s₁ t ht + <span class="bi">p_cond</span> s₂ t ht := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> ((s₁ ∪ s₂) ∩ t) / <span class="bi">P</span> t = <span class="bi">P</span> (s₁ ∩ t) / <span class="bi">P</span> t + <span class="bi">P</span> (s₂ ∩ t) / <span class="bi">P</span> t
+  <span class="kw">rw</span> [← <span class="bi">Field</span>.div_add_distrib (<span class="bi">P</span> (s₁ ∩ t)) (<span class="bi">P</span> (s₂ ∩ t)) (<span class="bi">P</span> t)]
+  <span class="kw">have</span> hsplit : (s₁ ∪ s₂) ∩ t = (s₁ ∩ t) ∪ (s₂ ∩ t) := inter_distrib_right t s₁ s₂
+  <span class="kw">have</span> hd : <span class="bi">Disjoint</span> (s₁ ∩ t) (s₂ ∩ t) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> h1 : a ∈ s₁ ∧ a ∈ t := hpair.left
+    <span class="kw">have</span> h2 : a ∈ s₂ ∧ a ∈ t := hpair.right
+    <span class="kw">exact</span> h a ⟨h1.left, h2.left⟩
+  <span class="kw">rw</span> [hsplit, <span class="bi">p_add</span> (s₁ ∩ t) (s₂ ∩ t) hd]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>條件機率</strong>：$P(A\mid B)=P(A\cap B)/P(B)$（要求 $P(B)\ne0$）。</li>
+      <li><strong>Bayes 定理</strong>：$P(A\mid B)=\dfrac{P(B\mid A)P(A)}{P(B)}$。</li>
+      <li><strong>全機率公式</strong>：$P(A)=\sum_i P(A\cap B_i)$（$B_i$ 互斥且覆蓋 $\Omega$）。</li>
+      <li>條件機率本身也滿足<strong>可加性</strong>。</li>
+      <li>Lean 用「幽靈參數」記錄 $P(B)\ne 0$ 這個前提。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>機率的運算律</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>獨立性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html" class="active"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

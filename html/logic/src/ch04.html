@@ -1,0 +1,197 @@
+<section class="sec" id="s1">
+  <h2>4.1 合取與析取 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「而且」與「或者」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$\;p \wedge q$：<strong>合取</strong>，讀作「$p$ 而且 $q$」，兩者都真才真。</p>
+      <p>$\;p \vee q$：<strong>析取</strong>，讀作「$p$ 或者 $q$」，至少一個真就真。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">真值表</div>
+      <table class="vt">
+        <thead><tr><th>$p$</th><th>$q$</th><th>$p \wedge q$</th><th>$p \vee q$</th><th>$\neg(p \wedge q)$</th></tr></thead>
+        <tbody>
+          <tr><td>真</td><td>真</td><td>真</td><td>真</td><td>假</td></tr>
+          <tr><td>真</td><td>假</td><td>假</td><td>真</td><td>真</td></tr>
+          <tr><td>假</td><td>真</td><td>假</td><td>真</td><td>真</td></tr>
+          <tr><td>假</td><td>假</td><td>假</td><td>假</td><td>真</td></tr>
+        </tbody>
+      </table>
+      <p class="small">注意析取的「至少一個」語義：兩個都真時 $p \vee q$ 也是真
+      （不像 XOR）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼要引進 $\wedge$ 和 $\vee$？</div>
+      <p>因為它們<strong>可以互相定義</strong>，但有一個選擇：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>定義 $\wedge$ 為「$p$ 和 $q$ 都真」，$\vee$ 為「至少一個真」——這是<strong>語意</strong>的定義；</li>
+        <li>或定義 $\vee$ 為「$\neg(\neg p \wedge \neg q)$」，$\wedge$ 為
+        「$\neg(\neg p \vee \neg q)$」——這是<strong>語法</strong>的定義（德摩根律直接變成公理）。</li>
+      </ul>
+      <p>兩種都對。本書採用語意定義，並把德摩根律當作<strong>定理</strong>推出來（第 4.4 節）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 交換律與結合律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">合取與析取遵守加法與乘法一樣的律。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$p \wedge q \;\leftrightarrow\; q \wedge p, \qquad
+      p \vee q \;\leftrightarrow\; q \vee p$$</p>
+      <p>$$(p \wedge q) \wedge r \;\leftrightarrow\; p \wedge (q \wedge r), \qquad
+      (p \vee q) \vee r \;\leftrightarrow\; p \vee (q \vee r).$$</p>
+    </div>
+
+    <p>交換律的證明在 Lean 裡只要一行：</p>
+
+    {{lean:logic_and_comm|對照：合取的交換律}}
+
+    {{lean:logic_or_comm|對照：析取的交換律}}
+
+    <p>結合律稍為麻煩，因為要拆開兩層的 $\wedge$：</p>
+
+    {{lean:logic_and_assoc|對照：合取的結合律}}
+
+    {{lean:logic_or_assoc|對照：析取的結合律}}
+
+    <div class="box note">
+      <div class="hd">為什麼這些值得證？</div>
+      <p>因為它們讓我們<strong>重排和重新括號</strong>而不改變意思。
+      寫長的命題式時，這能省下大量精力——而且在 Lean 裡，
+      證明常常正是「重排 + 拆開」而已。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 德摩根律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「不是（$p$ 或 $q$）」就是「非 $p$ 而且非 $q$」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（德摩根律）</div>
+      <p>$$\neg(p \vee q) \;\leftrightarrow\; \neg p \wedge \neg q, \qquad
+      \neg(p \wedge q) \;\leftrightarrow\; \neg p \vee \neg q.$$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">自然的口語解讀</div>
+      <p>「不是至少一個成立」＝「一個都不成立」；<br>
+      「不是兩個都成立」＝「至少一個不成立」。</p>
+      <p>德摩根律的精妙之處在於：<strong>它把「否定」推到了最裡面</strong>，
+      而且<strong>連接詞的形狀剛好對調</strong>（$\vee$ 變 $\wedge$、$\wedge$ 變 $\vee$）——
+      和 $\neg\neg p \equiv p$ 的「雙重否定消去」是同一個想法的兩個版本。</p>
+    </div>
+
+    <h3>重要的分界線</h3>
+    <div class="box warn">
+      <div class="hd">哪一版需要排中律？</div>
+      <p><strong>析取版</strong> $\neg(p\vee q)\leftrightarrow\neg p\wedge\neg q$：
+      直覺主義<strong>可證</strong>。</p>
+      <p><strong>合取版</strong> $\neg(p\wedge q)\leftrightarrow\neg p\vee\neg q$：
+      需要<strong>排中律</strong>。</p>
+      <p>理由：從 $\neg(p\wedge q)$ 推出「$\neg p$ 或 $\neg q$」，
+      等價於說「不是兩者都假」，也就是要從「$p$ 假且 $q$ 假」反推
+      「$p$ 或 $q$ 有一個真」——這正是排中律。</p>
+    </div>
+
+    {{lean:logic_demorgan_or|對照：德摩根律（析取版）}}
+
+    {{lean:logic_demorgan_and|對照：德摩根律（合取版）}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 分配律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">和普通代數一樣的分配律。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$p \wedge (q \vee r) \;\leftrightarrow\; (p \wedge q) \vee (p \wedge r), \qquad
+      p \vee (q \wedge r) \;\leftrightarrow\; (p \vee q) \wedge (p \vee r).$$</p>
+    </div>
+
+    <p>也就是說：$\wedge$ 對 $\vee$ 分配，$\vee$ 對 $\wedge$ 也分配。
+    這和布林代數一樣。</p>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>以第一式為例。$(\Rightarrow)$：假設 $p$ 且（$q$ 或 $r$）。
+      由 $p$ 和 $q$ 得 $p\wedge q$；由 $p$ 和 $r$ 得 $p\wedge r$；
+      再用析取的兩個情形。</p>
+      <p>$(\Leftarrow)$：假設 $(p\wedge q)$ 或 $(p\wedge r)$。兩種情形都給出 $p$，
+      所以無論哪種情形，$p$ 都成立；而 $q$ 或 $r$ 也成立，故 $q\vee r$。</p>
+    </div>
+
+    {{lean:logic_and_or_distrib_left|對照：合取對析取的分配律}}
+
+    {{lean:logic_or_and_distrib_left|對照：析取對合取的分配律}}
+
+    <div class="box ex">
+      <div class="hd">用法：把命題改寫成「合取析取範式」</div>
+      <p>有了德摩根律與分配律，任何命題式都可以改寫成
+      <strong>合取析取範式</strong>（CNF）或<strong>析取合取範式</strong>（DNF）——
+      也就是由 $\wedge$、$\vee$、$\neg$（只作用在原子命題上）組成的形式。</p>
+      <p>這是<strong>可满足性問題</strong>（SAT）能與電路設計掛上鉤的原因：
+      一個命題式是否能被滿足，是電路設計裡最核心的問題之一。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>4.5 一切都是等價式 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p>到這裡為止，我們有一整組等價式。它們共同的特色是：
+    <strong>左右兩邊「真值完全相同」</strong>。</p>
+
+    <div class="box note">
+      <div class="hd">等價式是邏輯的通用貨幣</div>
+      <p>當我們想證明「$p \leftrightarrow q$」，方法就是<strong>分別證明兩個方向</strong>。
+      幾乎所有邏輯題都是這樣拆解的。</p>
+      <p>而當兩個命題式真值相同時，我們說它們「邏輯等價」，
+      記作 $p \equiv q$（有時寫 $\models$）。</p>
+    </div>
+
+    <table class="vt">
+      <caption>到目前為止的等價式一覽</caption>
+      <thead><tr><th>等價式</th><th>第幾節</th><th>需要排中律？</th></tr></thead>
+      <tbody>
+        <tr><td>$\neg\neg p \equiv p$</td><td>2.4</td><td><strong>是</strong></td></tr>
+        <tr><td>$p \to q \equiv \neg q \to \neg p$</td><td>3.3</td><td>否</td></tr>
+        <tr><td>$\neg(p \to q) \equiv p \wedge \neg q$</td><td>3.4</td><td><strong>是</strong></td></tr>
+        <tr><td>$p \to q \equiv \neg p \vee q$</td><td>3.6</td><td>否</td></tr>
+        <tr><td>$p \wedge q \equiv q \wedge p$</td><td>4.2</td><td>否</td></tr>
+        <tr><td>$(p \wedge q) \wedge r \equiv p \wedge (q \wedge r)$</td><td>4.2</td><td>否</td></tr>
+        <tr><td>$p \vee q \equiv q \vee p$</td><td>4.2</td><td>否</td></tr>
+        <tr><td>$(p \vee q) \vee r \equiv p \vee (q \vee r)$</td><td>4.2</td><td>否</td></tr>
+        <tr><td>$\neg(p \vee q) \equiv \neg p \wedge \neg q$</td><td>4.3</td><td>否</td></tr>
+        <tr><td>$\neg(p \wedge q) \equiv \neg p \vee \neg q$</td><td>4.3</td><td><strong>是</strong></td></tr>
+        <tr><td>$p \wedge (q \vee r) \equiv (p \wedge q) \vee (p \wedge r)$</td><td>4.4</td><td><strong>是</strong></td></tr>
+        <tr><td>$p \vee (q \wedge r) \equiv (p \vee q) \wedge (p \vee r)$</td><td>4.4</td><td><strong>是</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>4.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$\wedge$：兩者都真；$\vee$：至少一個真（兩個都真時也真）。</li>
+      <li>交換律、結合律對 $\wedge$ 和 $\vee$ 都成立。</li>
+      <li><strong>德摩根律</strong>：否定把 $\vee$ 與 $\wedge$ 對調。
+      析取版直覺主義可證，合取版需要排中律。</li>
+      <li>分配律讓我們能把任意命題式改寫成 CNF／DNF——這是 SAT 問題的源頭。</li>
+      <li>等價式是通用貨幣：證明 $p \leftrightarrow q$ 就是分兩邊各證一次。</li>
+    </ul>
+  </div>
+</section>

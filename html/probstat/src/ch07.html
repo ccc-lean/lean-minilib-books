@@ -1,0 +1,112 @@
+<section class="sec" id="s1">
+  <h2>7.1 均勻模型 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的機率空間：從 $n$ 個東西中等機率地抽一個。</p>
+
+    {{lean:dp_file_head|對照：DiscreteProb.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（均勻機率）</div>
+      <p>$$\mathrm{uniform}(x_1,\dots,x_n;\ A) = \frac{\#\{x_i \in A\}}{n}.$$</p>
+    </div>
+
+    {{lean:dp_uniform|對照：均勻機率的定義}}
+
+    <p>用「過濾器」來實作「計數」：</p>
+
+    {{lean:dp_setFilter|對照：過濾器}}
+
+    <div class="box note">
+      <div class="hd">核心引理</div>
+      <p>若 $s,t$ 不相交，則「同時屬於 $s\cup t$ 的元素個數」
+      = 「屬於 $s$ 的個數」+ 「屬於 $t$ 的個數」。</p>
+      <p>這正是<strong>計數版的可加性</strong>——它是均勻模型滿足機率公理的關鍵。</p>
+    </div>
+
+    {{lean:dp_length_setFilter_union|對照：計數在不相交聯集上可加}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{uniform}(\varnothing) = 0, \qquad \mathrm{uniform}(\Omega) = 1.$$</p>
+    </div>
+
+    {{lean:dp_uniform_empty|對照：空集的機率為零}}
+
+    {{lean:dp_uniform_full|對照：全集的機率為一}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 公理的一個具體模型 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">公理不會互相矛盾嗎？給一個模型看看。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（相對一致性）</div>
+      <p>對任何非空串列 $x_1,\dots,x_n$，「均勻分佈」<strong>滿足所有機率公理</strong>。</p>
+    </div>
+
+    {{lean:dp_uniform_probspace|對照：均勻模型滿足所有機率公理}}
+
+    <div class="box note">
+      <div class="hd">這個定理在做什麼</div>
+      <p>它<strong>構造</strong>了一個 <code>ProbSpace</code> 的實例。
+      這件事的意義是：公理不是互相矛盾的一堆假設——
+      它們有<strong>模型</strong>，而這個模型正是我們最熟悉的「等機率抽樣」。</p>
+      <p>在邏輯上，這叫做「公理系統的<strong>相對一致性</strong>」：
+      只要公理有模型，它就不可能推出矛盾。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">注意：模型只是「一個」模型</div>
+      <p>均勻分佈只是<strong>其中一個</strong>模型。真正的機率空間可以有多得多——
+      不均勻的、連續的、無限的。</p>
+      <p>但無論如何，第 1～6 章的定理對<strong>所有</strong>模型都成立——
+      因為它們都是從公理推出來的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 n-ary 全機率公式 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">把兩個的版本推廣到任意多個。</p>
+
+    <div class="box def">
+      <div class="hd">定義（串列版兩兩不交）</div>
+      <p>串列 $t_1,\dots,t_m$ 兩兩不交，若任兩項互不相交。</p>
+    </div>
+
+    {{lean:dp_pairwise_disjoint|對照：串列版兩兩不交}}
+
+    <div class="box thm">
+      <div class="hd">定理（n-ary 全機率公式）</div>
+      <p>若 $t_1,\dots,t_m$ 兩兩不交且 $\bigcup t_i = \Omega$，則</p>
+      <div class="math-block">$$P(s) = \sum_{i=1}^{m} P(s\cap t_i).$$</div>
+    </div>
+
+    {{lean:dp_p_total_list|對照：n-ary 全機率公式（相對形式）}}
+
+    {{lean:dp_p_total_list_univ|對照：n-ary 全機率公式}}
+
+    <div class="box note">
+      <div class="hd">這個推廣的意義</div>
+      <p>有了它，「已知某個原因」的問題就能<strong>系統性地</strong>拆解：
+      把所有可能的原因列成一個分割，然後逐項加權。</p>
+      <p>這正是第 3 章的貝葉斯定理在實務上的用法：
+      <strong>假設後驗機率的分布是有限個原因</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>均勻模型</strong>：$P(A) = \#A / n$。</li>
+      <li>計數在不相交聯集上可加（<code>length_setFilter_union</code>）。</li>
+      <li>均勻分佈<strong>滿足所有機率公理</strong> → 公理系統相對一致。</li>
+      <li><strong>n-ary 全機率公式</strong>：$P(s)=\sum_i P(s\cap t_i)$。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 章　結語：集合論的地圖 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="三層主線、依賴總表、本庫的取捨">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 11 章　結語：集合論的地圖</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch11.html">第 11 章</a>
+  <a class="btn" href="ch10.html">← 上章</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>11.1 一條主線：從「相等」到「不可數」 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">整本書，其實是同一個想法的三個層次。</p>
+
+    <ol style="margin:.3rem 0">
+      <li><strong>集合由元素決定</strong>（第 1 章）——外延性。
+      於是集合的所有問題都變成「成員的問題」。</li>
+      <li><strong>「大小」由單射決定</strong>（第 4～7 章）——
+      鴿籠原理說明有限時這是精確的刻劃；
+      Schröder–Bernstein 說明在無窮時「兩邊都塞得進去」也等價於「一樣大」。</li>
+      <li><strong>但有些東西比 $\mathbb{N}$ 大</strong>（第 9～10 章）——
+      Cantor 定理給出不可數性。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「大小」的三個層次</div>
+      <table class="vt">
+        <thead><tr><th>概念</th><th>刻劃</th><th>本章</th></tr></thead>
+        <tbody>
+          <tr><td>相等</td><td>外延性</td><td>第 1 章</td></tr>
+          <tr><td>包含</td><td>$\subseteq$（偏序）</td><td>第 1 章</td></tr>
+          <tr><td>有限同大小</td><td>存在單射</td><td>第 5 章（鴿籠）</td></tr>
+          <tr><td>可數同大小</td><td>存在單射進 $\mathbb{N}$</td><td>第 8 章</td></tr>
+          <tr><td>一般同大小</td><td>存在雙射</td><td>第 7 章（S–B）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 依賴關係總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <table class="vt">
+      <thead><tr><th>模組</th><th>內容</th><th>公理</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Set</td><td>集合的運算、外延性、包含、De Morgan、分配律、像與原像</td><td>0</td></tr>
+        <tr><td class="mono">Function</td><td>單射／滿射／雙射、合成、反函數、Cantor 定理</td><td>0</td></tr>
+        <tr><td class="mono">Finite</td><td>鴿籠原理</td><td>0</td></tr>
+        <tr><td class="mono">SetTheory</td><td>Knaster–Tarski、Schröder–Bernstein、Cantor 配對、可數性</td><td>0</td></tr>
+        <tr><td class="mono">SigmaAlgebra</td><td>σ-代數（見《測度論》）</td><td>0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">整層零公理（但用到了選擇公理）</div>
+      <p>整個集合論層<strong>沒有任何公理</strong>。</p>
+      <p>不過要注意第 8 章的「可數個可數集的併仍可數」
+      實質上<strong>用到了選擇公理</strong>——
+      它是 Lean 核心庫的 <code>Classical.choice</code>。</p>
+      <p>這是本庫少數幾個「偷偷用到」ZF 之外的結果的地方。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 本庫<strong>沒有</strong>的部分 <span class="tag">反思</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">缺席的經典內容</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>ZFC 公理系統</strong>本身（ZF 的每一條公理逐一形式化）。</li>
+        <li><strong>Zorn 引理</strong>與<strong>良序定理</strong>（每一個集合都能被良序——
+        等價於選擇公理）。</li>
+        <li><strong>超限基數</strong>、$\aleph_\alpha$ 的算術、<strong>卡爾康托爾定理</strong>。</li>
+        <li><strong>連續統假設</strong>、$\mathfrak{c}$ 的計算。</li>
+        <li><strong>戴德金有限</strong>與<strong>無窮公理</strong>（ZF 裡 $\mathbb{N}$ 仍是無窮的，但
+        Dedekind-finite 集合的存在性需要選擇公理來排除）。</li>
+        <li><strong>自然數的 Peano 公理</strong>（Lean 用的是歸納資料型，更強）。</li>
+        <li><strong>Russell 悖論</strong>的完整形式化與 Zermelo–Fraenkel 的動機。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的取捨</div>
+      <ul style="margin:.2rem 0 0">
+        <li>Lean's 類型理論本身就是 ZFC 的一個<strong>模型</strong>——
+        所以本庫的集合論是「在 ZFC 裡做集合論」，而不是「建構 ZFC」。</li>
+        <li>三角數用<strong>遞迴</strong>定義而非 $\frac{d(d+1)}2$——避免除法。</li>
+        <li>只證明「可計算」的集合論定理：配對函數有明確的公式。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 其他六本書 <span class="tag">延伸</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">互相的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../measure/index.html">測度論</a>——第 1 章的 σ-代數
+        就是「特別的集合代數」；Lebesgue 可測集是比 Borel 集更大的族。</li>
+        <li><a href="../probstat/index.html">機率統計</a>——「隨機變數」是<strong>可測函數</strong>；
+        「幾乎 surely」是「零測集」。</li>
+        <li><a href="../logic/index.html">邏輯</a>——第 2 章的排中律正是
+        本書的 $s\cup s^c=\mathrm{univ}$。</li>
+        <li><a href="../calculus/index.html">微積分</a>——極限與連續性的基礎是
+        實數的完备性，不是集合論。</li>
+        <li><a href="../linalg/index.html">線性代數</a>——「基底」與「維度」是集合論的應用，
+        但本庫用 $\mathrm{Fin}\,n$ 這個具體表示代替了抽象的基底。</li>
+        <li><a href="../algebra/index.html">代數學</a>——結構與子結構；「子群」是集合的子集。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/Set.lean</code>、<code>Function.lean</code>、
+      <code>Finite.lean</code>、<code>SetTheory.lean</code>、<code>SigmaAlgebra.lean</code>。</p>
+      <p>用 <code>#print axioms schroeder_bernstein</code> 你會看到它依賴
+      實數的公理、<strong>選擇公理</strong>與古典邏輯。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>集合 = <strong>帶參數的命題</strong>；外延性自動成立。</li>
+      <li>集合代數 = 布林代數：冪等、交換、結合、吸收、<strong>兩種分配律</strong>、De Morgan。</li>
+      <li>像<strong>往前推</strong>、原像<strong>往回拉</strong>；原像保留所有運算。</li>
+      <li><strong>鴿籠原理</strong>：有限時單射就是「不撞」。</li>
+      <li><strong>Knaster–Tarski</strong>：單調映射有最小不動點。</li>
+      <li><strong>Schröder–Bernstein</strong>：兩邊都有單射 $\Rightarrow$ 有雙射。</li>
+      <li><strong>Cantor 配對</strong>：$\mathbb{N}\times\mathbb{N}\cong\mathbb{N}$。</li>
+      <li><strong>Cantor 定理</strong>：$\mathcal{P}(\mathbb{N})$ 不可數——用對角線法。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch10.html"><span class="lbl">← 第 10 章</span>Cantor 定理</a>
+<a class="next" href="index.html"><span class="lbl">讀完了 →</span>回到本書目錄</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html" class="active"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

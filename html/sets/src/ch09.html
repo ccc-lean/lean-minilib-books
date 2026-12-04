@@ -1,0 +1,121 @@
+<section class="sec" id="s1">
+  <h2>9.1 三角數與對角線 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $\mathbb{N}\times\mathbb{N}$ 沿對角線編號。</p>
+
+    <div class="box def">
+      <div class="hd">定義（三角數）</div>
+      <p>$$T(d) = 0+1+2+\cdots+d = \frac{d(d+1)}{2}.$$</p>
+      <p>本庫用遞迴定義（$T(0)=0$，$T(d+1)=T(d)+(d+1)$），<strong>免除法</strong>。</p>
+    </div>
+
+    {{lean:sth_tri|對照：三角數}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s&lt;t$，則 $T(s)+s &lt; T(t)$。</p>
+    </div>
+
+    {{lean:sth_tri_add_lt|對照：對角線的編號區間互不重疊}}
+
+    <div class="box note">
+      <div class="hd">這條引理的意義</div>
+      <p>它說：對角線 $s$ 上的最後一個編號 $T(s)+s$，小於下一條對角線 $t$ 的第一個編號 $T(t)$。</p>
+      <p>換句話說：<strong>各條對角線的編號區間互不重疊</strong>——
+      這正是配對函數是單射的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 Cantor 配對函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（Cantor 配對）</div>
+      <p>$$\mathrm{pair}(a,b) = T(a+b)+b.$$</p>
+      <p>幾何上：沿著對角線 $a+b=$ 相同的點一條一條編號。</p>
+    </div>
+
+    {{lean:sth_pair|對照：Cantor 配對函數}}
+
+    <div class="box def">
+      <div class="hd">定義（配對的逆）</div>
+      <p><code>unpair</code> 從 $0$ 開始「沿對角線走 $n$ 步」。</p>
+    </div>
+
+    {{lean:sth_unpair|對照：配對函數的逆}}
+
+    <div class="box thm">
+      <div class="hd">定理（配對的逆）</div>
+      <p>$$\mathrm{pair}(\mathrm{unpair}(n)) = n.$$</p>
+    </div>
+
+    {{lean:sth_pair_unpair|對照：pair (unpair n) = n}}
+
+    <div class="box thm">
+      <div class="hd">定理（配對是單射）</div>
+      <p>若 $\mathrm{pair}(a,b)=\mathrm{pair}(c,d)$，則 $a=c$ 且 $b=d$。</p>
+    </div>
+
+    {{lean:sth_pair_injective|對照：配對函數是單射}}
+
+    <h3>證明的 idea</h3>
+    <p>設 $T(a+b)+b=T(c+d)+d$。若 $a+b&lt;c+d$，則由 <code>tri_add_lt</code>
+    得 $T(a+b)+(a+b)&lt;T(c+d)$，加上 $b\le a+b$ 得左邊 $&lt;T(c+d)+d$，矛盾。
+    對稱情形同理。所以 $a+b=c+d$，再由 $b=d$ 與 $a+b=c+d$ 得 $a=c$。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cantor 配對是雙射）</div>
+      <p>$$\mathbb{N}\times\mathbb{N}\;\cong\;\mathbb{N}.$$</p>
+    </div>
+
+    {{lean:sth_pair_bijective|對照：N×N ≅ N}}
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理重要</div>
+      <p>它是「$\aleph_0\cdot\aleph_0=\aleph_0$」的第一個實例——
+      無窮的乘法有<strong>吸收性</strong>。</p>
+      <p>而且它是完全<strong>可計算</strong>的：給定 $(a,b)$，可以真的算出編號；
+    給定 $n$，可以真的算出 $(a,b)$。這在實際的資料結構裡非常有用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">另一種配對：三角數的公式</div>
+      <p>常見的另一個公式是 $\frac{(a+b)(a+b+1)}{2}+b$——
+      用 $T(a+b)$ 代替。本庫用遞迴定義的 $T$ 來避免<strong>除法</strong>
+      （在 Lean 裡除以 2 需要處理「$2$ 是不是整除」的問題）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 推論 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>可數集合的<strong>乘積</strong>仍可數；因此 $\mathbb{N}^k$ 對每個有限的 $k$ 都可數。</p>
+    </div>
+
+    {{lean:sth_countable_prod|對照：可數集的乘積可數}}
+
+    <div class="box note">
+      <div class="hd">反覆套用的結果</div>
+      <p>$$\mathbb{N}\times\mathbb{N}\times\mathbb{N}\cong\mathbb{N},\qquad
+      \mathbb{N}^{\mathbb{N}}\;\text{（不可數——見下章）}.$$</p>
+      <p>注意最後一個：<strong>有限</strong>次方幂可數，<strong>無窮</strong>次方幂不可數。
+      這個差別是 Cantor 定理的核心。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>三角數</strong> $T(d)$：遞迴定義，避免除法。</li>
+      <li><strong>Cantor 配對</strong> $\mathrm{pair}(a,b)=T(a+b)+b$：沿對角線編號。</li>
+      <li>配對是<strong>雙射</strong>：$\mathbb{N}\times\mathbb{N}\cong\mathbb{N}$。</li>
+      <li>結論：$\aleph_0\cdot\aleph_0=\aleph_0$——無窮的乘法有吸收性。</li>
+    </ul>
+  </div>
+</section>

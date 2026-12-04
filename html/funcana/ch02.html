@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　σ-代數與測度空間 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="可測集合族、測度的三條公理、Carathéodory 判準與 Lebesgue 測度">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 2 章　σ-代數與測度空間</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 冪集與 σ-代數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">先決定「哪些集合值得量」。</p>
+
+    <p>$\mathcal{P}(X)$ 是 $X$ 的冪集——所有子集。
+    它對聯集、交集、補集都封閉，所以「所有集合都能被量」是個誘人的想法。</p>
+
+    <div class="box warn">
+      <div class="hd">但 $\mathcal{P}(X)$ 太大了</div>
+      <p>如果每個子集都有「大小」，那麼 $\mathcal{P}(\mathbb{N})$ 的「大小」
+      必須大於 $\mathcal{P}(\mathbb{N})$ 自己的某個子集——因為取一個子集
+      $A\subseteq\mathcal{P}(\mathbb{N})$，$\{\{n\}\}\subseteq A$ 給出
+      $n\mapsto\{n\}$ 的一個單射。</p>
+      <p>這與 Cantor 定理矛盾（《集合論》第 10 章）。</p>
+      <p>所以必須<strong>犧牲一部分集合</strong>——這就是 σ-代數要做的事。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（σ-代數）</div>
+      <p>$\mathcal{M}\subseteq\mathcal{P}(X)$ 是 σ-代數，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$X\in\mathcal{M}$；</li>
+        <li>$A\in\mathcal{M}\Rightarrow A^c\in\mathcal{M}$；</li>
+        <li>$(A_n)\subseteq\mathcal{M}\Rightarrow\bigcup_n A_n\in\mathcal{M}$。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/SigmaAlgebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">SigmaAlgebra</span> (α : Type) <span class="kw">where</span>
+  <span class="cm">/-- 可測集。 -/</span>
+  <span class="bi">meas</span> : <span class="bi">Set</span> α → Prop
+  <span class="bi">univ_meas</span> : <span class="bi">meas</span> univ
+  <span class="bi">compl_meas</span> : ∀ s, <span class="bi">meas</span> s → <span class="bi">meas</span> (compl s)
+  <span class="bi">iUnion_meas</span> : ∀ <span class="bi">A</span> : Nat → <span class="bi">Set</span> α, (∀ n, <span class="bi">meas</span> (<span class="bi">A</span> n)) → <span class="bi">meas</span> (<span class="bi">iUnion</span> <span class="bi">A</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/SigmaAlgebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">iUnion</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : <span class="bi">Set</span> α := <span class="kw">fun</span> a =&gt; ∃ n, a ∈ <span class="bi">A</span> n</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「可數」的兩個極端</div>
+      <p>最小的是 $\{\varnothing,X\}$（退化情形）；
+      最大的是 $\mathcal{P}(X)$（《集合論》第 1 章的 <code>SigmaAlgebra.top</code>）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/SigmaAlgebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">SigmaAlgebra</span>.top (α : Type) : <span class="bi">SigmaAlgebra</span> α <span class="kw">where</span>
+  <span class="bi">meas</span> _ := True
+  <span class="bi">univ_meas</span> := trivial
+  <span class="bi">compl_meas</span> _ _ := trivial
+  <span class="bi">iUnion_meas</span> _ _ := trivial</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（封閉性）</div>
+      <p>可測集合對二元聯集、可數交集、差集都封閉。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/SigmaAlgebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_meas</span> {s t : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.<span class="bi">meas</span> s) (ht : <span class="bi">M</span>.<span class="bi">meas</span> t) : <span class="bi">M</span>.<span class="bi">meas</span> (s ∪ t) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">M</span>.<span class="bi">iUnion_meas</span> (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> s <span class="kw">else</span> t) (<span class="kw">fun</span> n =&gt; <span class="kw">by</span> by_cases e : n = <span class="num">0</span> &lt;;&gt; <span class="kw">simp</span> [e, hs, ht])
+  <span class="kw">have</span> e : <span class="bi">iUnion</span> (<span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> s <span class="kw">else</span> t) = s ∪ t := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+    <span class="kw">constructor</span>
+    · rintro ⟨n, hn⟩
+      by_cases e : n = <span class="num">0</span>
+      · <span class="kw">simp</span> only [e, ite_true] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inl hn
+      · <span class="kw">simp</span> only [e, ite_false] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inr hn
+    · rintro (h | h)
+      · <span class="kw">exact</span> ⟨<span class="num">0</span>, <span class="kw">by</span> <span class="kw">simp</span> only [ite_true]; <span class="kw">exact</span> h⟩
+      · <span class="kw">exact</span> ⟨<span class="num">1</span>, <span class="kw">by</span> <span class="kw">simp</span> only [<span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false]; <span class="kw">exact</span> h⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/SigmaAlgebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">iInter_meas</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) (hA : ∀ n, <span class="bi">M</span>.<span class="bi">meas</span> (<span class="bi">A</span> n)) : <span class="bi">M</span>.<span class="bi">meas</span> (<span class="bi">iInter</span> <span class="bi">A</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">M</span>.<span class="bi">compl_meas</span> _ (<span class="bi">M</span>.<span class="bi">iUnion_meas</span> (<span class="kw">fun</span> n =&gt; compl (<span class="bi">A</span> n)) (<span class="kw">fun</span> n =&gt; <span class="bi">M</span>.<span class="bi">compl_meas</span> _ (hA n)))
+  <span class="kw">have</span> e : compl (<span class="bi">iUnion</span> <span class="kw">fun</span> n =&gt; compl (<span class="bi">A</span> n)) = <span class="bi">iInter</span> <span class="bi">A</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h n =&gt; <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; h ⟨n, h'⟩, <span class="kw">fun</span> h ⟨n, hn⟩ =&gt; hn (h n)⟩
+  rwa [e] <span class="kw">at</span> h</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（測度）</div>
+      <p>$\mu:\mathcal{M}\to\mathbb{R}$ 是測度，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\mu(A)\ge0$（$A\in\mathcal{M}$）；</li>
+        <li>$\mu(\varnothing)=0$；</li>
+        <li>兩兩不交的可測列 $(A_n)$：$\sum_n\mu(A_n)=\mu\bigl(\bigcup_nA_n\bigr)$。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Measure.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">FiniteMeasure</span> (<span class="bi">M</span> : <span class="bi">SigmaAlgebra</span> α) <span class="kw">where</span>
+  μ : <span class="bi">Set</span> α → <span class="bi">Real</span>
+  <span class="bi">nonneg</span> : ∀ s, <span class="bi">M</span>.meas s → <span class="num">0</span> ≤ μ s
+  <span class="bi">empty</span> : μ ∅ = <span class="num">0</span>
+  <span class="bi">countable_add</span> : ∀ <span class="bi">A</span> : Nat → <span class="bi">Set</span> α, (∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) → <span class="bi">Pairwise</span> <span class="bi">A</span> →
+    <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; μ (<span class="bi">A</span> n)) (μ (iUnion <span class="bi">A</span>))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Measure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Pairwise</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : Prop := ∀ i j, i ≠ j → ∀ a, a ∈ <span class="bi">A</span> i → a ∈ <span class="bi">A</span> j → False</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（有限可加）</div>
+      <p>若 $A,B$ 可測且不相交，則 $\mu(A\cup B)=\mu(A)+\mu(B)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Measure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">add_disjoint</span> {s t : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.meas s) (ht : <span class="bi">M</span>.meas t) (hd : ∀ a, a ∈ s → a ∈ t → False) :
+    m.μ (s ∪ t) = m.μ s + m.μ t := <span class="kw">by</span>
+  <span class="kw">have</span> hm : ∀ n, <span class="bi">M</span>.meas (<span class="bi">pairSeq</span> s t n) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    unfold <span class="bi">pairSeq</span>; by_cases e0 : n = <span class="num">0</span>
+    · <span class="kw">simp</span> only [e0, ite_true]; <span class="kw">exact</span> hs
+    · by_cases e1 : n = <span class="num">1</span>
+      · <span class="kw">simp</span> only [e1]; <span class="kw">exact</span> ht
+      · <span class="kw">simp</span> only [e0, e1, ite_false]; <span class="kw">exact</span> <span class="bi">M</span>.empty_meas
+  <span class="kw">have</span> hp : <span class="bi">Pairwise</span> (<span class="bi">pairSeq</span> s t) := <span class="kw">fun</span> i j hij a hi hj =&gt; <span class="kw">by</span>
+    unfold <span class="bi">pairSeq</span> <span class="kw">at</span> hi hj
+    by_cases i0 : i = <span class="num">0</span> &lt;;&gt; by_cases i1 : i = <span class="num">1</span> &lt;;&gt; by_cases j0 : j = <span class="num">0</span> &lt;;&gt; by_cases j1 : j = <span class="num">1</span> &lt;;&gt;
+      <span class="kw">simp</span> only [i0, i1, j0, j1, ite_true, ite_false] <span class="kw">at</span> hi hj &lt;;&gt; first | <span class="kw">omega</span> | <span class="kw">exact</span> hd a hi hj | <span class="kw">exact</span> hd a hj hi | <span class="kw">exact</span> hi | <span class="kw">exact</span> hj
+  <span class="kw">have</span> hU : iUnion (<span class="bi">pairSeq</span> s t) = s ∪ t := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+    <span class="kw">constructor</span>
+    · rintro ⟨n, hn⟩; unfold <span class="bi">pairSeq</span> <span class="kw">at</span> hn
+      by_cases e0 : n = <span class="num">0</span>
+      · <span class="kw">simp</span> only [e0, ite_true] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inl hn
+      · by_cases e1 : n = <span class="num">1</span>
+        · <span class="kw">simp</span> only [e1] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inr hn
+        · <span class="kw">simp</span> only [e0, e1, ite_false] <span class="kw">at</span> hn; <span class="kw">exact</span> absurd hn id
+    · rintro (h | h)
+      · <span class="kw">exact</span> ⟨<span class="num">0</span>, <span class="kw">by</span> unfold <span class="bi">pairSeq</span>; <span class="kw">simp</span> only [ite_true]; <span class="kw">exact</span> h⟩
+      · <span class="kw">exact</span> ⟨<span class="num">1</span>, <span class="kw">by</span> unfold <span class="bi">pairSeq</span>; <span class="kw">simp</span> only [<span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false, ite_true]; <span class="kw">exact</span> h⟩
+  <span class="kw">have</span> h1 := m.<span class="bi">countable_add</span> _ hm hp
+  <span class="kw">rw</span> [hU] <span class="kw">at</span> h1
+  <span class="kw">have</span> h2 := <span class="bi">eventually_const_hasSum</span> (u := <span class="kw">fun</span> n =&gt; m.μ (<span class="bi">pairSeq</span> s t n)) (<span class="bi">N</span> := <span class="num">2</span>) (<span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> m.μ (<span class="bi">pairSeq</span> s t n) = <span class="num">0</span>
+    unfold <span class="bi">pairSeq</span>; <span class="kw">simp</span> only [<span class="kw">show</span> n ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">show</span> n ≠ <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, ite_false]; <span class="kw">exact</span> m.<span class="bi">empty</span>)
+  <span class="kw">have</span> e : partialSum (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">pairSeq</span> s t n)) <span class="num">2</span> = m.μ s + m.μ t := <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + m.μ (<span class="bi">pairSeq</span> s t <span class="num">0</span>) + m.μ (<span class="bi">pairSeq</span> s t <span class="num">1</span>) = _
+    unfold <span class="bi">pairSeq</span>; <span class="kw">simp</span> only [<span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_true, ite_false]; <span class="kw">rw</span> [zero_add]
+  <span class="kw">rw</span> [e] <span class="kw">at</span> h2
+  <span class="kw">exact</span> hasSum_unique h1 h2</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（單調與次可加）</div>
+      <p>$$A\subseteq B\Rightarrow\mu(A)\le\mu(B), \qquad
+      \mu(A\cup B)\le\mu(A)+\mu(B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Measure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mono</span> {s t : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.meas s) (ht : <span class="bi">M</span>.meas t) (h : s ⊆ t) : m.μ s ≤ m.μ t := <span class="kw">by</span>
+  <span class="kw">have</span> := m.<span class="bi">measure_diff</span> hs ht h; <span class="kw">have</span> := m.<span class="bi">nonneg</span> _ (<span class="bi">M</span>.diff_meas ht hs); grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Measure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_le</span> {s t : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.meas s) (ht : <span class="bi">M</span>.meas t) : m.μ (s ∪ t) ≤ m.μ s + m.μ t := <span class="kw">by</span>
+  <span class="kw">have</span> e : s ∪ t = s ∪ (t \ s) := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h' =&gt; h'.elim <span class="bi">Or</span>.inl (<span class="kw">fun</span> h2 =&gt; <span class="kw">if</span> hs' : a ∈ s <span class="kw">then</span> <span class="bi">Or</span>.inl hs' <span class="kw">else</span> <span class="bi">Or</span>.inr ⟨h2, hs'⟩),
+     <span class="kw">fun</span> h' =&gt; h'.elim <span class="bi">Or</span>.inl (<span class="kw">fun</span> h2 =&gt; <span class="bi">Or</span>.inr h2.<span class="num">1</span>)⟩
+  <span class="kw">rw</span> [e, m.<span class="bi">add_disjoint</span> hs (<span class="bi">M</span>.diff_meas ht hs) (<span class="kw">fun</span> a h1 h2 =&gt; h2.<span class="num">2</span> h1)]
+  <span class="kw">have</span> := m.<span class="bi">mono</span> (<span class="bi">M</span>.diff_meas ht hs) ht (diff_subset t s); grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">測度是「長度、面積、機率」的共同抽象</div>
+      <p>平面上的面積、$[0,1]$ 上的長度、隨機事件的機率——
+      都是同一個結構的不同實例。</p>
+      <p>《機率統計》第 2 章的 <code>ProbSpace</code> 就是「正規化的測度」
+      （$\mu(\Omega)=1$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 Carathéodory 判準與 Lebesgue 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「先給所有集合一個上界，再問哪些集合的切分是精確的」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Carathéodory 可測）</div>
+      <p>對外測度 $\mu^*$，$s$ 可測若對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t)=\mu^*(t\cap s)+\mu^*(t\setminus s).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsCara</span> (s : <span class="bi">Set</span> α) : Prop := ∀ t, m.μ t = m.μ (t ∩ s) + m.μ (t \ s)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_of_le</span> {s : <span class="bi">Set</span> α} (h : ∀ t, m.μ (t ∩ s) + m.μ (t \ s) ≤ m.μ t) : m.<span class="bi">IsCara</span> s := <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> := m.union_le (t ∩ s) (t \ s); <span class="kw">rw</span> [<span class="bi">inter_union_diff</span>] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">have</span> := h t; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Caratheodory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_union</span> {s₁ s₂ : <span class="bi">Set</span> α} (h1 : m.<span class="bi">IsCara</span> s₁) (h2 : m.<span class="bi">IsCara</span> s₂) : m.<span class="bi">IsCara</span> (s₁ ∪ s₂) :=
+  m.<span class="bi">isCara_of_le</span> <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> a1 := h1 t
+    <span class="kw">have</span> a2 := h2 (t \ s₁)
+    <span class="kw">have</span> e1 : (t ∩ s₁) ∪ ((t \ s₁) ∩ s₂) = t ∩ (s₁ ∪ s₂) := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+      ⟨<span class="kw">fun</span> h =&gt; h.elim (<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>, <span class="bi">Or</span>.inl h.<span class="num">2</span>⟩) (<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, <span class="bi">Or</span>.inr h.<span class="num">2</span>⟩),
+       <span class="kw">fun</span> h =&gt; <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hs : a ∈ s₁ =&gt; <span class="bi">Or</span>.inl ⟨h.<span class="num">1</span>, hs⟩)
+         (<span class="kw">fun</span> hs =&gt; <span class="bi">Or</span>.inr ⟨⟨h.<span class="num">1</span>, hs⟩, h.<span class="num">2</span>.elim (<span class="kw">fun</span> h' =&gt; absurd h' hs) id⟩)⟩
+    <span class="kw">have</span> e2 : (t \ s₁) \ s₂ = t \ (s₁ ∪ s₂) := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt;
+      ⟨<span class="kw">fun</span> h =&gt; ⟨h.<span class="num">1</span>.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h'.elim h.<span class="num">1</span>.<span class="num">2</span> h.<span class="num">2</span>⟩, <span class="kw">fun</span> h =&gt; ⟨⟨h.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h.<span class="num">2</span> (<span class="bi">Or</span>.inl h')⟩, <span class="kw">fun</span> h' =&gt; h.<span class="num">2</span> (<span class="bi">Or</span>.inr h')⟩⟩
+    <span class="kw">have</span> b := m.union_le (t ∩ s₁) ((t \ s₁) ∩ s₂)
+    <span class="kw">rw</span> [e1] <span class="kw">at</span> b; <span class="kw">rw</span> [e2] <span class="kw">at</span> a2
+    grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Carathéodory）</div>
+      <p>外測度的可測集構成 σ-代數，且 $\mu^*$ 限制在上面是測度。</p>
+    </div>
+
+    <p>於是「Lebesgue 測度」有了一個具體的樣子：</p>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">lebesgue</span> : <span class="bi">FiniteMeasure</span> lebOuterMeasure.caraSigma := lebOuterMeasure.toMeasure</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda((p,q])=q-p \qquad (0\le p\le q\le1), \qquad \lambda(\mathbb{R})=1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_Ioc</span> {p q : <span class="bi">Real</span>} (hp : <span class="num">0</span> ≤ p) (hpq : p ≤ q) (hq : q ≤ <span class="num">1</span>) : <span class="bi">lebesgue</span>.μ (<span class="bi">Ioc</span> p q) = q - p := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter (<span class="bi">Ioc</span> p q) = q - p
+  <span class="kw">apply</span> le_antisymm
+  · <span class="kw">have</span> := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Ioc</span> p q) (<span class="bi">B</span> := <span class="bi">Icc</span> p q) (<span class="kw">fun</span> x h =&gt; ⟨le_of_lt h.<span class="num">1</span>, h.<span class="num">2</span>⟩)
+    rwa [lebOuter_Icc hp hpq hq] <span class="kw">at</span> <span class="kw">this</span>
+  · <span class="kw">have</span> h1 := lebOuterMeasure.union_le (<span class="bi">Ioc</span> p q) (<span class="bi">Icc</span> p p)
+    <span class="kw">have</span> h2 := lebOuter_mono (<span class="bi">A</span> := <span class="bi">Icc</span> p q) (<span class="bi">B</span> := <span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) (<span class="kw">fun</span> x h =&gt;
+      <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> hx : p &lt; x =&gt; <span class="bi">Or</span>.inl ⟨hx, h.<span class="num">2</span>⟩) (<span class="kw">fun</span> hx =&gt; <span class="bi">Or</span>.inr ⟨h.<span class="num">1</span>, <span class="kw">by</span> grind⟩))
+    <span class="kw">have</span> h3 := lebOuter_Icc hp (le_refl p) (le_trans _ _ _ hpq hq)
+    <span class="kw">show</span> q - p ≤ lebOuter (<span class="bi">Ioc</span> p q)
+    <span class="kw">rw</span> [lebOuter_Icc hp hpq hq] <span class="kw">at</span> h2
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Ioc</span> p q ∪ <span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Ioc</span> p q) = lebOuter (<span class="bi">Ioc</span> p q) := <span class="kw">rfl</span>
+    <span class="kw">have</span> : lebOuterMeasure.μ (<span class="bi">Icc</span> p p) = lebOuter (<span class="bi">Icc</span> p p) := <span class="kw">rfl</span>
+    grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebesgue_isProb</span> : <span class="bi">lebesgue</span>.<span class="bi">IsProb</span> := <span class="kw">by</span>
+  <span class="kw">show</span> lebOuter univ = <span class="num">1</span>
+  <span class="kw">have</span> e : coverSums univ = coverSums (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := funext <span class="kw">fun</span> <span class="bi">S</span> =&gt; propext
+    ⟨<span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x (mem_univ x) h0 h1⟩, hS⟩,
+     <span class="kw">fun</span> ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt; ⟨a, b, ⟨hab, <span class="kw">fun</span> x _ h0 h1 =&gt; hc x ⟨h0, h1⟩ h0 h1⟩, hS⟩⟩
+  <span class="kw">have</span> : lebOuter univ = lebOuter (<span class="bi">Icc</span> <span class="num">0</span> <span class="num">1</span>) := <span class="kw">by</span> unfold lebOuter; <span class="kw">simp</span> only [e]
+  <span class="kw">rw</span> [<span class="kw">this</span>, lebOuter_Icc (le_refl <span class="num">0</span>) (le_of_lt zero_lt_one) (le_refl <span class="num">1</span>)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這一章的戰略意義</div>
+      <p>σ-代數 + 測度 = <strong>「可以積分的舞台」</strong>。</p>
+      <p>有了它，第 3 章才能定義「可測函數」與「Lebesgue 積分」；
+    進而在第 8 章得到 $L^2$ 空間——那既是 Hilbert 空間，又是概率論的舞臺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>σ-代數</strong>：全集 + 對補集、可數聯集封閉——「值得量的集合」。</li>
+      <li><strong>測度</strong>：非負、零空集、<strong>可數可加</strong>。</li>
+      <li><strong>Carathéodory 判準</strong>：切分精確 ⇒ 可測；可測集構成 σ-代數。</li>
+      <li><strong>Lebesgue 測度</strong>：$\lambda((p,q])=q-p$，$\lambda(\mathbb{R})=1$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>從有限到無限</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>可測函數與 Lebesgue 積分</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html" class="active"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

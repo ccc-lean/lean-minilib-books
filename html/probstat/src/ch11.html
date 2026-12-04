@@ -1,0 +1,334 @@
+<section class="sec" id="s1">
+  <h2>11.1 Bernoulli 過程 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「一次試驗」推廣成「一串互相獨立的試驗」。</p>
+
+    {{lean:bp_file_head|對照：BernoulliProc.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（由前 $n$ 步決定）</div>
+      <p>事件 $E$ <strong>由前 $n$ 步決定</strong>，若對任何只在前 $n$ 步上表現相同的樣本 $x,y$，
+      $x\in E \Leftrightarrow y\in E$。</p>
+    </div>
+
+    {{lean:bp_determined|對照：由前 n 步決定}}
+
+    <p>這個定義是「独立性」的<strong>精確化</strong>：
+    第 $n$ 步的事件與前 $n$ 步無關。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Bernoulli 過程）</div>
+      <p>一個 <code>BernoulliProc</code> 包含：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$A_n$：第 $n$ 步「成功」的事件（可測）；</li>
+        <li>$p$：成功機率（所有 $A_n$ 的機率都等於 $p$）；</li>
+        <li><strong>獨立性</strong>：對任何由前 $n$ 步決定的事件 $E$，
+        $P(E\cap A_n) = P(E)\cdot p$。</li>
+      </ul>
+    </div>
+
+    {{lean:bp_bernoulliproc|對照：Bernoulli 過程的結構}}
+
+    <div class="box note">
+      <div class="hd">獨立性公理的形狀</div>
+      <p><code>indep : ∀ n E, M.meas E → Determined A n E → m.μ (E ∩ A n) = m.μ E * p</code></p>
+      <p>這比第 4 章的「兩事件獨立」強得多：
+      它說「<strong>任何</strong>由過去決定的事件」都與下一步獨立。
+      這正是「各次試驗互相獨立」的正式說法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 成功數與二項分布 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（成功數）</div>
+      <p>前 $n$ 次試驗中成功的次數：</p>
+      <div class="math-block">$$\mathrm{cnt}(n,x) = \#\{i&lt;n : x\in A_i\}.$$</div>
+    </div>
+
+    {{lean:bp_cnt|對照：成功數的定義}}
+
+    {{lean:bm_P|對照：Bernoulli 過程的機率函數}}
+
+    <p>「前 $n$ 次成功恰好 $k$ 次」這個事件記作 $\mathrm{Sev}(n,k)$：</p>
+
+    {{lean:bp_sev|對照：成功數事件}}
+
+    <div class="box thm">
+      <div class="hd">定理（二項分布）</div>
+      <p>$$P(\mathrm{Sev}(n,k)) = C(n,k)\,p^k (1-p)^{n-k}.$$</p>
+    </div>
+
+    {{lean:bp_prob_sev|對照：二項分布（機率空間上的版本）}}
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它把第 9 章的<strong>代數</strong>（二項分布的公式）
+      與第 1～7 章的<strong>機率</strong>接起來了：
+      在一個真正的機率空間上，「$n$ 次中成功 $k$ 次」的機率，
+      就等於那個代數公式。</p>
+      <p>證明用<strong>遞迴</strong>：把「$n+1$ 次中成功 $k+1$ 次」拆成
+      「前 $n$ 次成功 $k+1$ 次」與「前 $n$ 次成功 $k$ 次且最後一次成功」，
+      再用<strong>獨立性</strong>把乘積拆開。</p>
+    </div>
+
+    {{lean:bp_sev_succ_succ|對照：成功數的遞迴}}
+
+    {{lean:bm_P_succ_zero|對照：全部失敗的機率遞迴}}
+
+    {{lean:bm_P_succ_succ|對照：二項分布的機率遞迴}}
+
+    <div class="box note">
+      <div class="hd">獨立性怎麼被用到</div>
+      <p><code>indep_diff</code> 說明：對由前 $n$ 步決定的事件 $E$，</p>
+      <div class="math-block">$$\mu(E\setminus A_n) = \mu(E)\,(1-p).$$</div>
+      <p>也就是說「不成功」的概率是 $1-p$——這是獨立性與可加性一起給出的。</p>
+    </div>
+
+    {{lean:bp_indep_diff|對照：獨立性給出失敗的機率 1−p}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 離散期望與遞迴 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（離散期望）</div>
+      <p>$$E\,g = \sum_{k=0}^{n} g(k)\,P(\mathrm{Sev}(n,k)).$$</p>
+    </div>
+
+    {{lean:bm_E|對照：離散期望的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（期望的遞迴）</div>
+      <p>$$E_{n+1}\,g = E_n\bigl(k\mapsto (1-p)\,g(k) + p\,g(k+1)\bigr).$$</p>
+    </div>
+
+    {{lean:bm_E_succ|對照：期望的遞迴}}
+
+    <div class="box note">
+      <div class="hd">這是整個 CLT 的引擎</div>
+      <p>這條遞迴把「$n+1$ 次試驗的期望」化為「$n$ 次試驗的期望」——
+      而且是<strong>線性地</strong>化為。</p>
+      <p>於是像 $E[(S_n-np)^2]$、$E[(S_n-np)^4]$ 這種量，
+      都可以<strong>逐階遞減</strong>地算出來——
+      這正是第 3 節要做的。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（線性性）</div>
+      <p>$$E(f+g)=E f+E g, \qquad E(c\cdot f)=c\cdot E f, \qquad E\,1 = 1.$$</p>
+    </div>
+
+    {{lean:bm_E_add|對照：期望的加法線性性}}
+
+    {{lean:bm_E_smul|對照：期望的齊次線性性}}
+
+    {{lean:bm_E_one|對照：期望的常數性}}
+
+    {{lean:bm_E_const|對照：常數函數的期望}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 中心動差 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「離中心的距離」的各次方。</p>
+
+    <div class="box def">
+      <div class="hd">定義（偏差）</div>
+      <p>$$\mathrm{dev}(n,k) = k - np.$$</div>
+    </div>
+
+    {{lean:bm_dev|對照：偏差的定義}}
+
+    <div class="box note">
+      <div class="hd">參數 $p$ 的範圍</div>
+      <p>「成功率」當然要在 $0$ 與 $1$ 之間——這在 Lean 裡是從公理推出來的：</p>
+    </div>
+
+    {{lean:bm_p_nonneg|對照：參數 p 非負}}
+
+    {{lean:bm_p_le_one|對照：參數 p 不超過一}}
+
+    <div class="box thm">
+      <div class="hd">定理（均值與變異數）</div>
+      <p>$$E\,\mathrm{dev}(n,\cdot) = 0, \qquad E\bigl[\mathrm{dev}(n,\cdot)^2\bigr] = np(1-p).$$</p>
+    </div>
+
+    {{lean:bm_E_dev|對照：偏差的期望為零}}
+
+    {{lean:bm_E_dev_sq|對照：二項分布的變異數}}
+
+    <div class="box note">
+      <div class="hd">第一條的意思</div>
+      <p>$E[S_n - np] = 0$ 就是「$E[S_n] = np$」——
+      這是第 9 章用代數方法算出的同一件事，現在用<strong>機率</strong>的方法算出來。</p>
+      <p>而且這裡<strong>沒有用到二項式定理</strong>——
+      只用期望的遞迴與獨立性。這說明「$E[S_n]=np$」其實是更一般的性質：
+      它來自「每一步的平均增益是 $p$」這件事本身。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（四階中心動差的遞迴）</div>
+      <p>$$E\bigl[\mathrm{dev}(n+1,\cdot)^4\bigr] = E\bigl[\mathrm{dev}(n,\cdot)^4\bigr]
+  + 6p(1-p)\cdot\bigl(np(1-p)\bigr) + p(1-p)\bigl(p^3+(1-p)^3\bigr).$$</p>
+    </div>
+
+    {{lean:bm_E_dev4_succ|對照：四階中心動差的遞迴}}
+
+    <div class="box thm">
+      <div class="hd">定理（四階中心動差的界）</div>
+      <p>$$E\bigl[(S_n-np)^4\bigr] \le 3n^2.$$</p>
+    </div>
+
+    {{lean:bm_E_dev4_le|對照：四階中心動差的界}}
+
+    <div class="box note">
+      <div class="hd">為什麼需要四階？</div>
+      <p>Chebyshev 不等式控制的是<strong>平方</strong>偏差，給出 $\sigma^2/c^2$ 的界——
+      當 $\sigma^2\sim n$ 時，這個界不會趨於 0，<strong>太弱</strong>。</p>
+      <p>要證明 CLT，需要<strong>更強</strong>的集中：使用四次方。
+      四階動差的界 $3n^2$ 比 $\sigma^4 \sim n^2$ 大一個常數倍——
+      正好夠用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 四階 Markov 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 Markov 不等式用在四次方上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（四階 Markov 不等式）</div>
+      <p>$$t^4\,P\bigl(|S_n-np|\ge t\bigr)\le 3n^2.$$</p>
+    </div>
+
+    {{lean:b4_markov4|對照：四階 Markov 不等式}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>把事件寫成「由成功數決定的事件」$\mathrm{Ev}$：</li>
+      <li>用 <code>prob_Ev</code> 把它的機率化為「加權和」：</li>
+      <li>用逐點不等式 $[|k-np|\ge t]\cdot t^4 \le (k-np)^4$；</li>
+      <li>用期望的單調性與四階動差的界 $3n^2$ 收尾。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「事件化為加權和」的橋</div>
+      <p>事件 $\mathrm{Ev}(n,c) = \{x : c(\mathrm{cnt}(n,x))\}$ 是「由成功數決定」的事件。
+      它的機率可以化為</p>
+      <div class="math-block">$$\mu(\mathrm{Ev}(n,c)) = E_n\bigl(k\mapsto \mathbb{1}_{c(k)}\bigr).$$</div>
+      <p>這是第 8 章那個「指標函數技巧」的正式版本。</p>
+    </div>
+
+    {{lean:b4_Ev|對照：由成功數決定的事件}}
+
+    {{lean:b4_prob_Ev|對照：事件機率化為加權和}}
+
+    {{lean:b4_Ev_meas|對照：該事件可測}}
+
+    {{lean:b4_E_mono|對照：離散期望的單調性}}
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>11.6 中央極限定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <p class="lead">全書的高潮。</p>
+
+    {{lean:cl_file_head|對照：CLT.lean 的檔頭}}
+
+    {{lean:cp_file_head|對照：CLTPrep.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（標準化）</div>
+      <p>令 $\sigma = \sqrt{np(1-p)}$，則</p>
+      <div class="math-block">$$x_{n,k} = \frac{k - np}{\sigma}.$$</div>
+    </div>
+
+    {{lean:cl_xnk|對照：標準化的偏差}}
+
+    <p>這就是教科書上的「標準化」：減去平均數、除以標準差。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（中央極限定理，de Moivre–Laplace）</div>
+      <p>若 $0&lt;p&lt;1$ 且 $a&lt;b$，則</p>
+      <div class="math-block">$$
+  P\!\left(a&lt;\frac{S_n-np}{\sqrt{np(1-p)}}\le b\right)
+  \;\longrightarrow\;
+  \int_a^b \varphi(x)\,dx,
+  \qquad
+  \varphi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}}.
+  $$</div>
+    </div>
+
+    {{lean:cl_clt|對照：中央極限定理}}
+
+    <div class="box note">
+      <div class="hd">它說了什麼</div>
+      <p>不管 $p$ 是多少、不管 $n$ 多大，<strong>標準化之後</strong>的分布
+      都<strong>趨近同一個極限</strong>——標準常態分布。</p>
+      <p>這是整個機率論最著名的定理，也是「常態分布 ubiquitous」的根源：
+      自然界大多是「很多小影響的加總」，而這正是常態分布出現的場景。</p>
+    </div>
+
+    <h3>證明的 idea：三步</h3>
+    <ol style="margin:.3rem 0 0">
+      <li><strong>格子點上的和</strong>：把「$a &lt; x_{n,k}\le b$」對應到
+      $k$ 的一串相鄰整數（<code>lattice_block</code>、<code>indicator_sum</code>）。</li>
+      <li><strong>局部極限定理</strong>：每一項 $P(S_n=k)$ 可以估成
+      「格子寬度 $h$ 乘上 $\varphi$ 在某點的值」再乘上一個
+      接近 $1$ 的因子（<code>binom_eq_phi</code>、<code>local_limit</code>）。</li>
+      <li><strong>Riemann 和 → 積分</strong>：格點和趨近 $\int_a^b\varphi$；
+      而 $\varphi$ 連續，所以誤差可控（<code>lattice_riemann</code>）。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">本庫的準備工作</div>
+      <p>標準常態密度函數是</p>
+      <div class="math-block">$$\varphi(x) = e^{-x^2/2}\cdot\frac{1}{\sqrt{2\pi}},$$</div>
+      <p>寫在 <code>CLTPrep.lean</code> 裡。</p>
+    </div>
+
+    {{lean:cp_phi|對照：標準常態密度函數}}
+
+    {{lean:cp_phi_pos|對照：密度函數為正}}
+
+    {{lean:cl_binomP_pos|對照：二項係數為正}}
+
+    {{lean:cl_phi_continuous|對照：密度函數連續}}
+
+    {{lean:cp_lattice_block|對照：格點區塊}}
+
+    {{lean:cp_binom_eq_phi|對照：局部極限定理的核心}}
+
+    {{lean:cp_indicator_sum|對照：格點上的指示函數求和}}
+
+    <div class="box note">
+      <div class="hd">整個證明的長度</div>
+      <p><code>clt_at</code> 是本庫<strong>最長</strong>的定理之一
+      （一百多行）——它做的是「給定 $\varepsilon$，找出 $N$，
+      使得 $n\ge N$ 時誤差小於 $\varepsilon$」。</p>
+    </div>
+
+    {{lean:cl_clt_at|對照：CLT 的定量版本}}
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>11.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Bernoulli 過程</strong>：每步成功機率 $p$，且對「由前 $n$ 步決定」的事件獨立。</li>
+      <li>$P(\mathrm{Sev}(n,k))=C(n,k)p^k(1-p)^{n-k}$——把代數與機率接起來。</li>
+      <li><strong>期望的遞迴</strong> $E_{n+1}g = E_n[(1-p)g+pg(\cdot+1)]$ 是核心引擎。</li>
+      <li>$E[S_n-np]=0$，$E[(S_n-np)^2]=np(1-p)$，$E[(S_n-np)^4]\le 3n^2$。</li>
+      <li><strong>四階 Markov 不等式</strong>：$t^4P(|S_n-np|\ge t)\le3n^2$。</li>
+      <li><strong>中央極限定理</strong>：標準化後趨近 $\int\varphi$。</li>
+    </ul>
+  </div>
+</section>

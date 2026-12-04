@@ -1,0 +1,173 @@
+<section class="sec" id="s1">
+  <h2>1.1 有限維的直覺與盲點 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">線性代數在有限維裡幾乎是「白送的」——直到它不再是。</p>
+
+    <p>在 $\mathbb{R}^n$ 裡，每個線性映射都由一個矩陣代表，每個序列都住在有限維裡。
+    所有問題都能<strong>化成一堆有限的代數運算</strong>。</p>
+
+    <div class="box note">
+      <div class="hd">有限維的三個「免費午餐」</div>
+      <ol style="margin:.2rem 0 0">
+        <li>每個序列都有<strong>子序列收斂</strong>（Bolzano–Weierstrass，若有界）。</li>
+        <li>每個<strong>連續</strong>映射把緊緻集映成緊緻集。</li>
+        <li>每個<strong>有界</strong>線性算子都有界（$\|T\|=\max\|Tv_i\|$）。</li>
+      </ol>
+      <p>這三件事在<strong>無限維</strong>裡<strong>全部失效</strong>。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">無限維的「病態」</div>
+      <ul style="margin:.2rem 0 0">
+        <li>有界序列不一定有收斂子序列（$\ell^2$ 中的 $e_1,e_2,\dots$）。</li>
+        <li>單位球<strong>不</strong>緊緻（無限維球面「有無限多個方向」）。</li>
+        <li>「有界」不再蘊含「連續」——需要更強的條件。</li>
+      </ul>
+      <p>本庫的形式化把這些差異<strong>寫成定理</strong>：
+      <a href="../analysis/ch08.html">分析學書第 8 章</a>的
+      <code>seqCompact_complete</code> 說明序列緊緻的空間自動完備；
+      而 <code>heine_borel</code> 只對<strong>有界閉集</strong>成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 函數序列的收斂困境 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$f_n\to f$」有好幾種意思，而它們<strong>不一樣</strong>。</p>
+
+    <div class="box def">
+      <div class="hd">定義（逐點收斂 vs 一致收斂）</div>
+      <p><strong>逐點收斂</strong>：對每個 $x$，$f_n(x)\to f(x)$。</p>
+      <p><strong>一致收斂</strong>：存在<strong>單一</strong>的 $N$，使 $n\ge N$ 時
+      $|f_n(x)-f(x)|&lt;\varepsilon$ 對<strong>所有</strong> $x$ 成立。</p>
+    </div>
+
+    {{lean:c1_tendsto}}
+
+    {{lean:c1_unifconv}}
+
+    <div class="box note">
+      <div class="hd">差在哪裡：量詞的順序</div>
+      <p>逐點：$\forall x\,\exists N\,\forall n\ge N$。</p>
+      <p>一致：$\exists N\,\forall n\ge N\,\forall x$。</p>
+      <p>只有一致收斂才能讓極限與運算（積分、微分）<strong>交換</strong>——
+      這正是《分析學》第 10 章的主題。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（一致極限是連續函數）</div>
+      <p>若每個 $f_n$ 連續且 $f_n\to f$ 一致，則 $f$ 連續。</p>
+    </div>
+
+    {{lean:c1_cont_of_unif}}
+
+    <div class="box ex">
+      <div class="hd">例：$f_n(x)=x^n$ 在 $[0,1]$ 上</div>
+      <p>逐點收斂到一個<strong>不連續</strong>的函數（$x&lt;1$ 時是 $0$，$x=1$ 時是 $1$）。</p>
+      <p>這說明逐點收斂<strong>不</strong>保住連續性——而一致收斂可以。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 黎曼積分的極限難題 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「用分割逼近」在極限面前會失靈。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Riemann 和）</div>
+      <p>把 $[a,b]$ 切成 $n$ 份，取左端點的和：</p>
+      <div class="math-block">$$R(f,a,b,n)=\sum_{i<n}f(x_i)(x_{i+1}-x_i).$$</div>
+    </div>
+
+    {{lean:c1_rsum}}
+
+    <div class="box def">
+      <div class="hd">定義（黎曼積分）</div>
+      <p>$$\int_a^b f = \lim_{n\to\infty}R(f,a,b,n).$$</p>
+    </div>
+
+    {{lean:c1_integral}}
+
+    <div class="box thm">
+      <div class="hd">定理（黎曼和是 Cauchy 數列）</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，則 $R(f,a,b,n)$ 是 Cauchy 數列。</p>
+    </div>
+
+    {{lean:c1_r_cauchy}}
+
+    <div class="box warn">
+      <div class="hd">問題出在哪裡</div>
+      <p>黎曼積分需要 $f$ <strong>連續</strong>（或至少有界且幾乎處處連續）。
+      但很多重要的函數不是這樣的：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$\mathbf{1}_{\mathbb{Q}}$（Dirichlet 函數）——處處不連續，黎曼不可積。</li>
+        <li>特徵函數 $\mathbf{1}_E$——$E$ 的邊界若「太大」，就不可積。</li>
+      </ul>
+      <p>而且「黎曼和是 Cauchy 數列」這個證明用到<strong>完备性</strong>——
+      第 4 章會看到，這正是 Banach 空間的定義。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">兩條出路</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>放寬可積的函數</strong>（第 3 章）：Lebesgue 積分——先問「哪些點的值不重要」，
+        再用測度處理。</li>
+        <li><strong>放寬空間</strong>（第 4 章）：Banach 空間——把函數空間裝上「範數」，
+        使得「極限」有明確意義。</li>
+      </ol>
+      <p>這兩條路在本書中會合流：$L^p$ 空間<strong>既是</strong>Lebesgue 積分natural的產物，
+      <strong>又是</strong>Banach 空間（$p\ge1$）或 Hilbert 空間（$p=2$）。</p>
+    </div>
+
+    {{lean:c1_fine}}
+
+    {{lean:c1_integral_approx}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 級數：無限的第一個模範 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">把「無窮加法」定義成「部分和的極限」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$S_n=\sum_{i<n}u_i, \qquad \sum_{n\ge0}u_n=S \iff S_n\to S.$$</p>
+    </div>
+
+    {{lean:c1_partialsum}}
+
+    {{lean:c1_hassum}}
+
+    <div class="box thm">
+      <div class="hd">定理（單調收斂原理）</div>
+      <p>若每一項 $\ge0$ 且部分和有上界，則級數收斂。</p>
+    </div>
+
+    {{lean:c1_mono_conv}}
+
+    {{lean:c1_lim_add}}
+
+    <div class="box note">
+      <div class="hd">這一章的兩條線</div>
+      <p><strong>橫向</strong>：放寬「什麼東西可以被積分」（第 3 章的測度路線）。</p>
+      <p><strong>縱向</strong>：放寬「空間是什麼」（第 4 章起的賦範空間路線）。</p>
+      <p>第 8 章它們會在 $L^2$ 會合——那裡既有測度，也有內積與範數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>有限維的「免費午餐」在無限維<strong>全部失效</strong>。</li>
+      <li><strong>逐點收斂</strong> $\ne$ <strong>一致收斂</strong>；只有後者保住連續性。</li>
+      <li>黎曼積分需要連續性；證明用到<strong>完备性</strong>。</li>
+      <li>級數是「無窮加法」的第一個模範：部分和的極限。</li>
+      <li>兩條出路：<strong>測度</strong>（放寬函數）與 <strong>賦範空間</strong>（放寬空間）。</li>
+    </ul>
+  </div>
+</section>

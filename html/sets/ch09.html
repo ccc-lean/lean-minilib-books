@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　Cantor 配對函數 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="三角數、對角線編號、N×N ≅ N">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 9 章　Cantor 配對函數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 三角數與對角線 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $\mathbb{N}\times\mathbb{N}$ 沿對角線編號。</p>
+
+    <div class="box def">
+      <div class="hd">定義（三角數）</div>
+      <p>$$T(d) = 0+1+2+\cdots+d = \frac{d(d+1)}{2}.$$</p>
+      <p>本庫用遞迴定義（$T(0)=0$，$T(d+1)=T(d)+(d+1)$），<strong>免除法</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：三角數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">tri</span> : Nat → Nat
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | d + <span class="num">1</span> =&gt; <span class="bi">tri</span> d + (d + <span class="num">1</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s&lt;t$，則 $T(s)+s &lt; T(t)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：對角線的編號區間互不重疊<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tri_add_lt</span> {s t : Nat} (h : s &lt; t) : <span class="bi">tri</span> s + s &lt; <span class="bi">tri</span> t := <span class="kw">by</span>
+  <span class="kw">induction</span> t <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> absurd h (Nat.not_lt_zero s)
+  | succ t ih =&gt;
+    <span class="kw">show</span> <span class="bi">tri</span> s + s &lt; <span class="bi">tri</span> t + (t + <span class="num">1</span>)
+    rcases Nat.lt_or_ge s t <span class="kw">with</span> h' | h'
+    · <span class="kw">have</span> := ih h'; <span class="kw">omega</span>
+    · <span class="kw">have</span> : s = t := <span class="kw">by</span> <span class="kw">omega</span>
+      <span class="kw">subst</span> <span class="kw">this</span>; <span class="kw">omega</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條引理的意義</div>
+      <p>它說：對角線 $s$ 上的最後一個編號 $T(s)+s$，小於下一條對角線 $t$ 的第一個編號 $T(t)$。</p>
+      <p>換句話說：<strong>各條對角線的編號區間互不重疊</strong>——
+      這正是配對函數是單射的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 Cantor 配對函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（Cantor 配對）</div>
+      <p>$$\mathrm{pair}(a,b) = T(a+b)+b.$$</p>
+      <p>幾何上：沿著對角線 $a+b=$ 相同的點一條一條編號。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cantor 配對函數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">pair</span> (x : Nat × Nat) : Nat := <span class="bi">tri</span> (x.<span class="num">1</span> + x.<span class="num">2</span>) + x.<span class="num">2</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（配對的逆）</div>
+      <p><code>unpair</code> 從 $0$ 開始「沿對角線走 $n$ 步」。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：配對函數的逆<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">unpair</span> : Nat → Nat × Nat
+  | <span class="num">0</span> =&gt; (<span class="num">0</span>, <span class="num">0</span>)
+  | n + <span class="num">1</span> =&gt;
+    <span class="kw">match</span> <span class="bi">unpair</span> n <span class="kw">with</span>
+    | (<span class="num">0</span>, b) =&gt; (b + <span class="num">1</span>, <span class="num">0</span>)
+    | (a + <span class="num">1</span>, b) =&gt; (a, b + <span class="num">1</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（配對的逆）</div>
+      <p>$$\mathrm{pair}(\mathrm{unpair}(n)) = n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：pair (unpair n) = n<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pair_unpair</span> (n : Nat) : <span class="bi">pair</span> (<span class="bi">unpair</span> n) = n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">rfl</span>
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="bi">pair</span> (<span class="kw">match</span> <span class="bi">unpair</span> n <span class="kw">with</span> | (<span class="num">0</span>, b) =&gt; (b + <span class="num">1</span>, <span class="num">0</span>) | (a + <span class="num">1</span>, b) =&gt; (a, b + <span class="num">1</span>)) = n + <span class="num">1</span>
+    revert ih
+    <span class="kw">cases</span> <span class="bi">unpair</span> n <span class="kw">with</span>
+    | mk a b =&gt;
+      <span class="kw">cases</span> a <span class="kw">with</span>
+      | zero =&gt;
+        <span class="kw">intro</span> ih
+        <span class="kw">show</span> <span class="bi">tri</span> (b + <span class="num">1</span> + <span class="num">0</span>) + <span class="num">0</span> = n + <span class="num">1</span>
+        <span class="kw">have</span> : <span class="bi">tri</span> (<span class="num">0</span> + b) + b = n := ih
+        <span class="kw">rw</span> [Nat.zero_add] <span class="kw">at</span> <span class="kw">this</span>
+        <span class="kw">show</span> <span class="bi">tri</span> b + (b + <span class="num">1</span>) + <span class="num">0</span> = n + <span class="num">1</span>
+        <span class="kw">omega</span>
+      | succ a =&gt;
+        <span class="kw">intro</span> ih
+        <span class="kw">have</span> : <span class="bi">tri</span> (a + <span class="num">1</span> + b) + b = n := ih
+        <span class="kw">show</span> <span class="bi">tri</span> (a + (b + <span class="num">1</span>)) + (b + <span class="num">1</span>) = n + <span class="num">1</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> a + (b + <span class="num">1</span>) = a + <span class="num">1</span> + b <span class="kw">by</span> <span class="kw">omega</span>]
+        <span class="kw">omega</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（配對是單射）</div>
+      <p>若 $\mathrm{pair}(a,b)=\mathrm{pair}(c,d)$，則 $a=c$ 且 $b=d$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：配對函數是單射<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pair_injective</span> : <span class="bi">Function</span>.<span class="bi">Injective</span> <span class="bi">pair</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ⟨a, b⟩ ⟨c, d⟩ h
+  <span class="kw">have</span> h' : <span class="bi">tri</span> (a + b) + b = <span class="bi">tri</span> (c + d) + d := h
+  <span class="kw">have</span> hs : a + b = c + d := <span class="kw">by</span>
+    rcases Nat.lt_trichotomy (a + b) (c + d) <span class="kw">with</span> hlt | heq | hgt
+    · <span class="kw">have</span> := <span class="bi">tri_add_lt</span> hlt; <span class="kw">omega</span>
+    · <span class="kw">exact</span> heq
+    · <span class="kw">have</span> := <span class="bi">tri_add_lt</span> hgt; <span class="kw">omega</span>
+  <span class="kw">rw</span> [hs] <span class="kw">at</span> h'
+  <span class="kw">have</span> hbd : b = d := <span class="kw">by</span> <span class="kw">omega</span>
+  <span class="kw">subst</span> hbd
+  <span class="kw">have</span> : a = c := <span class="kw">by</span> <span class="kw">omega</span>
+  <span class="kw">subst</span> <span class="kw">this</span>; <span class="kw">rfl</span></code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>設 $T(a+b)+b=T(c+d)+d$。若 $a+b&lt;c+d$，則由 <code>tri_add_lt</code>
+    得 $T(a+b)+(a+b)&lt;T(c+d)$，加上 $b\le a+b$ 得左邊 $&lt;T(c+d)+d$，矛盾。
+    對稱情形同理。所以 $a+b=c+d$，再由 $b=d$ 與 $a+b=c+d$ 得 $a=c$。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cantor 配對是雙射）</div>
+      <p>$$\mathbb{N}\times\mathbb{N}\;\cong\;\mathbb{N}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：N×N ≅ N<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pair_bijective</span> : <span class="bi">Fn</span>.<span class="bi">Bijective</span> <span class="bi">pair</span> :=
+  ⟨<span class="bi">pair_injective</span>, <span class="kw">fun</span> n =&gt; ⟨<span class="bi">unpair</span> n, <span class="bi">pair_unpair</span> n⟩⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理重要</div>
+      <p>它是「$\aleph_0\cdot\aleph_0=\aleph_0$」的第一個實例——
+      無窮的乘法有<strong>吸收性</strong>。</p>
+      <p>而且它是完全<strong>可計算</strong>的：給定 $(a,b)$，可以真的算出編號；
+    給定 $n$，可以真的算出 $(a,b)$。這在實際的資料結構裡非常有用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">另一種配對：三角數的公式</div>
+      <p>常見的另一個公式是 $\frac{(a+b)(a+b+1)}{2}+b$——
+      用 $T(a+b)$ 代替。本庫用遞迴定義的 $T$ 來避免<strong>除法</strong>
+      （在 Lean 裡除以 2 需要處理「$2$ 是不是整除」的問題）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 推論 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>可數集合的<strong>乘積</strong>仍可數；因此 $\mathbb{N}^k$ 對每個有限的 $k$ 都可數。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數集的乘積可數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">countable_prod</span> {α β : Type u} (hα : <span class="bi">Countable</span> α) (hβ : <span class="bi">Countable</span> β) :
+    <span class="bi">Countable</span> (α × β) := <span class="kw">by</span>
+  obtain ⟨f, hf⟩ := hα
+  obtain ⟨g, hg⟩ := hβ
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> x =&gt; <span class="bi">pair</span> (f x.<span class="num">1</span>, g x.<span class="num">2</span>), <span class="kw">fun</span> x y h =&gt; ?_⟩
+  <span class="kw">have</span> h' := <span class="bi">pair_injective</span> h
+  <span class="kw">simp</span> only [Prod.mk.injEq] <span class="kw">at</span> h'
+  <span class="kw">exact</span> Prod.ext (hf h'.<span class="num">1</span>) (hg h'.<span class="num">2</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">反覆套用的結果</div>
+      <p>$$\mathbb{N}\times\mathbb{N}\times\mathbb{N}\cong\mathbb{N},\qquad
+      \mathbb{N}^{\mathbb{N}}\;\text{（不可數——見下章）}.$$</p>
+      <p>注意最後一個：<strong>有限</strong>次方幂可數，<strong>無窮</strong>次方幂不可數。
+      這個差別是 Cantor 定理的核心。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>三角數</strong> $T(d)$：遞迴定義，避免除法。</li>
+      <li><strong>Cantor 配對</strong> $\mathrm{pair}(a,b)=T(a+b)+b$：沿對角線編號。</li>
+      <li>配對是<strong>雙射</strong>：$\mathbb{N}\times\mathbb{N}\cong\mathbb{N}$。</li>
+      <li>結論：$\aleph_0\cdot\aleph_0=\aleph_0$——無窮的乘法有吸收性。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>可數性</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>Cantor 定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html" class="active"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

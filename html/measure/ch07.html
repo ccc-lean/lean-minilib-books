@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　Carathéodory 定理 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="關鍵估計、可數聯集可測、外測度升級成測度">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 7 章　Carathéodory 定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 有限部分聯集 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">把可數的問題，先壓縮成有限的。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{finU}\,A\,n = A_0\cup A_1\cup\cdots\cup A_{n-1}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限部分聯集<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">finU</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : Nat → <span class="bi">Set</span> α
+  | <span class="num">0</span> =&gt; ∅
+  | n + <span class="num">1</span> =&gt; <span class="bi">finU</span> <span class="bi">A</span> n ∪ <span class="bi">A</span> n</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：CaraTheorem.lean 的檔頭<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CaraTheorem</span>
+
+**<span class="bi">Carath</span>éodory 定理**：外測度的 <span class="bi">Carath</span>éodory 可測集構成 σ-代數，外測度限制在上面是（有限）測度。
+**本層零公理**（用到完備性：單調收斂），依賴 `<span class="bi">Caratheodory</span>`、`<span class="bi">MeasureCont</span>`。
+
+- `<span class="bi">finU</span> <span class="bi">A</span> n = <span class="bi">A</span>₀ ∪ ⋯ ∪ <span class="bi">A</span>ₙ₋₁`；兩兩不交、可測時 `μ*(t ∩ <span class="bi">finU</span> <span class="bi">A</span> n) = Σ_{k&lt;n} μ*(t ∩ <span class="bi">A</span>ₖ)`。
+- `<span class="bi">cara_key</span>`：兩兩不交的可測列，`<span class="bi">U</span> = ⋃ <span class="bi">A</span>ₙ`：`Σ μ*(t ∩ <span class="bi">A</span>ₖ)` 收斂到某個 `<span class="bi">L</span>`，且
+  `<span class="bi">L</span> + μ*(t \\ <span class="bi">U</span>) ≤ μ*(t)`、`μ*(t ∩ <span class="bi">U</span>) ≤ <span class="bi">L</span>`。
+- **`<span class="bi">isCara_iUnion</span>`**：可數聯集可測（先化成兩兩不交）；**`<span class="bi">cara_countable_add</span>`**：可數可加。
+- **`<span class="bi">caraSigma</span>`**、**`<span class="bi">toMeasure</span>`**：得到 σ-代數與其上的測度。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Caratheodory</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">MeasureCont</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：有限部分聯集的成員判準<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mem_finU</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} {a : α} : ∀ {n}, a ∈ <span class="bi">finU</span> <span class="bi">A</span> n → ∃ k, k &lt; n ∧ a ∈ <span class="bi">A</span> k
+  | <span class="num">0</span>, h =&gt; absurd h id
+  | n + <span class="num">1</span>, h =&gt; h.elim (<span class="kw">fun</span> h =&gt; <span class="kw">let</span> ⟨k, hk, hk'⟩ := <span class="bi">mem_finU</span> h; ⟨k, <span class="kw">by</span> <span class="kw">omega</span>, hk'⟩) (<span class="kw">fun</span> h =&gt; ⟨n, <span class="kw">by</span> <span class="kw">omega</span>, h⟩)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：有限部分聯集含於可數聯集<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">finU_subset_iUnion</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) (n : Nat) : <span class="bi">finU</span> <span class="bi">A</span> n ⊆ iUnion <span class="bi">A</span> := <span class="kw">fun</span> _ h =&gt;
+  <span class="kw">let</span> ⟨k, _, hk⟩ := <span class="bi">mem_finU</span> h; ⟨k, hk⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（有限部分聯集可測）</div>
+      <p>若每個 $A_n$ 可測，則每個 $\mathrm{finU}\,A\,n$ 可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限部分聯集可測<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_finU</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">finU</span> <span class="bi">A</span> n)
+  | <span class="num">0</span> =&gt; m.isCara_empty
+  | n + <span class="num">1</span> =&gt; m.isCara_union (<span class="bi">isCara_finU</span> hA n) (hA n)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（有限部分的加法）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t\cap\mathrm{finU}\,A\,n) = \sum_{k&lt;n}\mu^*(t\cap A_k).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限部分的加法<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">measure_inter_finU</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) (hp : <span class="bi">Pairwise</span> <span class="bi">A</span>) (t : <span class="bi">Set</span> α) :
+    ∀ n, m.μ (t ∩ <span class="bi">finU</span> <span class="bi">A</span> n) = partialSum (<span class="kw">fun</span> k =&gt; m.μ (t ∩ <span class="bi">A</span> k)) n
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> m.μ (t ∩ ∅) = <span class="num">0</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> t ∩ (∅ : <span class="bi">Set</span> α) = ∅ <span class="kw">from</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span>, <span class="kw">fun</span> h =&gt; absurd h id⟩, m.<span class="bi">empty</span>]
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> m.μ (t ∩ (<span class="bi">finU</span> <span class="bi">A</span> n ∪ <span class="bi">A</span> n)) = partialSum (<span class="kw">fun</span> k =&gt; m.μ (t ∩ <span class="bi">A</span> k)) n + m.μ (t ∩ <span class="bi">A</span> n)
+    <span class="kw">rw</span> [m.add_inter (m.<span class="bi">isCara_finU</span> hA n) (<span class="kw">fun</span> a h1 h2 =&gt; <span class="kw">by</span>
+      obtain ⟨k, hk, hk'⟩ := <span class="bi">mem_finU</span> h1; <span class="kw">exact</span> hp k n (<span class="kw">by</span> <span class="kw">omega</span>) a hk' h2), <span class="bi">measure_inter_finU</span> hA hp t n]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的用法</div>
+      <p>它是「無窮 → 有限」的橋：
+      <strong>先</strong>用有限可加把 $n$ 項加起來，
+      <strong>再</strong>讓 $n\to\infty$。</p>
+      <p>這與第 3 章的「有限部分聯集 $\mathrm{accum}$ + 由下連續」是同一個思路。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 關鍵估計 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（關鍵估計）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則對每個 $t$ 存在 $L$ 使</p>
+      <div class="math-block">$$\sum_k\mu^*(t\cap A_k) = L, \qquad
+      L+\mu^*(t\setminus U)\le\mu^*(t), \qquad \mu^*(t\cap U)\le L,$$</div>
+      <p>其中 $U=\bigcup_n A_n$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：關鍵估計<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cara_key</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) (hp : <span class="bi">Pairwise</span> <span class="bi">A</span>) (t : <span class="bi">Set</span> α) :
+    ∃ <span class="bi">L</span>, <span class="bi">HasSum</span> (<span class="kw">fun</span> k =&gt; m.μ (t ∩ <span class="bi">A</span> k)) <span class="bi">L</span> ∧ <span class="bi">L</span> + m.μ (t \ iUnion <span class="bi">A</span>) ≤ m.μ t ∧ m.μ (t ∩ iUnion <span class="bi">A</span>) ≤ <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hb : ∀ n, partialSum (<span class="kw">fun</span> k =&gt; m.μ (t ∩ <span class="bi">A</span> k)) n ≤ m.μ t - m.μ (t \ iUnion <span class="bi">A</span>) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 := m.<span class="bi">isCara_finU</span> hA n t
+    <span class="kw">rw</span> [m.<span class="bi">measure_inter_finU</span> hA hp t n] <span class="kw">at</span> h1
+    <span class="kw">have</span> h2 : m.μ (t \ iUnion <span class="bi">A</span>) ≤ m.μ (t \ <span class="bi">finU</span> <span class="bi">A</span> n) :=
+      m.mono (<span class="kw">fun</span> _ h =&gt; ⟨h.<span class="num">1</span>, <span class="kw">fun</span> h' =&gt; h.<span class="num">2</span> (<span class="bi">finU_subset_iUnion</span> <span class="bi">A</span> n h')⟩)
+    grind
+  obtain ⟨<span class="bi">L</span>, hL, _⟩ := monotone_convergence (partialSum_mono <span class="kw">fun</span> k =&gt; m.nonneg _) ⟨_, hb⟩
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, hL, ?_, ?_⟩
+  · <span class="kw">have</span> := lim_le_of_le hb hL; grind
+  · <span class="kw">rw</span> [<span class="bi">inter_iUnion</span>]; <span class="kw">exact</span> m.iUnion_le _ <span class="bi">L</span> hL</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>由 <code>measure_inter_finU</code>，部分和是 $\sum_{k&lt;n}\mu^*(t\cap A_k)$；</li>
+      <li>這些部分和<strong>遞增且有上界</strong>（由次可加），
+      所以收斂到某個 $L$；</li>
+      <li>用「$t$ 被切成 $(t\cap U)$ 與 $(t\setminus U)$」與外測度的次可加，
+      得到兩個不等式。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">收斂到有限值 $L$ 是關鍵</div>
+      <p>注意 $L$ 是<strong>有限的實數</strong>。
+      這是「本庫的測度是有限值」的假設第一次發揮作用的地方——
+      如果允許 $+\infty$，這裡就要分情況討論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 Carathéodory 定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可數聯集可測）</div>
+      <p>若每個 $A_n$ 可測，則 $\bigcup_n A_n$ 可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數聯集可測<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_iUnion</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) : m.<span class="bi">IsCara</span> (iUnion <span class="bi">A</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> hD : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n \ <span class="bi">finU</span> <span class="bi">A</span> n) := <span class="kw">fun</span> n =&gt; m.isCara_diff (hA n) (m.<span class="bi">isCara_finU</span> hA n)
+  <span class="kw">have</span> hp : <span class="bi">Pairwise</span> (<span class="kw">fun</span> n =&gt; <span class="bi">A</span> n \ <span class="bi">finU</span> <span class="bi">A</span> n) := <span class="kw">fun</span> i j hij a hi hj =&gt; <span class="kw">by</span>
+    rcases Nat.lt_or_ge i j <span class="kw">with</span> h | h
+    · <span class="kw">exact</span> hj.<span class="num">2</span> (<span class="bi">mem_finU_of_lt</span> hi.<span class="num">1</span> h)
+    · <span class="kw">exact</span> hi.<span class="num">2</span> (<span class="bi">mem_finU_of_lt</span> hj.<span class="num">1</span> (<span class="kw">by</span> <span class="kw">omega</span>))
+  <span class="kw">have</span> hU : iUnion (<span class="kw">fun</span> n =&gt; <span class="bi">A</span> n \ <span class="bi">finU</span> <span class="bi">A</span> n) = iUnion <span class="bi">A</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+    <span class="kw">constructor</span>
+    · rintro ⟨n, hn⟩; <span class="kw">exact</span> ⟨n, hn.<span class="num">1</span>⟩
+    · rintro ⟨n, hn⟩
+      <span class="kw">induction</span> n using Nat.strongRecOn <span class="kw">with</span>
+      | _ n ih =&gt;
+        <span class="kw">exact</span> <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> h : a ∈ <span class="bi">finU</span> <span class="bi">A</span> n =&gt; <span class="kw">let</span> ⟨k, hk, hk'⟩ := <span class="bi">mem_finU</span> h; ih k hk hk')
+          (<span class="kw">fun</span> h =&gt; ⟨n, hn, h⟩)
+  <span class="kw">have</span> := m.<span class="bi">isCara_iUnion_pairwise</span> hD hp; rwa [hU] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <h3>證明的 idea：先化成兩兩不交</h3>
+    <p>一般的 $(A_n)$ 可能互相重疊，無法直接用可數可加。
+    技巧是改用「<strong>新增加的部分</strong>」：</p>
+    <div class="math-block">$$B_n = A_n\setminus\mathrm{finU}\,A\,n.$$</div>
+    <p>則：</p>
+    <ul style="margin:.3rem 0 0">
+      <li>$(B_n)$ <strong>兩兩不交</strong>；</li>
+      <li>$\bigcup_n B_n = \bigcup_n A_n$（每個 $A_n$ 的元素都會在某個 $B_k$ 中首次出現）；</li>
+      <li>每個 $B_n$ 可測（是有限個可測集合的差集）。</li>
+    </ul>
+
+    <div class="box thm">
+      <div class="hd">定理（兩兩不交時的可數聯集）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則 $\bigcup_n A_n$ 可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：兩兩不交時的可數聯集可測<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">isCara_iUnion_pairwise</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) (hp : <span class="bi">Pairwise</span> <span class="bi">A</span>) :
+    m.<span class="bi">IsCara</span> (iUnion <span class="bi">A</span>) := m.isCara_of_le <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+  obtain ⟨<span class="bi">L</span>, _, h1, h2⟩ := m.<span class="bi">cara_key</span> hA hp t; grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（可數可加）</div>
+      <p>若 $(A_n)$ 兩兩不交且可測，則</p>
+      <div class="math-block">$$\sum_n\mu^*(A_n) = \mu^*\Bigl(\bigcup_n A_n\Bigr).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數可加性<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cara_countable_add</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, m.<span class="bi">IsCara</span> (<span class="bi">A</span> n)) (hp : <span class="bi">Pairwise</span> <span class="bi">A</span>) :
+    <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">A</span> n)) (m.μ (iUnion <span class="bi">A</span>)) := <span class="kw">by</span>
+  obtain ⟨<span class="bi">L</span>, hL, h1, h2⟩ := m.<span class="bi">cara_key</span> hA hp (iUnion <span class="bi">A</span>)
+  <span class="kw">have</span> e1 : ∀ k, iUnion <span class="bi">A</span> ∩ <span class="bi">A</span> k = <span class="bi">A</span> k := <span class="kw">fun</span> k =&gt; <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span>, <span class="kw">fun</span> h =&gt; ⟨⟨k, h⟩, h⟩⟩
+  <span class="kw">have</span> e2 : iUnion <span class="bi">A</span> \ iUnion <span class="bi">A</span> = (∅ : <span class="bi">Set</span> α) := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span> h.<span class="num">1</span>, <span class="kw">fun</span> h =&gt; absurd h id⟩
+  <span class="kw">have</span> e3 : iUnion <span class="bi">A</span> ∩ iUnion <span class="bi">A</span> = iUnion <span class="bi">A</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>, <span class="kw">fun</span> h =&gt; ⟨h, h⟩⟩
+  <span class="kw">simp</span> only [e1] <span class="kw">at</span> hL; <span class="kw">rw</span> [e2, m.<span class="bi">empty</span>] <span class="kw">at</span> h1; <span class="kw">rw</span> [e3] <span class="kw">at</span> h2
+  <span class="kw">have</span> : <span class="bi">L</span> = m.μ (iUnion <span class="bi">A</span>) := <span class="kw">by</span> grind
+  rwa [<span class="kw">this</span>] <span class="kw">at</span> hL</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">注意「等號」是怎麼來的</div>
+      <p>外測度只給了<strong>不等式</strong> $\le$（第 5 章）。
+      現在變成等號，是因為在可測集合上，
+      Carathéodory 判準讓我們能<strong>精確地</strong>加起來。</p>
+      <p>這正是整個理論的<strong>核心機制</strong>：
+      外測度提供上界，可測性提供精確性。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 σ-代數與測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（Carathéodory σ-代數）</div>
+      <p>$$\mathcal{M}_{\mu^*} = \{s : s \text{ 是 Carathéodory 可測的}\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Carathéodory σ-代數<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">caraSigma</span> : <span class="bi">SigmaAlgebra</span> α <span class="kw">where</span>
+  <span class="bi">meas</span> := m.<span class="bi">IsCara</span>
+  <span class="bi">univ_meas</span> := m.isCara_univ
+  compl_meas _ h := m.isCara_compl h
+  iUnion_meas _ h := m.<span class="bi">isCara_iUnion</span> h</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Carathéodory 定理）</div>
+      <p>$\mu^*$ 限制在 $\mathcal{M}_{\mu^*}$ 上，是一個測度。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Carathéodory 定理<span class="src">Minilib/CaraTheorem.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">toMeasure</span> : <span class="bi">FiniteMeasure</span> m.<span class="bi">caraSigma</span> <span class="kw">where</span>
+  μ := m.μ
+  nonneg s _ := m.nonneg s
+  <span class="bi">empty</span> := m.<span class="bi">empty</span>
+  countable_add _ hA hp := m.<span class="bi">cara_countable_add</span> hA hp</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">整個理論的成果</div>
+      <p>我們從<strong>任意</strong>外測度出發，
+      得到了一個 σ-代數 $\mathcal{M}_{\mu^*}$ 和其上的測度。</p>
+      <p>這是一個<strong>構造性</strong>的定理：
+      「可測集」不是被假設的，而是被<strong>推導</strong>出來的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>有限部分聯集</strong> <code>finU</code>：把可數壓縮成有限的橋。</li>
+      <li><strong>關鍵估計</strong>（<code>cara_key</code>）：部分和收斂到有限的 $L$。</li>
+      <li><strong>可數聯集可測</strong>：先化成兩兩不交（去掉已出現的部分）。</li>
+      <li><strong>可數可加</strong>：在可測集合上，外測度的不等式變成等號。</li>
+      <li><strong>Carathéodory 定理</strong>：外測度 → σ-代數 + 測度。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>Carathéodory 可測集</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>Lebesgue 外測度</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html" class="active"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

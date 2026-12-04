@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　導數 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="差商、導數運算律、鏈式法則、可導⇒連續、Fermat 引理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 2 章　導數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 導數的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">差商的極限。</p>
+
+    <div class="box def">
+      <div class="hd">定義（導數）</div>
+      <p>$$f'(a) = \lim_{x\to a}\frac{f(x)-f(a)}{x-a}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：導數的定義（差商）<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasDerivAt</span> (f : <span class="bi">F</span> → <span class="bi">F</span>) (a f' : <span class="bi">F</span>) : Prop :=
+  <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; (f x - f a) / (x - a)) a f'</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">差商是「切線斜率」</div>
+      <p>$\frac{f(x)-f(a)}{x-a}$ 是割線 $(a,f(a))$ 與 $(x,f(x))$ 的斜率。
+      令 $x\to a$，割線變成切線，斜率就是導數。</p>
+      <p>注意 <code>HasDerivAt</code> 的定義裡，
+      分母 $x-a$ 與 $f(x)-f(a)$ <strong>同時</strong>趨近零——
+      這是一個「$0/0$ 型」的極限，也是為什麼導數的運算律需要小心證明。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（基本導數）</div>
+      <p>$$\frac{d}{dx}c = 0, \qquad \frac{d}{dx}x = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：常數函數的導數<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_const</span> (c a : <span class="bi">F</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> _ =&gt; c) a <span class="num">0</span> := <span class="kw">by</span>
+  unfold <span class="bi">HasDerivAt</span>
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span> (f := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">F</span>)) ?_ (<span class="bi">lim_const</span> <span class="num">0</span> a)
+  <span class="kw">intro</span> x _
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_self, <span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：恆等函數的導數<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_id</span> (a : <span class="bi">F</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; x) a <span class="num">1</span> := <span class="kw">by</span>
+  unfold <span class="bi">HasDerivAt</span>
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span> (f := <span class="kw">fun</span> _ =&gt; (<span class="num">1</span> : <span class="bi">F</span>)) ?_ (<span class="bi">lim_const</span> <span class="num">1</span> a)
+  <span class="kw">intro</span> x hx
+  <span class="kw">exact</span> (<span class="bi">Field</span>.div_self (x - a)
+    (<span class="kw">by</span> <span class="kw">intro</span> h; <span class="kw">exact</span> hx (<span class="bi">Ring</span>.sub_eq_zero h))).symm</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 導數的運算律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(f+g)'=f'+g', \qquad (fg)'=f'g+fg', \qquad (cf)'=cf',$$</p>
+      <p>$$(f-g)'=f'-g', \qquad \left(\frac{f}{g}\right)'=\frac{f'g-fg'}{g^2}\ \ (g(a)\ne0),$$</p>
+      <p>$$(g\circ f)'(a)=g'(f(a))\cdot f'(a).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：導數的加法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_add</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g a g') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f x + g x) a (f' + g') := <span class="kw">by</span>
+  unfold <span class="bi">HasDerivAt</span> <span class="kw">at</span> *
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span>
+    (f := <span class="kw">fun</span> x =&gt; (f x - f a) / (x - a) + (g x - g a) / (x - a)) ?_
+    (<span class="bi">lim_add</span> hf hg)
+  <span class="kw">intro</span> x _
+  <span class="kw">rw</span> [<span class="bi">CommRing</span>.add_sub_add, <span class="bi">Field</span>.div_add_distrib]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：導數的取負律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_neg</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>} (hf : <span class="bi">HasDerivAt</span> f a f') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; -f x) a (-f') := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span> (f := <span class="kw">fun</span> x =&gt; -((f x - f a) / (x - a))) ?_
+    (<span class="bi">lim_neg</span> hf)
+  <span class="kw">intro</span> x _
+  <span class="kw">show</span> -((f x - f a) / (x - a)) = (-f x - -f a) / (x - a)
+  <span class="kw">have</span> heq : -f x - -f a = -(f x - f a) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.neg_sub, <span class="bi">Ring</span>.sub_eq_add_neg, <span class="bi">Ring</span>.neg_neg]
+  <span class="kw">rw</span> [heq, <span class="bi">Field</span>.div_eq_mul_inv (f x - f a) (x - a),
+    <span class="bi">Field</span>.div_eq_mul_inv (-(f x - f a)) (x - a), <span class="bi">Ring</span>.neg_mul]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：導數的減法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_sub</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g a g') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f x - g x) a (f' - g') :=
+  <span class="bi">deriv_add</span> hf (<span class="bi">deriv_neg</span> hg)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：常數倍的導數<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_const_mul</span> (c : <span class="bi">F</span>) {f : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; c * f x) a (c * f') := <span class="kw">by</span>
+  simpa [<span class="bi">Ring</span>.zero_mul, <span class="bi">Ring</span>.zero_add] using
+    (<span class="bi">deriv_mul</span> (<span class="bi">deriv_const</span> c a) hf)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：乘積法則<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_mul</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g a g') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f x * g x) a (f' * g a + f a * g') := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; (f x - f a) / (x - a) * g x) a (f' * g a) :=
+    <span class="bi">lim_mul</span> hf (<span class="bi">deriv_continuous</span> hg)
+  <span class="kw">have</span> h2 : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f a * ((g x - g a) / (x - a))) a (f a * g') :=
+    <span class="bi">lim_mul</span> (<span class="bi">lim_const</span> (f a) a) hg
+  <span class="kw">have</span> hsum := <span class="bi">lim_add</span> h1 h2
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span>
+    (f := <span class="kw">fun</span> x =&gt; (f x - f a) / (x - a) * g x +
+      f a * ((g x - g a) / (x - a))) ?_ hsum
+  <span class="kw">intro</span> x _
+  <span class="kw">show</span> (f x - f a) / (x - a) * g x + f a * ((g x - g a) / (x - a))
+      = (f x * g x - f a * g a) / (x - a)
+  <span class="kw">have</span> heq : f x * g x - f a * g a =
+      (f x - f a) * g x + f a * (g x - g a) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_mul, <span class="bi">Ring</span>.mul_sub, <span class="bi">Ring</span>.sub_add_sub_cancel]
+  <span class="kw">rw</span> [heq, <span class="bi">Field</span>.div_add_distrib, <span class="bi">Field</span>.mul_div_mul, <span class="bi">Field</span>.mul_div_assoc]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：商法則<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_div</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>} (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g a g')
+    (ha : g a ≠ <span class="num">0</span>) :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f x / g x) a ((f' * g a - f a * g') * (inv (g a) * inv (g a))) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">deriv_eq_of</span> (<span class="bi">deriv_mul</span> hf (<span class="bi">deriv_inv</span> hg ha)) ?_
+  <span class="kw">have</span> e : (f' * g a - f a * g') * (inv (g a) * inv (g a))
+      = f' * (g a * inv (g a)) * inv (g a) + f a * (-g' * (inv (g a) * inv (g a))) := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e, <span class="bi">Field</span>.mul_inv_cancel _ ha, mul_one]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：倒數的導數<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_inv</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>} (hf : <span class="bi">HasDerivAt</span> f a f') (ha : f a ≠ <span class="num">0</span>) :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; inv (f x)) a (-f' * (inv (f a) * inv (f a))) := <span class="kw">by</span>
+  <span class="kw">have</span> hc : <span class="bi">TendsTo</span> f a (f a) := <span class="bi">deriv_continuous</span> hf
+  <span class="cm">-- 差商在 `a` 附近等於 `−[(f x − f a)/(x − a)] · (1/f x)(1/f a)`</span>
+  <span class="kw">have</span> hq : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; -((f x - f a) / (x - a)) * (inv (f x) * inv (f a))) a
+      (-f' * (inv (f a) * inv (f a))) :=
+    <span class="bi">lim_mul</span> (<span class="bi">lim_neg</span> hf) (<span class="bi">lim_mul</span> (<span class="bi">lim_inv</span> hc ha) (<span class="bi">lim_const</span> _ a))
+  <span class="kw">have</span> hA : <span class="num">0</span> &lt; abs (f a) := abs_pos_of_ne ha
+  obtain ⟨δ0, hδ0, h0⟩ := hc (abs (f a)) hA
+  <span class="kw">refine</span> <span class="bi">tendsTo_congr_near</span> hδ0 (<span class="kw">fun</span> x hx hd =&gt; ?_) hq
+  <span class="kw">have</span> hfx : f x ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := h0 x hx hd
+    <span class="kw">rw</span> [h, <span class="bi">Ring</span>.sub_eq_add_neg, zero_add, abs_neg] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> lt_irrefl _ <span class="kw">this</span>
+  <span class="kw">show</span> -((f x - f a) / (x - a)) * (inv (f x) * inv (f a)) = (inv (f x) - inv (f a)) / (x - a)
+  <span class="kw">rw</span> [inv_sub_inv hfx ha, div_eq_mul_inv, div_eq_mul_inv]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：鏈式法則<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_comp</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g (f a) g') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; g (f x)) a (g' * f') := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">H</span> : <span class="bi">F</span> → <span class="bi">F</span> := <span class="kw">fun</span> y =&gt;
+    <span class="kw">if</span> y = f a <span class="kw">then</span> g' <span class="kw">else</span> (g y - g (f a)) / (y - f a)
+  <span class="kw">have</span> hHval : <span class="bi">H</span> (f a) = g' := <span class="kw">by</span>
+    dsimp [<span class="bi">H</span>]
+    <span class="kw">rw</span> [ite_eq_left (<span class="bi">Eq</span>.refl (f a))]
+  <span class="kw">have</span> hH : <span class="bi">TendsTo</span> <span class="bi">H</span> (f a) g' := <span class="kw">by</span>
+    <span class="kw">apply</span> <span class="bi">tendsTo_congr</span> (f := <span class="kw">fun</span> y =&gt; (g y - g (f a)) / (y - f a)) ?_ hg
+    <span class="kw">intro</span> y hy
+    dsimp [<span class="bi">H</span>]
+    <span class="kw">rw</span> [ite_eq_right hy]
+  <span class="kw">have</span> hcomp : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; <span class="bi">H</span> (f x)) a g' :=
+    <span class="bi">tendsTo_comp</span> (<span class="bi">deriv_continuous</span> hf) hH hHval
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span>
+    (f := <span class="kw">fun</span> x =&gt; <span class="bi">H</span> (f x) * ((f x - f a) / (x - a))) ?_
+    (<span class="bi">lim_mul</span> hcomp hf)
+  <span class="kw">intro</span> x hx
+  <span class="kw">show</span> <span class="bi">H</span> (f x) * ((f x - f a) / (x - a)) =
+      (g (f x) - g (f a)) / (x - a)
+  <span class="kw">cases</span> em (f x = f a) <span class="kw">with</span>
+  | inl heq =&gt;
+    <span class="kw">rw</span> [heq]
+    dsimp [<span class="bi">H</span>]
+    <span class="kw">rw</span> [ite_eq_left (<span class="bi">Eq</span>.refl (f a))]
+    <span class="kw">have</span> h0 : (f a - f a) / (x - a) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_self, <span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]
+    <span class="kw">have</span> h1 : (g (f a) - g (f a)) / (x - a) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_self, <span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]
+    <span class="kw">rw</span> [h0, h1, <span class="bi">Ring</span>.mul_zero]
+  | inr hne =&gt;
+    dsimp [<span class="bi">H</span>]
+    <span class="kw">rw</span> [ite_eq_right hne]
+    <span class="kw">exact</span> <span class="bi">Field</span>.div_mul_div_cancel (g (f x) - g (f a))
+      (f x - f a) (x - a) (<span class="kw">fun</span> h =&gt; hne (<span class="bi">Ring</span>.sub_eq_zero h))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">乘積法則的證明想法</div>
+      <p>把差商拆開：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：乘積法則<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_mul</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' g' : <span class="bi">F</span>}
+    (hf : <span class="bi">HasDerivAt</span> f a f') (hg : <span class="bi">HasDerivAt</span> g a g') :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f x * g x) a (f' * g a + f a * g') := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; (f x - f a) / (x - a) * g x) a (f' * g a) :=
+    <span class="bi">lim_mul</span> hf (<span class="bi">deriv_continuous</span> hg)
+  <span class="kw">have</span> h2 : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f a * ((g x - g a) / (x - a))) a (f a * g') :=
+    <span class="bi">lim_mul</span> (<span class="bi">lim_const</span> (f a) a) hg
+  <span class="kw">have</span> hsum := <span class="bi">lim_add</span> h1 h2
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span>
+    (f := <span class="kw">fun</span> x =&gt; (f x - f a) / (x - a) * g x +
+      f a * ((g x - g a) / (x - a))) ?_ hsum
+  <span class="kw">intro</span> x _
+  <span class="kw">show</span> (f x - f a) / (x - a) * g x + f a * ((g x - g a) / (x - a))
+      = (f x * g x - f a * g a) / (x - a)
+  <span class="kw">have</span> heq : f x * g x - f a * g a =
+      (f x - f a) * g x + f a * (g x - g a) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_mul, <span class="bi">Ring</span>.mul_sub, <span class="bi">Ring</span>.sub_add_sub_cancel]
+  <span class="kw">rw</span> [heq, <span class="bi">Field</span>.div_add_distrib, <span class="bi">Field</span>.mul_div_mul, <span class="bi">Field</span>.mul_div_assoc]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「$f'(a)$ 的值可以換成相等的式子」</div>
+      <p>這是個小但好用的引理——證明時常需要把 $f'(a)$ 換成一個更方便的形式。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：導數值可替換為相等式<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_eq_of</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a d d' : <span class="bi">F</span>} (h : <span class="bi">HasDerivAt</span> f a d) (e : d = d') :
+    <span class="bi">HasDerivAt</span> f a d' := e ▸ h</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">鏈式法則是最重要的</div>
+      <p>$(g\circ f)'=g'(f(a))f'(a)$ 是「複合函數的導數」——
+      它把「先 $f$ 再 $g$」的變化率拆成兩段。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 可導 ⇒ 連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f$ 在 $a$ 可導，則 $f$ 在 $a$ 連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可導 ⇒ 連續<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_continuous</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>} (hf : <span class="bi">HasDerivAt</span> f a f') :
+    <span class="bi">TendsTo</span> f a (f a) := <span class="kw">by</span>
+  <span class="kw">have</span> hlin : <span class="bi">TendsTo</span>
+      (<span class="kw">fun</span> x =&gt; f a + ((f x - f a) / (x - a)) * (x - a)) a
+      (f a + f' * <span class="num">0</span>) :=
+    <span class="bi">lim_add</span> (<span class="bi">lim_const</span> (f a) a) (<span class="bi">lim_mul</span> hf (<span class="bi">lim_sub_id</span> a))
+  <span class="kw">have</span> hval : f a + f' * <span class="num">0</span> = f a := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">Ring</span>.mul_zero, <span class="bi">Ring</span>.add_zero]
+  <span class="kw">rw</span> [hval] <span class="kw">at</span> hlin
+  <span class="kw">apply</span> <span class="bi">tendsTo_congr</span>
+    (f := <span class="kw">fun</span> x =&gt; f a + ((f x - f a) / (x - a)) * (x - a)) ?_ hlin
+  <span class="kw">intro</span> x hx
+  <span class="kw">have</span> hxa : x - a ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; hx (<span class="bi">Ring</span>.sub_eq_zero h)
+  <span class="kw">rw</span> [div_mul_cancel (f x - f a) (x - a) hxa]
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_comm (f a) (f x - f a), <span class="bi">Ring</span>.sub_add_cancel]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把差寫成「差商 × 差」：</p>
+    <div class="math-block">$$f(x)-f(a) = \frac{f(x)-f(a)}{x-a}\,(x-a).$$</div>
+    <p>當 $x\to a$ 時，第一個因子 $\to f'(a)$（有界），第二個 $\to0$，
+    所以乘積 $\to0$——正是 $f(x)\to f(a)$。</p>
+
+    <div class="box note">
+      <div class="hd">逆命題不成立</div>
+      <p>連續不一定可導：$f(x)=|x|$ 在 $0$ 連續但不可導。</p>
+      <p>所以「可導 $\Rightarrow$ 連續」是<strong>單向</strong>的。
+      第 10 章的 Darboux 定理會說明：即使導數本身不連續，它仍有中間值性質。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Fermat 引理</div>
+      <p>若 $f$ 在 $c$ 取到<strong>局部極大值</strong>且可導，則 $f'(c)=0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Fermat 引理<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fermat</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {c f' : <span class="bi">F</span>}
+    (hmax : ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ y, abs (y - c) &lt; δ → f y ≤ f c)
+    (hf : <span class="bi">HasDerivAt</span> f c f') : f' = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> by_contra <span class="kw">fun</span> hne =&gt; ?_
+  obtain ⟨δ2, hδ2, hmax⟩ := hmax
+  <span class="cm">-- 差商在 `c` 附近與 `f'` 同號（取 `ε = |f'|`）；在與 `f'` 同側的 `x = c ± δ/2` 處得 `f x &gt; f c`</span>
+  obtain ⟨δ1, hδ1, h1⟩ := hf (abs f') (abs_pos_of_ne hne)
+  <span class="kw">have</span> hδ : <span class="num">0</span> &lt; min δ1 δ2 := lt_min hδ1 hδ2
+  <span class="kw">have</span> := half_pos hδ
+  <span class="kw">have</span> := half_lt_self hδ
+  <span class="kw">have</span> := min_le_left δ1 δ2
+  <span class="kw">have</span> := min_le_right δ1 δ2
+  <span class="kw">have</span> key : ∀ x, abs (x - c) &lt; min δ1 δ2 → <span class="num">0</span> &lt; (f x - f c) / (x - c) * (x - c) → False :=
+    <span class="kw">fun</span> x hx hpos =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> hxc : x - c ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h, <span class="bi">Ring</span>.mul_zero] <span class="kw">at</span> hpos; <span class="kw">exact</span> lt_irrefl _ hpos
+      <span class="kw">rw</span> [div_mul_cancel _ _ hxc] <span class="kw">at</span> hpos
+      <span class="kw">have</span> := hmax x (<span class="kw">by</span> grind); grind
+  <span class="kw">cases</span> le_total f' <span class="num">0</span> <span class="kw">with</span>
+  | inl hneg =&gt;
+    <span class="kw">have</span> hq : abs ((f (c - half (min δ1 δ2)) - f c) / (c - half (min δ1 δ2) - c) - f') &lt; abs f' :=
+      h1 _ (<span class="kw">by</span> grind) (<span class="kw">by</span> <span class="kw">show</span> abs (c - half (min δ1 δ2) - c) &lt; δ1; grind [abs])
+    <span class="kw">exact</span> key (c - half (min δ1 δ2)) (<span class="kw">by</span> grind [abs]) (mul_pos_of_neg (<span class="kw">by</span> grind [abs]) (<span class="kw">by</span> grind))
+  | inr hpos =&gt;
+    <span class="kw">have</span> hq : abs ((f (c + half (min δ1 δ2)) - f c) / (c + half (min δ1 δ2) - c) - f') &lt; abs f' :=
+      h1 _ (<span class="kw">by</span> grind) (<span class="kw">by</span> <span class="kw">show</span> abs (c + half (min δ1 δ2) - c) &lt; δ1; grind [abs])
+    <span class="kw">exact</span> key (c + half (min δ1 δ2)) (<span class="kw">by</span> grind [abs]) (mul_pos (<span class="kw">by</span> grind [abs]) (<span class="kw">by</span> grind))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">Fermat 引理的證明想法</div>
+      <p>局部極大值意味著：$c$ 附近的 $f(y)\le f(c)$。
+      對右側取差商：$\frac{f(c+h)-f(c)}{h}\le0$；對左側：$\ge0$。
+      兩個方向的極限都是 $f'(c)$，所以 $f'(c)\le0$ 且 $\ge0$，得 $f'(c)=0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：全域上界⇒局部上界<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">local_max_of_global</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a b c <span class="bi">M</span> : <span class="bi">F</span>}
+    (hac : a &lt; c) (hcb : c &lt; b)
+    (hM : ∀ y, a ≤ y → y ≤ b → f y ≤ <span class="bi">M</span>) (hcM : f c = <span class="bi">M</span>) :
+    ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ y, abs (y - c) &lt; δ → f y ≤ f c := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨min (c - a) (b - c), lt_min (sub_pos hac) (sub_pos hcb), <span class="kw">fun</span> y hy =&gt; ?_⟩
+  <span class="kw">have</span> := min_le_left (c - a) (b - c)
+  <span class="kw">have</span> := min_le_right (c - a) (b - c)
+  <span class="kw">rw</span> [hcM]; <span class="kw">exact</span> hM y (<span class="kw">by</span> grind [abs]) (<span class="kw">by</span> grind [abs])</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 反函數的導數 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（反函數求導）</div>
+      <p>若 $f'(a)\ne0$、$g(f(y))=y$、$g(f(a))=a$ 且 $g$ 在 $f(a)$ 連續，則</p>
+      <div class="math-block">$$g'(f(a)) = \frac{1}{f'(a)}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：反函數的導數<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_inverse</span> {f g : <span class="bi">F</span> → <span class="bi">F</span>} {a f' : <span class="bi">F</span>} (hf : <span class="bi">HasDerivAt</span> f a f') (hf' : f' ≠ <span class="num">0</span>)
+    (hfg : ∀ y, f (g y) = y) (hga : g (f a) = a) (hgc : <span class="bi">ContinuousAt</span> g (f a)) :
+    <span class="bi">HasDerivAt</span> g (f a) (inv f') :=
+  <span class="bi">deriv_inverse_local</span> hf hf' zero_lt_one (<span class="kw">fun</span> y _ =&gt; hfg y) hga hgc</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼需要「連續」這個額外假設</div>
+      <p>因為反函數的導數不能用差商直接算（$f$ 不一定可逆到微分那一層）。
+      本庫的做法是：先證「<strong>局部</strong>版本」（只在 $f(a)$ 附近需要反函數），
+      再推出全局版本。</p>
+      <p>本庫的 <code>deriv_inverse_local</code> 說明：
+      只需要 $f$ 在 $f(a)$ 的一個小鄰域內有反函數。</p>
+      <p>典型例子：$\log$ 在正實數上的導數是 $1/x$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>導數</strong> = 差商的極限（$0/0$ 型）。</li>
+      <li>運算律：加、減、乘、常數倍、商、<strong>鏈式法則</strong>。</li>
+      <li><strong>可導 ⇒ 連續</strong>（單向）。</li>
+      <li><strong>Fermat 引理</strong>：局部極值點的導數為零。</li>
+      <li>反函數的導數 $=1/f'(a)$（需 $f'(a)\ne0$）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>距離空間與 ε–δ 極限</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>連續性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html" class="active"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

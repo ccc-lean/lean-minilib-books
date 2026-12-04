@@ -1,0 +1,244 @@
+<section class="sec" id="s1">
+  <h2>2.1 為什麼需要「實數」 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">在談極限之前，先要有一個「數」的系統，能容得下極限存在的地方。</p>
+
+    <p>我們熟悉的 $\mathbb{Q}$（有理數）有加、減、乘、除（除數非零時），也有大小比較，
+    拿來算分數綽綽有餘。但它有一個致命缺口：</p>
+
+    <div class="box ex">
+      <div class="hd">一個簡單但惱人的問題</div>
+      <p>方程 $x^2 = 2$ 在 $\mathbb{Q}$ 裡有解嗎？</p>
+      <p class="small">（答案是沒有，而且這件事<strong>可以證明</strong>：
+      若 $x = p/q$ 且 $x^2 = 2$，則 $p^2 = 2q^2$，推出 $p$ 與 $q$ 都是偶數，矛盾。）</p>
+    </div>
+
+    <p>所以 $\mathbb{Q}$ 是「漏了一個洞」的數系。要做微積分，還需要補上更多的洞——
+    例如「趨近 $\sqrt{2}$ 的有理數序列」在 $\mathbb{Q}$ 裡沒有極限。</p>
+
+    <div class="box note">
+      <div class="hd">兩條路</div>
+      <p><strong>建構路線</strong>：從 $\mathbb{Q}$ 出發，用「Cauchy 列的等價類」造出 $\mathbb{R}$。
+      概念上很漂亮，但需要十幾頁的集合論裝備。</p>
+      <p><strong>公理路線</strong>：直接宣告「有一個東西叫實數」，然後<strong>用公理描述它應該有的性質</strong>。
+      本書採這條路——因為微積分真正用到的實數性質，其實非常少。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 實數的三條公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">整個微積分層只需要三條公理。</p>
+
+    <div class="box def">
+      <div class="hd">公理 1（存在性）</div>
+      <p>存在一個型別 $\mathbb{R}$。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">公理 2（有序域）</div>
+      <p>$\mathbb{R}$ 上有加法、乘法、有一個元素 $0$、一個元素 $1$，
+      每個非零元素有乘法反元素；而且還有全序 $\le$，
+      滿足：加法保序、非負數相乘保序、$0 \le 1$。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">公理 3（Dedekind 完备性）</div>
+      <p>若 $S \subseteq \mathbb{R}$ 非空且有上界，則 $S$ 有<strong>最小上界</strong>：
+      存在 $L$，使得 $L$ 是 $S$ 的上界，且任何上界都不小於 $L$。</p>
+    </div>
+
+    <p>用一句話說：</p>
+    <div class="math-block">$$\underbrace{\mathbb{R}}_{\text{公理化}} \;=\; \text{有序域} \;+\; \underbrace{\text{完备性}}_{\text{唯一「超越代數」的公理}}$$</div>
+
+    <h3>公理 2 的細節：域與序怎麼相容</h3>
+    <p>「有序域」不是把域和序隨便湊在一起，它們必須<strong>相容</strong>。把公理攤開來看：</p>
+
+    <table class="vt">
+      <thead><tr><th>公理</th><th>敘述</th><th>性質</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">le_refl</td><td>$a \le a$</td><td>自反性</td></tr>
+        <tr><td class="mono">le_trans</td><td>$a \le b \to b \le c \to a \le c$</td><td>傳遞性</td></tr>
+        <tr><td class="mono">le_antisymm</td><td>$a \le b \to b \le a \to a = b$</td><td>反對稱性</td></tr>
+        <tr><td class="mono">le_total</td><td>$a \le b \vee b \le a$</td><td><strong>全序</strong>：任何兩者可比較</td></tr>
+        <tr><td class="mono">add_le_add_left</td><td>$a \le b \to c + a \le c + b$</td><td>加法保序</td></tr>
+        <tr><td class="mono">mul_le_mul_left</td><td>$a \le b \to 0 \le c \to c \cdot a \le c \cdot b$</td><td>非負乘法保序</td></tr>
+        <tr><td class="mono">zero_le_one</td><td>$0 \le 1$</td><td>零小於一</td></tr>
+      </tbody>
+    </table>
+
+    <p>最後兩條是<strong>相容性</strong>：它們保證「乘以非負數不會把大小弄反」。
+    少了它們，$(-3) \le 2$ 和 $5 \le 7$ 可以同時成立，那數學就沒有意義了。</p>
+
+    <div class="box note">
+      <div class="hd">形式化版本</div>
+      <p>Lean 裡的寫法如下。注意：實數是<strong>公理</strong>（<code>axiom</code>）而不是
+      <code>def</code>，因為我們沒有給出建構過程；而且因為不可求值，所有定義都標了
+      <code>noncomputable</code>。</p>
+    </div>
+
+    {{lean:real_axioms|對照：實數的三條公理}}
+
+    <h3>自然數住進實數裡</h3>
+    <p>我們要在 $\mathbb{R}$ 裡寫 $1, 2, 3, \dots$，得先把自然數「搬」進來。
+    搬法很簡單：<strong>遞迴定義</strong>——</p>
+    <div class="math-block">$$\mathrm{natCast}(0) = 0, \qquad \mathrm{natCast}(n+1) = \mathrm{natCast}(n) + 1.$$</div>
+    <p>這不需要任何新公理，只是把「加一」這個已有運算反覆使用。</p>
+
+    {{lean:real_natcast|對照：自然數嵌入實數}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 完备性：最小上界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">這是三條公理裡最抽象、但也最重要的一條。</p>
+
+    <p>先看幾個集合的上确界：</p>
+    <table class="vt">
+      <thead><tr><th>集合 $S$</th><th>是否非空</th><th>是否有上界</th><th>最小上界</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">$(0, 1)$</td><td>是</td><td>是</td><td>$1$</td></tr>
+        <tr><td class="mono">$(0, 1]$</td><td>是</td><td>是</td><td>$1$</td></tr>
+        <tr><td class="mono">$[0, 1)$</td><td>是</td><td>是</td><td>$1$</td></tr>
+        <tr><td class="mono">$\{x \in \mathbb{Q} : x^2 &lt; 2\}$</td><td>是</td><td>是</td><td><strong>不存在</strong></td></tr>
+      </tbody>
+    </table>
+
+    <p>前三個集合的答案很自然：$1$。第四個就有問題了——在 $\mathbb{Q}$ 裡沒有數能當
+    $\sqrt{2}$，所以沒有最小上界。完备性公理正是<strong>排除這種漏洞</strong>的那一條。</p>
+
+    <div class="box def">
+      <div class="hd">公理 3（再說一次）</div>
+      <p>對每個非空且有上界的 $S \subseteq \mathbb{R}$，存在 $L \in \mathbb{R}$ 使得</p>
+      <div class="math-block">$$\bigl(\forall x \in S,\; x \le L\bigr) \;\wedge\; \bigl(\forall b,\;(\forall x \in S,\ x \le b) \to L \le b\bigr).$$</div>
+    </div>
+
+    <p>把兩個部分分開看：</p>
+    <ul>
+      <li>第一部分說 $L$ <strong>是</strong>上界；</li>
+      <li>第二部分說 $L$ 比<strong>任何</strong>上界都小——所以它是<strong>最小</strong>上界。</li>
+    </ul>
+
+    {{lean:real_completeness|對照：Dedekind 完备性公理}}
+
+    <div class="box note">
+      <div class="hd">為什麼最小上界這麼重要？</div>
+      <p>因為它讓「逼近」變得可以量化。以後我們會說「$x$ 可以任意接近 $L$」，
+      而「任意接近」在數學上就是：「對每個 $\varepsilon>0$，都存在 $x \in S$ 使 $L - \varepsilon &lt; x \le L$」。
+      這個敘述（第 2.5 節）正是<strong>極限的 ε-δ 語言的地基</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 Archimedean 性質 <span class="tag">推論</span></h2>
+  <div class="body">
+    <p class="lead">「不管多小的正數，都比得上足夠多個 $1$」——這件事在 $\mathbb{R}$ 裡成立。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Archimedean 性質）</div>
+      <p>對每個實數 $x$，存在自然數 $n$ 使得 $x &lt; n$。</p>
+    </div>
+
+    <p>這句話聽起來很trivial，但它的內容是：<strong>自然數是「無界」的</strong>。
+    在 $\mathbb{Q}$ 裡這也成立；真正有內容的是<strong>反方向</strong>：</p>
+    <div class="math-block">$$\text{對每個 } \varepsilon > 0, \quad \exists\, n \in \mathbb{N}: \quad \frac{1}{n} &lt; \varepsilon.$$</div>
+    <p>也就是說：可以把單位長度切得<strong>任意細</strong>。微積分裡所有「切得夠細」的說法
+    都要靠它。</p>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>若 $x \le 0$ 取 $n = 1$ 即可。否則令 $S = \{\,\mathrm{natCast}(n) \mid \mathrm{natCast}(n) \le x\,\}$。
+      這個集合非空（有 $0$）且有上界（$x$ 就是上界）。<strong>用完备性</strong>取它的最小上界 $L$。
+      接著看 $L - 1$：它<strong>不是</strong> $S$ 的上界（否則 $L$ 就不是最小的），
+      所以 $S$ 裡有某個數大於 $L - 1$；那個數至少是 $L$ 減不到 $1$，
+      推出某個 $\mathrm{natCast}(n+1) > L$，而 $L \ge \mathrm{natCast}(n+1)$ 矛盾。
+      因此 $x$ 落進某個區間裡，整數 $n$ 必存在。</p>
+    </div>
+
+    {{lean:real_archimedean|對照：Archimedean 性質}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 上確界的刻劃 <span class="tag">關鍵引理</span></h2>
+  <div class="body">
+    <p class="lead">這是完备性公理最常用的「操作版本」，也是往後所有 ε-δ 論證的引擎。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（上確界刻劃）</div>
+      <p>設 $L = \sup S$，其中 $S$ 非空且有上界。則對每個 $\varepsilon > 0$，
+      存在 $x \in S$ 使得 $L - \varepsilon &lt; x$。</p>
+    </div>
+
+    <p>換句話說：<strong>最小上界不可能和 $S$ 隔開一段距離</strong>。
+    若真有這樣的距離 $\varepsilon$，那 $L - \varepsilon$ 就還是個上界，違反了「最小」。</p>
+
+    <div class="box note">
+      <div class="hd">這個引理為什麼是全書的樞紐？</div>
+      <p>第 3 章要定義極限，那時會發現：「$f(x)$ 趨近 $L$」和
+      「$L$ 是某個集合的上確界」是<strong>互動</strong>的——
+      我們常用「取上確界」的手法來證明某個極限存在，
+      又常用「極限值是上確界」來推出誤差估計。</p>
+      <p>第 7 章的極值定理與介值定理，證明的骨幹幾乎就是「取上確界 + 用刻劃往下逼近」。</p>
+    </div>
+
+    {{lean:real_sup_spec|對照：上確界刻劃}}
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>2.6 完备性第一次兌現：$\sqrt{2}$ <span class="tag">例子</span></h2>
+  <div class="body">
+    <p class="lead">看一個完整的例子：怎麼從三條公理推出 $\sqrt{2}$ 的存在。</p>
+
+    <p>令</p>
+    <div class="math-block">$$S = \{\, y \in \mathbb{R} \mid 0 \le y \;\wedge\; y^2 &lt; 2 \,\}.$$</div>
+    <p>$S$ 非空（$0 \in S$）且有上界（$2$ 是上界，因為 $y \ge 2 \Rightarrow y^2 \ge 4 > 2$）。
+    用完备性取 $L = \sup S$。接著要證明 $L^2 = 2$，也就是排除兩種可能：</p>
+
+    <div class="box warn">
+      <div class="hd">情形一：$L^2 &lt; 2$ 不可能</div>
+      <p>取 $\delta = (2 - L^2)/5 > 0$。可以算出</p>
+      <div class="math-block">$$(L + \delta)^2 = L^2 + 2L\delta + \delta^2 &lt; L^2 + 5\delta = L^2 + (2 - L^2) = 2.$$</div>
+      <p>（用到了 $\delta \le 1 \Rightarrow \delta^2 \le \delta$。）</p>
+      <p>所以 $L + \delta \in S$，但 $L + \delta > L$，與「$L$ 是 $S$ 的上界」矛盾。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">情形二：$L^2 > 2$ 不可能</div>
+      <p>取 $\eta = (L^2 - 2)/(2L) > 0$。由<strong>上確界刻劃</strong>，存在 $x \in S$
+      使 $L - \eta &lt; x$。於是</p>
+      <div class="math-block">$$L^2 - x^2 = (L-x)(L+x) &lt; \eta (L + x) \le \eta \cdot 2L = L^2 - 2.$$</div>
+      <p>（用到了 $x \le L$。）所以 $x^2 > 2$，與 $x \in S$ 矛盾。</p>
+    </div>
+
+    <p>兩種情形都不可能，所以 $L^2 = 2$。</p>
+
+    <div class="box note">
+      <div class="hd">值得停下來想一想</div>
+      <p>這個證明裡，完备性被用<strong>兩次</strong>：一次是取 $\sup S$，一次是用「上確界刻劃」
+      往下逼近。<strong>這兩個動作會在第 7 章的極值定理與介值定理裡原封不動地再出現一次。</strong></p>
+      <p>換句話說：<strong>極值定理的證明，和 $\sqrt{2}$ 存在的證明，是同一個技法的兩次應用。</strong></p>
+    </div>
+
+    {{lean:real_sqrt2|對照：√2 存在性的證明}}
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>2.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>實數用<strong>三條公理</strong>刻畫：存在性、<strong>有序域</strong>、<strong>Dedekind 完备性</strong>。</li>
+      <li>$\mathbb{Q}$ 不完备（$\sqrt{2}$ 不存在、逼近它的序列沒有極限）——這正是需要 $\mathbb{R}$ 的理由。</li>
+      <li>完备性 = 「非空有上界的集合必有<strong>最小上界</strong>」。</li>
+      <li>Archimedean 性質：每個實數都小於某個自然數；推論是「$1/n$ 可以任意小」。</li>
+      <li><strong>上確界刻劃</strong>（$L = \sup S \Rightarrow \forall\varepsilon>0,\ \exists x\in S:\ L-\varepsilon &lt; x$）
+      是全書的樞紐：它是 $\varepsilon$-$\delta$ 語言的地基。</li>
+      <li>$\sqrt{2}$ 的存在是完备性的第一次兌現；第 7 章會看到它第二次、第三次兌現。</li>
+    </ul>
+  </div>
+</section>

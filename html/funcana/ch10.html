@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　傅立葉級數 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="三角函數系的正交性、傅立葉係數即投影、吉布斯現象">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 10 章　傅立葉級數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 三角函數系與正交性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $[0,2\pi]$ 上的函數空間變成一個內積空間。</p>
+
+    <div class="box def">
+      <div class="hd">定義（內積）</div>
+      <p>在連續函數空間 $\mathrm{CFun}$ 上定義</p>
+      <div class="math-block">$$\langle f,g\rangle=\int_0^{2\pi}fg\,dx.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">CFun</span> : Type := {f : <span class="bi">Real</span> → <span class="bi">Real</span> // ∀ x, <span class="bi">ContinuousAt</span> f x}</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">cfunInner</span> : <span class="bi">InnerVS</span> <span class="bi">CFun</span> <span class="kw">where</span>
+  add f g := ⟨<span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x + g.<span class="num">1</span> x, <span class="kw">fun</span> x =&gt; continuousAt_add (f.<span class="num">2</span> x) (g.<span class="num">2</span> x)⟩
+  <span class="bi">zero</span> := ⟨<span class="kw">fun</span> _ =&gt; <span class="num">0</span>, <span class="kw">fun</span> x =&gt; continuousAt_const <span class="num">0</span> x⟩
+  smul c f := ⟨<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x, <span class="kw">fun</span> x =&gt; continuousAt_const_mul c (f.<span class="num">2</span> x)⟩
+  inner f g := integral (<span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="num">0</span> (pi + pi)
+  add_assoc _ _ _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  add_comm _ _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  add_zero _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  inner_comm f g := <span class="kw">by</span> congr <span class="num">1</span>; funext x; <span class="kw">exact</span> <span class="bi">CommRing</span>.mul_comm _ _
+  inner_add_left f g h := <span class="kw">by</span>
+    <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; (f.<span class="num">1</span> x + g.<span class="num">1</span> x) * h.<span class="num">1</span> x) <span class="num">0</span> (pi + pi) = _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; (f.<span class="num">1</span> x + g.<span class="num">1</span> x) * h.<span class="num">1</span> x) = <span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * h.<span class="num">1</span> x + g.<span class="num">1</span> x * h.<span class="num">1</span> x <span class="kw">from</span>
+      funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind]
+    <span class="kw">exact</span> integral_add two_pi_nonneg (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> h _ _))
+      (continuousOn_mul (<span class="bi">cfun_on</span> g _ _) (<span class="bi">cfun_on</span> h _ _))
+  inner_smul_left c f g := <span class="kw">by</span>
+    <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="num">0</span> (pi + pi) = _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x * g.<span class="num">1</span> x) = <span class="kw">fun</span> x =&gt; c * (f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind]
+    <span class="kw">exact</span> integral_const_mul c two_pi_nonneg (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> g _ _))
+  inner_self_nonneg f := <span class="kw">by</span>
+    <span class="kw">have</span> := integral_mono (f := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>)) (g := <span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * f.<span class="num">1</span> x) two_pi_nonneg
+      (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">0</span> x) (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> f _ _))
+      (<span class="kw">fun</span> x _ _ =&gt; sq_nonneg _)
+    <span class="kw">rw</span> [integral_const, zero_mul] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+
+<span class="kw">attribute</span> [local <span class="kw">instance</span>] <span class="bi">Classical</span>.propDecidable</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（三角函數系的正交關係）</div>
+      <p>$$\int_0^{2\pi}\sin(mx)\sin(nx)\,dx=
+      \begin{cases}\pi,&m=n>0\\0,&m\ne n\end{cases}$$</p>
+      <p>$$\int_0^{2\pi}\cos(mx)\cos(nx)\,dx=
+      \begin{cases}\pi,&m=n>0\\0,&m\ne n\end{cases}$$</p>
+      <p>$$\int_0^{2\pi}\sin(mx)\cos(nx)\,dx=0.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_sin_sin</span> {m n : Nat} (hmn : m ≠ n) :
+    integral (<span class="kw">fun</span> t =&gt; sin (natCast m * t) * sin (natCast n * t)) <span class="num">0</span> (pi + pi) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; sin (natCast m * t) * sin (natCast n * t))
+      = <span class="kw">fun</span> t =&gt; inv (<span class="num">1</span> + <span class="num">1</span>) * cos (natCast (<span class="bi">ndist</span> m n) * t) + (-inv (<span class="num">1</span> + <span class="num">1</span>)) * cos (natCast (m + n) * t) :=
+    funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> hp := (<span class="bi">prod_to_sum</span> (natCast m * t) (natCast n * t)).<span class="num">1</span>
+      <span class="kw">rw</span> [<span class="bi">cos_ndist</span>, <span class="bi">natCast_add_mul</span>] <span class="kw">at</span> hp
+      <span class="kw">have</span> hq : sin (natCast m * t) * sin (natCast n * t)
+          = inv (<span class="num">1</span> + <span class="num">1</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * (sin (natCast m * t) * sin (natCast n * t))) := <span class="kw">by</span>
+        <span class="kw">rw</span> [← mul_assoc, <span class="bi">CommRing</span>.mul_comm (inv _), i2, one_mul]
+      <span class="kw">rw</span> [← hp] <span class="kw">at</span> hq; <span class="kw">rw</span> [hq]; grind
+  <span class="kw">rw</span> [e, <span class="bi">integral_lin2</span> <span class="bi">two_pi_nonneg</span> (<span class="bi">cont_cos_mul</span> _ _ _) (<span class="bi">cont_cos_mul</span> _ _ _),
+    <span class="bi">integral_cos_nat</span> (<span class="bi">ndist_pos</span> hmn), <span class="bi">integral_cos_nat</span> (<span class="kw">by</span> <span class="kw">omega</span> : <span class="num">0</span> &lt; m + n)]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_cos_cos</span> {m n : Nat} (hmn : m ≠ n) :
+    integral (<span class="kw">fun</span> t =&gt; cos (natCast m * t) * cos (natCast n * t)) <span class="num">0</span> (pi + pi) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; cos (natCast m * t) * cos (natCast n * t))
+      = <span class="kw">fun</span> t =&gt; inv (<span class="num">1</span> + <span class="num">1</span>) * cos (natCast (<span class="bi">ndist</span> m n) * t) + inv (<span class="num">1</span> + <span class="num">1</span>) * cos (natCast (m + n) * t) :=
+    funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> hp := (<span class="bi">prod_to_sum</span> (natCast m * t) (natCast n * t)).<span class="num">2</span>.<span class="num">1</span>
+      <span class="kw">rw</span> [<span class="bi">cos_ndist</span>, <span class="bi">natCast_add_mul</span>] <span class="kw">at</span> hp
+      <span class="kw">have</span> hq := <span class="bi">half_mul</span> (cos (natCast m * t) * cos (natCast n * t))
+      <span class="kw">rw</span> [← hp] <span class="kw">at</span> hq; <span class="kw">rw</span> [hq]; grind
+  <span class="kw">rw</span> [e, <span class="bi">integral_lin2</span> <span class="bi">two_pi_nonneg</span> (<span class="bi">cont_cos_mul</span> _ _ _) (<span class="bi">cont_cos_mul</span> _ _ _),
+    <span class="bi">integral_cos_nat</span> (<span class="bi">ndist_pos</span> hmn), <span class="bi">integral_cos_nat</span> (<span class="kw">by</span> <span class="kw">omega</span> : <span class="num">0</span> &lt; m + n)]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_sin_cos</span> (m n : Nat) :
+    integral (<span class="kw">fun</span> t =&gt; sin (natCast m * t) * cos (natCast n * t)) <span class="num">0</span> (pi + pi) = <span class="num">0</span> := <span class="kw">by</span>
+  rcases Nat.le_total n m <span class="kw">with</span> h | h
+  · <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; sin (natCast m * t) * cos (natCast n * t))
+        = <span class="kw">fun</span> t =&gt; inv (<span class="num">1</span> + <span class="num">1</span>) * sin (natCast (m + n) * t) + inv (<span class="num">1</span> + <span class="num">1</span>) * sin (natCast (m - n) * t) :=
+      funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+        <span class="kw">have</span> hp := (<span class="bi">prod_to_sum</span> (natCast m * t) (natCast n * t)).<span class="num">2</span>.<span class="num">2</span>
+        <span class="kw">rw</span> [<span class="bi">natCast_add_mul</span>, <span class="kw">show</span> natCast m * t - natCast n * t = natCast (m - n) * t <span class="kw">by</span>
+          <span class="kw">rw</span> [<span class="bi">natCast_sub''</span> h]; grind] <span class="kw">at</span> hp
+        <span class="kw">have</span> hq := <span class="bi">half_mul</span> (sin (natCast m * t) * cos (natCast n * t))
+        <span class="kw">rw</span> [← hp] <span class="kw">at</span> hq; <span class="kw">rw</span> [hq]; grind
+    <span class="kw">rw</span> [e, <span class="bi">integral_lin2</span> <span class="bi">two_pi_nonneg</span> (<span class="bi">cont_sin_mul</span> _ _ _) (<span class="bi">cont_sin_mul</span> _ _ _), <span class="bi">integral_sin_nat</span>, <span class="bi">integral_sin_nat</span>]
+    grind
+  · <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; sin (natCast m * t) * cos (natCast n * t))
+        = <span class="kw">fun</span> t =&gt; inv (<span class="num">1</span> + <span class="num">1</span>) * sin (natCast (m + n) * t) + (-inv (<span class="num">1</span> + <span class="num">1</span>)) * sin (natCast (n - m) * t) :=
+      funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+        <span class="kw">have</span> hp := (<span class="bi">prod_to_sum</span> (natCast m * t) (natCast n * t)).<span class="num">2</span>.<span class="num">2</span>
+        <span class="kw">rw</span> [<span class="bi">natCast_add_mul</span>, <span class="kw">show</span> natCast m * t - natCast n * t = -(natCast (n - m) * t) <span class="kw">by</span>
+          <span class="kw">rw</span> [<span class="bi">natCast_sub''</span> h]; grind, (cos_neg_sin_neg _).<span class="num">2</span>] <span class="kw">at</span> hp
+        <span class="kw">have</span> hq := <span class="bi">half_mul</span> (sin (natCast m * t) * cos (natCast n * t))
+        <span class="kw">rw</span> [← hp] <span class="kw">at</span> hq; <span class="kw">rw</span> [hq]; grind
+    <span class="kw">rw</span> [e, <span class="bi">integral_lin2</span> <span class="bi">two_pi_nonneg</span> (<span class="bi">cont_sin_mul</span> _ _ _) (<span class="bi">cont_sin_mul</span> _ _ _), <span class="bi">integral_sin_nat</span>, <span class="bi">integral_sin_nat</span>]
+    grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_sin_sq_nat</span> {n : Nat} (hn : <span class="num">0</span> &lt; n) :
+    integral (<span class="kw">fun</span> t =&gt; sin (natCast n * t) * sin (natCast n * t)) <span class="num">0</span> (pi + pi) = pi := <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; sin (natCast n * t) * sin (natCast n * t))
+      = <span class="kw">fun</span> t =&gt; inv (<span class="num">1</span> + <span class="num">1</span>) * cos (natCast <span class="num">0</span> * t) + (-inv (<span class="num">1</span> + <span class="num">1</span>)) * cos (natCast (n + n) * t) :=
+    funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> hp := (<span class="bi">prod_to_sum</span> (natCast n * t) (natCast n * t)).<span class="num">1</span>
+      <span class="kw">rw</span> [<span class="bi">natCast_add_mul</span>, <span class="kw">show</span> natCast n * t - natCast n * t = natCast <span class="num">0</span> * t <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind] <span class="kw">at</span> hp
+      <span class="kw">have</span> hq := <span class="bi">half_mul</span> (sin (natCast n * t) * sin (natCast n * t))
+      <span class="kw">rw</span> [← hp] <span class="kw">at</span> hq; <span class="kw">rw</span> [hq]; grind
+  <span class="kw">have</span> h0 : integral (<span class="kw">fun</span> t =&gt; cos (natCast <span class="num">0</span> * t)) <span class="num">0</span> (pi + pi) = pi + pi := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> t =&gt; cos (natCast <span class="num">0</span> * t)) = <span class="kw">fun</span> _ =&gt; (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">from</span> funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, cos_zero], integral_const]; grind
+  <span class="kw">rw</span> [e, <span class="bi">integral_lin2</span> <span class="bi">two_pi_nonneg</span> (<span class="bi">cont_cos_mul</span> _ _ _) (<span class="bi">cont_cos_mul</span> _ _ _), h0,
+    <span class="bi">integral_cos_nat</span> (<span class="kw">by</span> <span class="kw">omega</span> : <span class="num">0</span> &lt; n + n)]
+  <span class="kw">have</span> := <span class="bi">half_mul</span> pi; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_cos_sq_nat</span> {n : Nat} (hn : <span class="num">0</span> &lt; n) :
+    integral (<span class="kw">fun</span> t =&gt; cos (natCast n * t) * cos (natCast n * t)) <span class="num">0</span> (pi + pi) = pi := <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> t =&gt; cos (natCast n * t) * cos (natCast n * t))
+      = <span class="kw">fun</span> t =&gt; <span class="num">1</span> * (<span class="kw">fun</span> _ =&gt; (<span class="num">1</span> : <span class="bi">Real</span>)) t + (-<span class="num">1</span>) * (<span class="kw">fun</span> t =&gt; sin (natCast n * t) * sin (natCast n * t)) t :=
+    funext <span class="kw">fun</span> t =&gt; <span class="kw">by</span> <span class="kw">have</span> := sin_sq_add_cos_sq (natCast n * t); grind
+  <span class="kw">rw</span> [e, integral_lin2 two_pi_nonneg (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">1</span> x)
+    (continuousOn_mul (cont_sin_mul _ _ _) (cont_sin_mul _ _ _)), integral_const, integral_sin_sq_nat hn]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：積化和差</div>
+      <p>關鍵公式是 $\sin a\sin b=\frac12[\cos(a-b)-\cos(a+b)]$ 與
+      $\cos a\cos b=\frac12[\cos(a-b)+\cos(a+b)]$。</p>
+      <p>當 $m\ne n$ 時，$\cos((m-n)x)$ 與 $\cos((m+n)x)$ 在一個週期上的積分都是 0；
+      當 $m=n$ 時，$\cos 0=1$ 貢獻 $2\pi$，$\cos(2mx)$ 貢獻 0。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">prod_to_sum</span> (a b : <span class="bi">Real</span>) :
+    cos (a - b) - cos (a + b) = (<span class="num">1</span> + <span class="num">1</span>) * (sin a * sin b) ∧
+    cos (a - b) + cos (a + b) = (<span class="num">1</span> + <span class="num">1</span>) * (cos a * cos b) ∧
+    sin (a + b) + sin (a - b) = (<span class="num">1</span> + <span class="num">1</span>) * (sin a * cos b) := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := sin_add_cos_add a b
+  <span class="kw">have</span> h2 := sin_add_cos_add a (-b)
+  <span class="kw">rw</span> [(cos_neg_sin_neg b).<span class="num">1</span>, (cos_neg_sin_neg b).<span class="num">2</span>, <span class="kw">show</span> a + -b = a - b <span class="kw">by</span> grind] <span class="kw">at</span> h2
+  <span class="kw">refine</span> ⟨?_, ?_, ?_⟩ &lt;;&gt; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_sin_mul</span> (k x : <span class="bi">Real</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> t =&gt; sin (k * t)) x (k * cos (k * x)) :=
+  deriv_eq_of (deriv_comp (g := sin) (deriv_eq_of (deriv_const_mul k (deriv_id x)) (mul_one k)) (deriv_sin (k * x)))
+    (<span class="bi">CommRing</span>.mul_comm _ _)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierOrtho.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_cos_mul</span> (k x : <span class="bi">Real</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> t =&gt; cos (k * t)) x (-(k * sin (k * x))) :=
+  deriv_eq_of (deriv_comp (g := cos) (deriv_eq_of (deriv_const_mul k (deriv_id x)) (mul_one k)) (deriv_cos (k * x)))
+    (<span class="kw">by</span> grind)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 三角基底與標準正交化 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $\sin,\cos$ 排成一列，再正規化成標準正交系。</p>
+
+    <div class="box def">
+      <div class="hd">定義（三角形狀與基底）</div>
+      <p>$$e_k^{\text{形狀}}(x)=\begin{cases}
+      \sin\big((k/2+1)x\big),&k\ \text{偶},\\
+      \cos\big((k/2+1)x\big),&k\ \text{奇}.
+      \end{cases}$$</p>
+      <p>標準正交版本：$$e_k=\frac{e_k^{\text{形狀}}}{\sqrt\pi}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">trigShape</span> (k : Nat) (x : <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="kw">if</span> k % <span class="num">2</span> = <span class="num">0</span> <span class="kw">then</span> sin (natCast (k / <span class="num">2</span> + <span class="num">1</span>) * x) <span class="kw">else</span> cos (natCast (k / <span class="num">2</span> + <span class="num">1</span>) * x)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">trigBasis</span> (k : Nat) : <span class="bi">CFun</span> :=
+  ⟨<span class="kw">fun</span> x =&gt; <span class="bi">trigShape</span> k x * inv (<span class="bi">Real</span>.sqrt pi), <span class="kw">fun</span> x =&gt; continuousAt_mul (<span class="bi">trigShape_cont</span> k x) (continuousAt_const _ x)⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（形狀的正交關係）</div>
+      <p>$$\int_0^{2\pi}e_i^{\text{形狀}}(x)e_j^{\text{形狀}}(x)\,dx
+      =\begin{cases}\pi,&i=j\\0,&i\ne j.\end{cases}$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_shape</span> (i j : Nat) :
+    integral (<span class="kw">fun</span> x =&gt; <span class="bi">trigShape</span> i x * <span class="bi">trigShape</span> j x) <span class="num">0</span> (pi + pi) = <span class="kw">if</span> i = j <span class="kw">then</span> pi <span class="kw">else</span> <span class="num">0</span> := <span class="kw">by</span>
+  unfold <span class="bi">trigShape</span>
+  rcases Nat.mod_two_eq_zero_or_one i <span class="kw">with</span> hi | hi &lt;;&gt; rcases Nat.mod_two_eq_zero_or_one j <span class="kw">with</span> hj | hj
+  · <span class="kw">simp</span> only [hi, hj, ite_true]
+    by_cases h : i = j
+    · <span class="kw">subst</span> h; <span class="kw">rw</span> [ite_eq_left <span class="kw">rfl</span>]; <span class="kw">exact</span> integral_sin_sq_nat (<span class="kw">by</span> <span class="kw">omega</span>)
+    · <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> integral_sin_sin (<span class="kw">fun</span> e =&gt; h (<span class="kw">by</span> <span class="kw">omega</span>))
+  · <span class="kw">simp</span> only [hi, hj, ite_true, <span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false]
+    <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> e =&gt; <span class="kw">by</span> <span class="kw">subst</span> e; <span class="kw">omega</span>)]; <span class="kw">exact</span> integral_sin_cos _ _
+  · <span class="kw">simp</span> only [hi, hj, ite_true, <span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false]
+    <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> e =&gt; <span class="kw">by</span> <span class="kw">subst</span> e; <span class="kw">omega</span>),
+      <span class="kw">show</span> (<span class="kw">fun</span> x =&gt; cos (natCast (i / <span class="num">2</span> + <span class="num">1</span>) * x) * sin (natCast (j / <span class="num">2</span> + <span class="num">1</span>) * x))
+        = <span class="kw">fun</span> x =&gt; sin (natCast (j / <span class="num">2</span> + <span class="num">1</span>) * x) * cos (natCast (i / <span class="num">2</span> + <span class="num">1</span>) * x) <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="bi">CommRing</span>.mul_comm _ _]
+    <span class="kw">exact</span> integral_sin_cos _ _
+  · <span class="kw">simp</span> only [hi, hj, <span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false]
+    by_cases h : i = j
+    · <span class="kw">subst</span> h; <span class="kw">rw</span> [ite_eq_left <span class="kw">rfl</span>]; <span class="kw">exact</span> <span class="bi">integral_cos_sq_nat</span> (<span class="kw">by</span> <span class="kw">omega</span>)
+    · <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> integral_cos_cos (<span class="kw">fun</span> e =&gt; h (<span class="kw">by</span> <span class="kw">omega</span>))</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（三角基底是標準正交系）</div>
+      <p>$$\langle e_i,e_j\rangle=\begin{cases}1,&i=j\\0,&i\ne j.\end{cases}$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">trigBasis_orth</span> (i j : Nat) :
+    <span class="bi">InnerVS</span>.inner (<span class="bi">trigBasis</span> i) (<span class="bi">trigBasis</span> j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; <span class="bi">trigShape</span> i x * inv (<span class="bi">Real</span>.sqrt pi) * (<span class="bi">trigShape</span> j x * inv (<span class="bi">Real</span>.sqrt pi))) <span class="num">0</span> (pi + pi) = _
+  <span class="kw">have</span> hs := <span class="bi">sqrt_pi_pos</span>
+  <span class="kw">have</span> ss := <span class="bi">Real</span>.mul_self_sqrt (le_of_lt pi_pos)
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; <span class="bi">trigShape</span> i x * inv (<span class="bi">Real</span>.sqrt pi) * (<span class="bi">trigShape</span> j x * inv (<span class="bi">Real</span>.sqrt pi)))
+      = <span class="kw">fun</span> x =&gt; (inv (<span class="bi">Real</span>.sqrt pi) * inv (<span class="bi">Real</span>.sqrt pi)) * (<span class="bi">trigShape</span> i x * <span class="bi">trigShape</span> j x) <span class="kw">from</span>
+    funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind,
+    integral_const_mul _ two_pi_nonneg (continuousOn_mul (<span class="kw">fun</span> x _ _ =&gt; <span class="bi">trigShape_cont</span> i x) (<span class="kw">fun</span> x _ _ =&gt; <span class="bi">trigShape_cont</span> j x)),
+    <span class="bi">integral_shape</span>]
+  <span class="kw">have</span> key : inv (<span class="bi">Real</span>.sqrt pi) * inv (<span class="bi">Real</span>.sqrt pi) * pi = <span class="num">1</span> := <span class="kw">by</span>
+    generalize <span class="bi">Real</span>.sqrt pi = s <span class="kw">at</span> hs ss ⊢
+    <span class="kw">rw</span> [← ss]
+    <span class="kw">have</span> i1 := mul_inv_cancel s (<span class="kw">fun</span> e =&gt; hs.<span class="num">2</span> e.symm)
+    <span class="kw">calc</span> inv s * inv s * (s * s) = (s * inv s) * (s * inv s) := <span class="kw">by</span> grind
+      _ = <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [i1, one_mul]
+  by_cases h : i = j
+  · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h, key]
+  · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right h, mul_zero]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要除以 $\sqrt\pi$</div>
+      <p>因為 $\int_0^{2\pi}\sin^2(mx)\,dx=\pi$。要讓「正交」變成「標準正交」，
+      係數的平方要等於 1，所以要除以 $\sqrt\pi$。</p>
+      <p>這就是 Gram–Schmidt 正交化在具體例子裡的樣子：先正交化（三角函數本來就正交），
+      再正規化（除以自身長度 $\sqrt\pi$）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">另一種安排：複指數基底</div>
+      <p>用 $e^{inx}$（$n\in\mathbb{Z}$）可以讓基底更對稱：
+      $$\langle e^{inx},e^{imx}\rangle=\int_0^{2\pi}e^{i(n-m)x}\,dx=2\pi\,\delta_{nm}.$$</p>
+      <p>這是第 11 章傅立葉轉換的離散版本——「頻率 $n$」在這裡就是「第 $n$ 個特徵向量」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 傅立葉係數即正交投影 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">第 8 章的理論在這裡落地。</p>
+
+    <div class="box def">
+      <div class="hd">定義（傅立葉係數）</div>
+      <p>$$c_k=\langle f,e_k\rangle=\frac1{\sqrt\pi}\int_0^{2\pi}f(x)\cdot e_k^{\text{形狀}}(x)\,dx.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Bessel 不等式）</div>
+      <p>$$\sum_{k<n}c_k^2\le\int_0^{2\pi}f(x)^2\,dx.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fourier_bessel</span> (f : <span class="bi">CFun</span>) (n : Nat) :
+    <span class="bi">Series</span>.partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">InnerVS</span>.inner f (<span class="bi">trigBasis</span> k) * <span class="bi">InnerVS</span>.inner f (<span class="bi">trigBasis</span> k)) n
+      ≤ integral (<span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * f.<span class="num">1</span> x) <span class="num">0</span> (pi + pi) :=
+  <span class="bi">InnerVS</span>.bessel <span class="bi">trigBasis</span> <span class="bi">trigBasis_orth</span> f n</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個不等式的內容</div>
+      <p>它就是第 8 章的 Bessel 不等式 $\sum_{k<n}|\langle f,e_k\rangle|^2\le\|f\|^2$，
+      只是 $\|f\|^2$ 在此等於 $\int f^2$。</p>
+      <p>物理意義：$c_k^2$ 是信號在第 $k$ 個頻率上的能量，
+      而總能量是 $\int f^2$——各頻率分量加起來<strong>不超過</strong>總能量。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">傅立葉級數</div>
+      <p>$$f\sim\sum_{k\ge0}c_ke_k=\sum_{m\ge1}\big(a_m\cos(mx)+b_m\sin(mx)\big),$$</p>
+      <p>其中 $a_m=\frac1\pi\int_0^{2\pi}f\cos(mx)\,dx$，
+      $b_m=\frac1\pi\int_0^{2\pi}f\sin(mx)\,dx$。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">「$f\sim$」不是「$f=$」</div>
+      <p>對一般連續 $f$，傅立葉級數在<strong>每個點</strong>收斂到 $f(x)$
+      （Dirichlet 定理），但級數本身在 $L^2$ 意义下才「等於」$f$。</p>
+      <p>Parseval 恆等式說的是 <strong>$L^2$ 意义</strong>：
+      $$\int_0^{2\pi}f^2=\sum_{m\ge1}(a_m^2+b_m^2).$$</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 $L^2$ 收斂 vs. 逐點收斂：吉布斯現象 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩種收斂給出兩種答案，而且答案不一樣。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Dirichlet 核）</div>
+      <p>$$D_n(x)=\frac12+\sum_{k=1}^{n}\cos(kx).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FejerKernel.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">dirichlet</span> (n : Nat) (x : <span class="bi">Real</span>) : <span class="bi">Real</span> := <span class="bi">hf</span> + partialSum (<span class="kw">fun</span> k =&gt; cos (natCast (k + <span class="num">1</span>) * x)) n</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Dirichlet 核的閉式）</div>
+      <p>$$2\sin(x/2)\,D_n(x)=\sin\big((n+1/2)x\big).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FejerKernel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fejer_closed</span> (x : <span class="bi">Real</span>) : ∀ <span class="bi">N</span>, ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) * ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) * partialSum (<span class="kw">fun</span> n =&gt; <span class="bi">dirichlet</span> n x) <span class="bi">N</span>
+    = <span class="num">1</span> - cos (natCast <span class="bi">N</span> * x)
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">show</span> _ * (<span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">1</span> - cos (natCast <span class="num">0</span> * x); <span class="kw">rw</span> [<span class="kw">show</span> (natCast <span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">0</span> <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, cos_zero]; grind
+  | <span class="bi">N</span> + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> ih := <span class="bi">fejer_closed</span> x <span class="bi">N</span>
+    <span class="kw">have</span> hd := <span class="bi">dirichlet_closed</span> x <span class="bi">N</span>
+    <span class="kw">have</span> e := <span class="bi">cos_sub_cos</span> ((natCast <span class="bi">N</span> + <span class="bi">hf</span>) * x) (<span class="bi">hf</span> * x)
+    <span class="kw">have</span> h2 := <span class="bi">hf_add</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> (natCast <span class="bi">N</span> + <span class="bi">hf</span>) * x + -(<span class="bi">hf</span> * x) = natCast <span class="bi">N</span> * x <span class="kw">by</span> grind,
+      <span class="kw">show</span> (natCast <span class="bi">N</span> + <span class="bi">hf</span>) * x + <span class="bi">hf</span> * x = natCast (<span class="bi">N</span> + <span class="num">1</span>) * x <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> (natCast (<span class="bi">N</span> + <span class="num">1</span>) : <span class="bi">Real</span>) = natCast <span class="bi">N</span> + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>]; grind] <span class="kw">at</span> e
+    <span class="kw">show</span> _ * (partialSum (<span class="kw">fun</span> n =&gt; <span class="bi">dirichlet</span> n x) <span class="bi">N</span> + <span class="bi">dirichlet</span> <span class="bi">N</span> x) = <span class="num">1</span> - cos (natCast (<span class="bi">N</span> + <span class="num">1</span>) * x)
+    <span class="kw">have</span> : (<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x) * ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) * <span class="bi">dirichlet</span> <span class="bi">N</span> x = (<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x) * sin ((natCast <span class="bi">N</span> + <span class="bi">hf</span>) * x) := <span class="kw">by</span>
+      <span class="kw">rw</span> [← hd]; grind
+    grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Fejér 核非負）</div>
+      <p>對 $x$ 使得 $\sin(x/2)\ne0$：</p>
+      <div class="math-block">$$\sum_{n<N}D_n(x)\ge0.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FejerKernel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fejer_nonneg</span> {x : <span class="bi">Real</span>} (hx : sin (<span class="bi">hf</span> * x) ≠ <span class="num">0</span>) (<span class="bi">N</span> : Nat) : <span class="num">0</span> ≤ partialSum (<span class="kw">fun</span> n =&gt; <span class="bi">dirichlet</span> n x) <span class="bi">N</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">fejer_closed</span> x <span class="bi">N</span>
+  <span class="kw">have</span> hp : <span class="num">0</span> &lt; ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) * ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) := <span class="kw">by</span>
+    <span class="kw">have</span> : (<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x) ≠ <span class="num">0</span> := <span class="kw">fun</span> e =&gt; hx (<span class="kw">by</span> grind)
+    rcases le_total <span class="num">0</span> ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) <span class="kw">with</span> h' | h'
+    · <span class="kw">exact</span> mul_pos ⟨h', <span class="kw">fun</span> e =&gt; <span class="kw">this</span> e.symm⟩ ⟨h', <span class="kw">fun</span> e =&gt; <span class="kw">this</span> e.symm⟩
+    · <span class="kw">exact</span> mul_pos_of_neg ⟨h', <span class="kw">this</span>⟩ ⟨h', <span class="kw">this</span>⟩
+  <span class="kw">have</span> hc : cos (natCast <span class="bi">N</span> * x) ≤ <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := sin_sq_add_cos_sq (natCast <span class="bi">N</span> * x); <span class="kw">have</span> := sq_nonneg (sin (natCast <span class="bi">N</span> * x))
+    <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+    <span class="kw">have</span> := mul_lt_mul_right hlt (lt_trans zero_lt_one hlt); grind
+  <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+  <span class="kw">have</span> := mul_lt_mul_left hlt hp; grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Dirichlet 核的積分）</div>
+      <p>$$\int_0^{2\pi}D_n(x)\,dx=\pi.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FejerKernel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_dirichlet</span> (n : Nat) : integral (<span class="bi">dirichlet</span> n) <span class="num">0</span> (pi + pi) = pi := <span class="kw">by</span>
+  <span class="kw">have</span> h2 := le_of_lt (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; pi + pi <span class="kw">by</span> <span class="kw">have</span> := pi_pos; grind)
+  <span class="kw">have</span> cp : ∀ m, <span class="bi">ContinuousOn</span> (<span class="kw">fun</span> x =&gt; partialSum (<span class="kw">fun</span> k =&gt; cos (natCast (k + <span class="num">1</span>) * x)) m) <span class="num">0</span> (pi + pi) := <span class="kw">by</span>
+    <span class="kw">intro</span> m; <span class="kw">induction</span> m <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> <span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">0</span> x
+    | succ m ih =&gt; <span class="kw">exact</span> <span class="kw">fun</span> x h h' =&gt; continuousAt_add (ih x h h') (cont_cos_mul _ <span class="num">0</span> (pi + pi) x h h')
+  <span class="kw">have</span> hs : ∀ m, integral (<span class="kw">fun</span> x =&gt; partialSum (<span class="kw">fun</span> k =&gt; cos (natCast (k + <span class="num">1</span>) * x)) m) <span class="num">0</span> (pi + pi) = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> m; <span class="kw">induction</span> m <span class="kw">with</span>
+    | zero =&gt; <span class="kw">show</span> integral (<span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>)) <span class="num">0</span> (pi + pi) = <span class="num">0</span>; <span class="kw">rw</span> [integral_const]; grind
+    | succ m ih =&gt;
+      <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; partialSum (<span class="kw">fun</span> k =&gt; cos (natCast (k + <span class="num">1</span>) * x)) m + cos (natCast (m + <span class="num">1</span>) * x)) <span class="num">0</span> (pi + pi) = <span class="num">0</span>
+      <span class="kw">rw</span> [integral_add h2 (cp m) (cont_cos_mul _ <span class="num">0</span> (pi + pi)), ih, integral_cos_nat (<span class="kw">by</span> <span class="kw">omega</span>)]; grind
+  unfold <span class="bi">dirichlet</span>
+  <span class="kw">rw</span> [integral_add h2 (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="bi">hf</span> x) (cp n), hs, integral_const]
+  <span class="kw">have</span> := <span class="bi">hf_add</span>; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">吉布斯現象從哪裡來</div>
+      <p>$D_n$ 的高度是 $O(n)$，而寬度是 $O(1/n)$，面積固定為 $\pi$——
+      所以當 $n\to\infty$ 時，$D_n$ 在跳躍點附近形成一個<strong>又高又窄</strong>的峰。</p>
+      <p>它的部分和逼近（對有跳躍的函數）會在跳躍點附近<strong>過衝</strong>，
+      而且過衝量不隨 $n$ 趨於 0（約為跳躍高度的 9%）——這就是吉布斯現象。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Fejér 平均：消除吉布斯</div>
+      <p>Fejér 的想法是取<strong>算術平均</strong>而不是最後一項：</p>
+      <div class="math-block">$$\sigma_N(f)=\frac1{N+1}\sum_{n=0}^{N}S_n(f).$$</div>
+      <p>對連續 $f$，$\sigma_N(f)\to f$ <strong>一致</strong>收斂；對跳躍函數，
+      過衝被壓平。</p>
+      <p>關鍵是 Fejér 核非負——這讓「捲積」保持正值性，
+      而 Dirichlet 核會取負值。實驗上這就是窗函數（windowing）的數學根據。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Riemann–Lebesgue 引理）</div>
+      <p>若 $f$ 在 $[a,b]$ 可導且 $f'$ 有界，則對 $\lambda>0$：</p>
+      <div class="math-block">$$\left|\int_a^b f(x)\cos(\lambda x)\,dx\right|
+      \le\frac{2\|f'\|_\infty}{\lambda}.$$</div>
+      <p>也就是：<strong>高頻率的傅立葉係數趨於 0</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/RiemannLebesgue.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">rl_bound</span> {f f' : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b lam : <span class="bi">Real</span>} (hab : a ≤ b) (hl : <span class="num">0</span> &lt; lam)
+    (hf : ∀ t, <span class="bi">HasDerivAt</span> f t (f' t)) (hf' : <span class="bi">ContinuousOn</span> f' a b) :
+    lam * abs (integral (<span class="kw">fun</span> x =&gt; f x * sin (lam * x)) a b)
+      ≤ abs (f a) + abs (f b) + integral (<span class="kw">fun</span> x =&gt; abs (f' x)) a b := <span class="kw">by</span>
+  <span class="kw">have</span> il := mul_inv_cancel lam (<span class="kw">fun</span> e =&gt; hl.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hbp := integral_by_parts (u := f) (v := <span class="kw">fun</span> x =&gt; (-inv lam) * cos (lam * x))
+    (u' := f') (v' := <span class="kw">fun</span> x =&gt; sin (lam * x)) hab hf (<span class="bi">deriv_v</span> hl) hf' (cont_sin_mul lam a b)
+  <span class="kw">have</span> hc : <span class="bi">ContinuousOn</span> (<span class="kw">fun</span> x =&gt; f' x * cos (lam * x)) a b := continuousOn_mul hf' (cont_cos_mul lam a b)
+  <span class="kw">have</span> e1 : (<span class="kw">fun</span> x =&gt; f' x * ((-inv lam) * cos (lam * x))) = <span class="kw">fun</span> x =&gt; (-inv lam) * (f' x * cos (lam * x)) :=
+    funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e1, integral_const_mul _ hab hc] <span class="kw">at</span> hbp
+  generalize hJ : integral (<span class="kw">fun</span> x =&gt; f' x * cos (lam * x)) a b = <span class="bi">J</span> <span class="kw">at</span> hbp
+  generalize hI : integral (<span class="kw">fun</span> x =&gt; f x * sin (lam * x)) a b = <span class="bi">I</span> <span class="kw">at</span> hbp ⊢
+  <span class="kw">have</span> key : lam * <span class="bi">I</span> = -(f b * cos (lam * b)) + f a * cos (lam * a) + <span class="bi">J</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [hbp]
+    <span class="kw">have</span> e : lam * (f b * (-inv lam * cos (lam * b)) - f a * (-inv lam * cos (lam * a)) - -inv lam * <span class="bi">J</span>)
+        = (lam * inv lam) * (-(f b * cos (lam * b)) + f a * cos (lam * a) + <span class="bi">J</span>) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [e, il, one_mul]
+  <span class="kw">have</span> hJb : abs <span class="bi">J</span> ≤ integral (<span class="kw">fun</span> x =&gt; abs (f' x)) a b := <span class="kw">by</span>
+    <span class="kw">rw</span> [← hJ]
+    <span class="kw">exact</span> le_trans _ _ _ (abs_integral_le hab hc)
+      (integral_mono hab (continuousOn_abs hc) (continuousOn_abs hf') (<span class="kw">fun</span> x _ _ =&gt; <span class="bi">abs_mul_cos_le</span> _ _))
+  <span class="kw">have</span> := <span class="bi">rl_lin</span> _ _ _ _ _ _ lam <span class="bi">I</span> key (<span class="bi">abs_mul_cos_le</span> (f a) _) (<span class="bi">abs_mul_cos_le</span> (f b) _) hJb
+  <span class="kw">rw</span> [abs_mul, <span class="kw">show</span> abs lam = lam <span class="kw">from</span> abs_of_nonneg (le_of_lt hl)] <span class="kw">at</span> <span class="kw">this</span>
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/RiemannLebesgue.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">riemann_lebesgue</span> {f f' : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b)
+    (hf : ∀ t, <span class="bi">HasDerivAt</span> f t (f' t)) (hf' : <span class="bi">ContinuousOn</span> f' a b) {ε : <span class="bi">Real</span>} (hε : <span class="num">0</span> &lt; ε) :
+    ∃ <span class="bi">L</span>, <span class="num">0</span> &lt; <span class="bi">L</span> ∧ ∀ lam, <span class="bi">L</span> ≤ lam → abs (integral (<span class="kw">fun</span> x =&gt; f x * sin (lam * x)) a b) ≤ ε := <span class="kw">by</span>
+  obtain ⟨<span class="bi">C</span>, hC⟩ : ∃ <span class="bi">C</span>, <span class="bi">C</span> = abs (f a) + abs (f b) + integral (<span class="kw">fun</span> x =&gt; abs (f' x)) a b := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hC0 : <span class="num">0</span> ≤ <span class="bi">C</span> := <span class="kw">by</span>
+    <span class="kw">have</span> i0 := integral_mono hab (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">0</span> x) (continuousOn_abs hf')
+      (<span class="kw">fun</span> x _ _ =&gt; abs_nonneg (f' x))
+    <span class="kw">rw</span> [integral_const] <span class="kw">at</span> i0
+    <span class="kw">have</span> := abs_nonneg (f a); <span class="kw">have</span> := abs_nonneg (f b)
+    grind
+  <span class="kw">have</span> ie := mul_inv_cancel ε (<span class="kw">fun</span> e =&gt; hε.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hie := inv_pos hε
+  <span class="kw">refine</span> ⟨(<span class="bi">C</span> + <span class="num">1</span>) * inv ε, mul_pos (<span class="kw">by</span> grind) hie, <span class="kw">fun</span> lam hL =&gt; ?_⟩
+  <span class="kw">have</span> hl : <span class="num">0</span> &lt; lam := lt_of_lt_of_le (mul_pos (<span class="kw">by</span> grind) hie) hL
+  <span class="kw">have</span> hb := <span class="bi">rl_bound</span> hab hl hf hf'
+  <span class="kw">rw</span> [← hC] <span class="kw">at</span> hb
+  generalize abs (integral (<span class="kw">fun</span> x =&gt; f x * sin (lam * x)) a b) = <span class="bi">X</span> <span class="kw">at</span> hb ⊢
+  <span class="kw">have</span> hX := abs_nonneg <span class="bi">X</span>
+  <span class="cm">-- `lam · X ≤ C` 且 `lam ≥ (C + 1)/ε`，所以 `ε · lam · X ≤ ε C`、`ε lam ≥ C + 1`</span>
+  <span class="kw">have</span> m1 := mul_le_mul_right hL (le_of_lt hε)
+  <span class="kw">have</span> e1 : (<span class="bi">C</span> + <span class="num">1</span>) * inv ε * ε = <span class="bi">C</span> + <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">C</span> + <span class="num">1</span>) * inv ε * ε = (<span class="bi">C</span> + <span class="num">1</span>) * (ε * inv ε) <span class="kw">by</span> grind, ie, mul_one]
+  <span class="kw">rw</span> [e1] <span class="kw">at</span> m1
+  by_cases hx : <span class="bi">X</span> ≤ ε
+  · <span class="kw">exact</span> hx
+  · exfalso
+    <span class="kw">have</span> hgt : ε &lt; <span class="bi">X</span> := <span class="kw">by</span> grind
+    <span class="kw">have</span> m2 := mul_le_mul_right (le_of_lt hgt) (le_of_lt hl)
+    <span class="kw">have</span> m3 := mul_le_mul_right m1 (le_of_lt hε)
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">兩個收斂的對照表</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>$L^2$ 收斂</strong>：$\|S_n-f\|_2\to0$。由 Parseval 等價於
+        $\sum c_k^2\to\|f\|^2$。它<strong>看不到</strong>跳躍點附近的過衝。</li>
+        <li><strong>逐點收斂</strong>：對每個 $x$，$S_n(x)\to$ 某個極限。
+        它<strong>看得到</strong>吉布斯現象。</li>
+      </ul>
+      <p>兩者不矛盾：$L^2$ 收斂不控制單點行為——「高而窄的峰」在 $L^2$ 裡面積很小。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$\langle f,g\rangle=\int_0^{2\pi}fg$ 使連續函數空間成為內積空間。</li>
+      <li>三角函數系<strong>正交</strong>；除以 $\sqrt\pi$ 後<strong>標準正交</strong>。</li>
+      <li>傅立葉係數 = 正交投影係數；Bessel 不等式是能量不等式。</li>
+      <li>Dirichlet 核 $\to$ <strong>吉布斯現象</strong>；Fejér 平均 $\to$ 一致收斂。</li>
+      <li><strong>Riemann–Lebesgue 引理</strong>：高頻衰減。</li>
+      <li>$L^2$ 收斂與逐點收斂是<strong>不同的</strong>拓撲。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>希爾伯特空間上的算子</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>傅立葉轉換與分布</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html" class="active"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

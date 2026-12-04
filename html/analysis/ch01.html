@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 章　距離空間與 ε–δ 極限 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="距離空間、極限定義與運算律、唯一性、夾擠定理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 1 章　距離空間與 ε–δ 極限</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch01.html">第 1 章</a>
+  <a class="btn" href="ch02.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>1.1 分析學在處理什麼 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">把「趨近」變成可以計算的東西。</p>
+
+    <p>初等幾何裡的「越來越接近」是直覺；分析學要做的是把它<strong>定義</strong>出來，
+    然後問：這個定義能推出什麼？</p>
+
+    <div class="box note">
+      <div class="hd">三個核心問題</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>極限</strong>：$f(x)\to L$ 到底是什麼意思？它能怎麼運算？</li>
+        <li><strong>連續</strong>：怎麼用極限刻劃「沒有跳躍」？</li>
+        <li><strong>存在性</strong>：連續函數在閉區間上真的有最大值嗎？</li>
+      </ol>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的取捨</div>
+      <p>本庫做的是<strong>一元實分析</strong>（$f:\mathbb{R}\to\mathbb{R}$）——
+      這是分析學的核心，也是所有多變數分析的基礎。</p>
+      <p>它<strong>不做</strong>：Riemann 積分的完整理論（在別的模組裡）、
+      Lebesgue 積分（見《測度論》）、多變數分析、泛函分析的完整版。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 距離空間 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">先把「多近」這件事抽象掉。</p>
+
+    <div class="box def">
+      <div class="hd">定義（距離空間）</div>
+      <p>一個<strong>距離空間</strong> $(X,F)$ 是一個集合 $X$ 與一個「距離」
+      $d:X\times X\to F$，其中 $F$ 是有序域（最常見的是 $\mathbb{R}$）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：距離空間的類別<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">DistSpace</span> (<span class="bi">X</span> : Type) (<span class="bi">F</span> : outParam Type) [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>] <span class="kw">where</span>
+  <span class="bi">dist</span> : <span class="bi">X</span> → <span class="bi">X</span> → <span class="bi">F</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Limits.lean 的檔頭<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Limits</span>
+
+ε-δ 極限、導數與連續性。**本層零公理**，也**不需要完備性**（完備性只在 `<span class="bi">RealAnalysis</span>` 用到）。
+
+- **極限與連續**對任意**帶距離的空間** `<span class="bi">X</span>`（`<span class="bi">DistSpace</span> <span class="bi">X</span> <span class="bi">F</span>`，距離取值在有序域 `<span class="bi">F</span>`）上的函數
+  `<span class="bi">X</span> → <span class="bi">F</span>` 成立（v0.<span class="num">38</span> 起；之前只支援 `<span class="bi">F</span> → <span class="bi">F</span>`）。有序域 `<span class="bi">F</span>` 本身是距離空間（`<span class="bi">dist</span> x y = |x − y|`）。
+- **導數**仍是一維的 `<span class="bi">F</span> → <span class="bi">F</span>`：差商 `(f x − f a)/(x − a)` 只在一維有意義。
+- 極限唯一性需要「`a` 不是孤立點」（`<span class="bi">NotIsolated</span>`）；在 `<span class="bi">F</span>` 上自動成立，所以 `<span class="bi">lim_unique</span>` 照舊可用。
+
+內容：`<span class="bi">TendsTo</span>`（極限的代數與唯一性、合成）、`<span class="bi">HasDerivAt</span>`（和、積、合成＝鏈式法則）、
+<span class="bi">Fermat</span> 引理、`<span class="bi">ContinuousAt</span>`／`<span class="bi">ContinuousOn</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Grind</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">本庫的定義有多「弱」</div>
+      <p><code>DistSpace</code> <strong>只要求</strong>距離是個函數——
+      它<strong>不</strong>要求 $d(x,x)=0$、不要求對稱、不要求三角不等式！</p>
+      <p>因為下游只用得到「$d(x,a)&lt;\delta$」這個形狀。
+      真正的度量公理在 <code>MetricCompact.lean</code> 的 <code>MetricSp</code> 裡
+      （第 8 章會看到）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">特例：實數</div>
+      <p>任何有序域 $F$ 都是它自己的距離空間，距離就是絕對值：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有序域是它自己的距離空間<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">instDistSpaceSelf</span> : <span class="bi">DistSpace</span> <span class="bi">F</span> <span class="bi">F</span> <span class="kw">where</span>
+  <span class="bi">dist</span> x y := abs (x - y)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">為什麼值得抽象</div>
+      <p>因為 $\mathbb{R}^n$、$\mathbb{C}$、矩陣空間、函數空間都可以用同一套「$\delta$-球」的語言。
+      本書的每一個極限定理都<strong>同時</strong>對所有這些空間成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 ε–δ 極限 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（極限）</div>
+      <p>$$f(x)\to L \quad (x\to a)$$</p>
+      <p>是指：對每個 $\varepsilon>0$，存在 $\delta>0$，使得只要 $x\ne a$ 且 $d(x,a)&lt;\delta$，
+      就有 $|f(x)-L|&lt;\varepsilon$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：極限的定義（ε–δ）<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">TendsTo</span> (f : <span class="bi">X</span> → <span class="bi">F</span>) (a : <span class="bi">X</span>) (<span class="bi">L</span> : <span class="bi">F</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ x, x ≠ a → <span class="bi">dist</span> x a &lt; δ → abs (f x - <span class="bi">L</span>) &lt; ε</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">讀法：「夠近就夠準」</div>
+      <p>$x$ 靠近 $a$ 的程度（用 $\delta$ 控制）與 $f(x)$ 靠近 $L$ 的程度（用 $\varepsilon$ 控制）
+      之間的<strong>對應關係</strong>。</p>
+      <p>注意 $\delta$ 可以<strong>依賴</strong> $\varepsilon$——這是關鍵：
+      要求越精確，就要離 $a$ 越近。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（極限的運算律）</div>
+      <p>若 $f\to L$、$g\to M$，則</p>
+      <div class="math-block">$$f+g\to L+M, \qquad f-g\to L-M, \qquad fg\to LM, \qquad \frac1g\to\frac1M\ \ (M\ne0).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：常數函數的極限<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_const</span> (c : <span class="bi">F</span>) (a : <span class="bi">X</span>) : <span class="bi">TendsTo</span> (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; c) a c := <span class="kw">fun</span> ε hε =&gt;
+  ⟨<span class="num">1</span>, zero_lt_one, <span class="kw">fun</span> _ _ _ =&gt; <span class="kw">by</span> <span class="kw">show</span> abs (c - c) &lt; ε; grind [abs]⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的加法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_add</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hg : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x + g x) a (<span class="bi">L</span> + <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ1, hδ1, h1⟩ := hf (half ε) (half_pos hε)
+  obtain ⟨δ2, hδ2, h2⟩ := hg (half ε) (half_pos hε)
+  <span class="kw">refine</span> ⟨min δ1 δ2, lt_min hδ1 hδ2, <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> := h1 x hx (lt_of_lt_of_le hd (min_le_left _ _))
+  <span class="kw">have</span> := h2 x hx (lt_of_lt_of_le hd (min_le_right _ _))
+  <span class="kw">have</span> := half_add ε
+  <span class="kw">show</span> abs (f x + g x - (<span class="bi">L</span> + <span class="bi">M</span>)) &lt; ε
+  grind [abs]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的取負律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_neg</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>} (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; -f x) a (-<span class="bi">L</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ, hδ, h⟩ := hf ε hε
+  <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> x hx hd =&gt; <span class="kw">by</span> <span class="kw">have</span> := h x hx hd; <span class="kw">show</span> abs (-f x - -<span class="bi">L</span>) &lt; ε; grind [abs]⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的減法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_sub</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hg : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x - g x) a (<span class="bi">L</span> - <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">lim_add</span> hf (<span class="bi">lim_neg</span> hg)
+  simpa [<span class="bi">Ring</span>.sub_eq_add_neg] using h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的乘法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_mul</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hg : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x * g x) a (<span class="bi">L</span> * <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> hKpos : <span class="num">0</span> &lt; abs <span class="bi">M</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := abs_nonneg <span class="bi">M</span>; grind
+  <span class="kw">have</span> hK'pos : <span class="num">0</span> &lt; abs <span class="bi">L</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := abs_nonneg <span class="bi">L</span>; grind
+  obtain ⟨δ1, hδ1, h1⟩ := hf (half ε / (abs <span class="bi">M</span> + <span class="num">1</span>)) (div_pos (half_pos hε) hKpos)
+  obtain ⟨δ2, hδ2, h2⟩ := hg (half ε / (abs <span class="bi">L</span> + <span class="num">1</span>)) (div_pos (half_pos hε) hK'pos)
+  obtain ⟨δ0, hδ0, h0⟩ := hg <span class="num">1</span> zero_lt_one
+  <span class="kw">refine</span> ⟨min δ0 (min δ1 δ2), lt_min hδ0 (lt_min hδ1 hδ2), <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> hd12 := lt_of_lt_of_le hd (min_le_right _ _)
+  <span class="kw">have</span> hgM1 := h0 x hx (lt_of_lt_of_le hd (min_le_left _ _))
+  <span class="kw">have</span> hfx := h1 x hx (lt_of_lt_of_le hd12 (min_le_left _ _))
+  <span class="kw">have</span> hgx := h2 x hx (lt_of_lt_of_le hd12 (min_le_right _ _))
+  <span class="cm">-- `|g x| ≤ |M| + 1`（局部有界）</span>
+  <span class="kw">have</span> hgK : abs (g x) ≤ abs <span class="bi">M</span> + <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := abs_triangle (g x - <span class="bi">M</span>) <span class="bi">M</span>; <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> <span class="kw">this</span>; grind
+  <span class="cm">-- `|fg − LM| ≤ |f − L|·|g| + |L|·|g − M|`，兩項各 `&lt; ε/2`</span>
+  <span class="kw">have</span> htri := abs_triangle ((f x - <span class="bi">L</span>) * g x) (<span class="bi">L</span> * (g x - <span class="bi">M</span>))
+  <span class="kw">rw</span> [<span class="kw">show</span> (f x - <span class="bi">L</span>) * g x + <span class="bi">L</span> * (g x - <span class="bi">M</span>) = f x * g x - <span class="bi">L</span> * <span class="bi">M</span> <span class="kw">by</span> grind, abs_mul, abs_mul] <span class="kw">at</span> htri
+  <span class="kw">have</span> := mul_le_mul_left hgK (abs (f x - <span class="bi">L</span>)) (abs_nonneg _)
+  <span class="kw">have</span> := mul_lt_mul_right hfx hKpos
+  <span class="kw">have</span> := mul_le_mul_right (<span class="kw">show</span> abs <span class="bi">L</span> ≤ abs <span class="bi">L</span> + <span class="num">1</span> <span class="kw">by</span> grind) (abs_nonneg (g x - <span class="bi">M</span>))
+  <span class="kw">have</span> := mul_lt_mul_left hgx hK'pos
+  <span class="kw">have</span> := div_mul_cancel (half ε) (abs <span class="bi">M</span> + <span class="num">1</span>) (<span class="bi">Ne</span>.symm hKpos.right)
+  <span class="kw">have</span> := div_mul_cancel (half ε) (abs <span class="bi">L</span> + <span class="num">1</span>) (<span class="bi">Ne</span>.symm hK'pos.right)
+  <span class="kw">have</span> := half_add ε
+  <span class="kw">show</span> abs (f x * g x - <span class="bi">L</span> * <span class="bi">M</span>) &lt; ε
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：恆等函數的極限<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_id</span> (a : <span class="bi">F</span>) : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x : <span class="bi">F</span> =&gt; x) a a := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">exact</span> ⟨ε, hε, <span class="kw">fun</span> x _ h =&gt; h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：lim (x − a) = 0<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_sub_id</span> (a : <span class="bi">F</span>) : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; x - a) a <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">lim_sub</span> (<span class="bi">lim_id</span> a) (<span class="bi">lim_const</span> a a)
+  simpa [<span class="bi">Ring</span>.sub_self] using h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的最終正性<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_eventually_pos</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>}
+    (hL : <span class="num">0</span> &lt; <span class="bi">L</span>) (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) :
+    ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ x, x ≠ a → <span class="bi">dist</span> x a &lt; δ → <span class="num">0</span> &lt; f x := <span class="kw">by</span>
+  obtain ⟨δ, hδ, h⟩ := hf (half <span class="bi">L</span>) (half_pos hL)
+  <span class="kw">have</span> := half_add <span class="bi">L</span>
+  <span class="kw">exact</span> ⟨δ, hδ, <span class="kw">fun</span> x hx hd =&gt; <span class="kw">by</span> <span class="kw">have</span> := h x hx hd; grind [abs]⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的取倒數律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_inv</span> {g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>} (hg : <span class="bi">TendsTo</span> g a <span class="bi">L</span>) (hL : <span class="bi">L</span> ≠ <span class="num">0</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; inv (g x)) a (inv <span class="bi">L</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> hA : <span class="num">0</span> &lt; abs <span class="bi">L</span> := abs_pos_of_ne hL
+  <span class="kw">have</span> hH : <span class="num">0</span> &lt; half (abs <span class="bi">L</span>) := half_pos hA
+  obtain ⟨δ1, hδ1, h1⟩ := hg (half (abs <span class="bi">L</span>)) hH
+  obtain ⟨δ2, hδ2, h2⟩ := hg (ε * abs <span class="bi">L</span> * half (abs <span class="bi">L</span>)) (mul_pos (mul_pos hε hA) hH)
+  <span class="kw">refine</span> ⟨min δ1 δ2, lt_min hδ1 hδ2, <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> e1 := h1 x hx (lt_of_lt_of_le hd (min_le_left _ _))
+  <span class="kw">have</span> e2 := h2 x hx (lt_of_lt_of_le hd (min_le_right _ _))
+  <span class="cm">-- `|g x| &gt; |L|/2`</span>
+  <span class="kw">have</span> hgx : half (abs <span class="bi">L</span>) &lt; abs (g x) := <span class="kw">by</span> <span class="kw">have</span> := half_add (abs <span class="bi">L</span>); grind [abs]
+  <span class="kw">have</span> hgpos : <span class="num">0</span> &lt; abs (g x) := lt_trans hH hgx
+  <span class="kw">have</span> hgne : g x ≠ <span class="num">0</span> := <span class="kw">fun</span> h0 =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h0] <span class="kw">at</span> hgpos; grind [abs]
+  <span class="kw">show</span> abs (inv (g x) - inv <span class="bi">L</span>) &lt; ε
+  <span class="kw">rw</span> [inv_sub_inv hgne hL, abs_mul, abs_neg, abs_mul, abs_inv hgne, abs_inv hL]
+  <span class="kw">have</span> hle : inv (abs (g x)) ≤ inv (half (abs <span class="bi">L</span>)) := inv_le_inv hH (le_of_lt hgx)
+  <span class="kw">have</span> hK : <span class="num">0</span> &lt; inv (half (abs <span class="bi">L</span>)) * inv (abs <span class="bi">L</span>) := mul_pos (inv_pos hH) (inv_pos hA)
+  <span class="kw">have</span> s1 : abs (g x - <span class="bi">L</span>) * (inv (abs (g x)) * inv (abs <span class="bi">L</span>))
+      ≤ abs (g x - <span class="bi">L</span>) * (inv (half (abs <span class="bi">L</span>)) * inv (abs <span class="bi">L</span>)) :=
+    mul_le_mul_left (mul_le_mul_right hle (le_of_lt (inv_pos hA))) _ (abs_nonneg _)
+  <span class="kw">have</span> s2 : abs (g x - <span class="bi">L</span>) * (inv (half (abs <span class="bi">L</span>)) * inv (abs <span class="bi">L</span>))
+      &lt; ε * abs <span class="bi">L</span> * half (abs <span class="bi">L</span>) * (inv (half (abs <span class="bi">L</span>)) * inv (abs <span class="bi">L</span>)) :=
+    mul_lt_mul_right e2 hK
+  <span class="kw">have</span> s3 : ε * abs <span class="bi">L</span> * half (abs <span class="bi">L</span>) * (inv (half (abs <span class="bi">L</span>)) * inv (abs <span class="bi">L</span>)) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="bi">Ne</span>.symm hA.right)
+    <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="bi">Ne</span>.symm hH.right)
+    grind
+  <span class="kw">rw</span> [← s3]
+  <span class="kw">exact</span> lt_of_le_of_lt s1 s2</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「$fg\to LM$」的證明想法</div>
+      <p>把差拆開：</p>
+      <div class="math-block">$$fg - LM = (f-L)g + L(g-M).$$</div>
+      <p>第一項要控制 $g$ 的大小——$g$ 在 $a$ 附近<strong>有界</strong>
+      （因為 $g\to M$，所以 $g$ 接近 $M$）。第二項直接由 $g\to M$ 控制。</p>
+      <p>這是分析裡第一個需要「局部有界性」的技巧。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 極限的唯一性與夾擠 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>若 $f$ 在 $a$ 處同時 $\to L$ 與 $\to M$，則 $L=M$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：極限的唯一性<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_unique</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a <span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hL : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hM : <span class="bi">TendsTo</span> f a <span class="bi">M</span>) : <span class="bi">L</span> = <span class="bi">M</span> :=
+  <span class="bi">lim_unique_of</span> (<span class="bi">notIsolated_self</span> a) hL hM</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼需要「$a$ 不是孤立點」</div>
+      <p>在一般的度量空間裡，如果 $a$ 是孤立點（附近沒有別的點），
+      那麼「$f\to L$」這個條件永遠不會被用到——$f$ 在 $a$ 附近是空的。</p>
+      <p>所以此時 $f\to L$ 與 $f\to M$ 對任何 $L,M$ 都成立，唯一性就失敗了。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：非孤立點的定義<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">NotIsolated</span> (<span class="bi">F</span> : Type) [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>] {<span class="bi">X</span> : Type} [<span class="bi">DistSpace</span> <span class="bi">X</span> <span class="bi">F</span>] (a : <span class="bi">X</span>) : Prop :=
+  ∀ δ : <span class="bi">F</span>, <span class="num">0</span> &lt; δ → ∃ x, x ≠ a ∧ <span class="bi">dist</span> x a &lt; δ</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：有序域中沒有孤立點<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">notIsolated_self</span> (a : <span class="bi">F</span>) : <span class="bi">NotIsolated</span> <span class="bi">F</span> a := <span class="kw">by</span>
+  <span class="kw">intro</span> δ hδ
+  <span class="kw">have</span> := half_pos hδ
+  <span class="kw">have</span> := half_lt_self hδ
+  <span class="kw">exact</span> ⟨a + half δ, <span class="kw">by</span> grind, <span class="kw">by</span> <span class="kw">show</span> abs (a + half δ - a) &lt; δ; grind [abs]⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（夾擠定理）</div>
+      <p>若 $f\le g\le h$（$x\ne a$），且 $f\to L$、$h\to L$，則 $g\to L$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：夾擠定理<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_squeeze</span> {f g h : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>}
+    (hfg : ∀ x, x ≠ a → f x ≤ g x) (hgh : ∀ x, x ≠ a → g x ≤ h x)
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hh : <span class="bi">TendsTo</span> h a <span class="bi">L</span>) : <span class="bi">TendsTo</span> g a <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ1, hδ1, h1⟩ := hf ε hε
+  obtain ⟨δ2, hδ2, h2⟩ := hh ε hε
+  <span class="kw">refine</span> ⟨min δ1 δ2, lt_min hδ1 hδ2, <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> hlo := lt_of_abs_sub_lt_lo (h1 x hx (lt_of_lt_of_le hd (min_le_left _ _)))
+  <span class="kw">have</span> hhi := lt_of_abs_sub_lt_hi (h2 x hx (lt_of_lt_of_le hd (min_le_right _ _)))
+  <span class="kw">exact</span> abs_sub_lt_of_lt (lt_of_lt_of_le hlo (hfg x hx)) (lt_of_le_of_lt (hgh x hx) hhi)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：$\lim\limits_{x\to0}\frac{\sin x}{x}=1$</div>
+      <p>用 $\sin x\le x\le\tan x$（$x>0$）夾住 $\sin x$，
+      再除以 $x$，用 $\cos x\le\frac{\sin x}{x}\le1$，最後由 $\cos x\to1$ 得。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">其他兩個工具</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>合成</strong>：$f\to b$、$h\to L$ 且 $h(b)=L$ ⇒ $h\circ f\to L$。</li>
+        <li><strong>一致性</strong>：若 $f$ 與 $g$ 在 $a$ 附近相等，則它們的極限相同。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：極限的合成<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_comp</span> {f : <span class="bi">X</span> → <span class="bi">F</span>} {h : <span class="bi">F</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {b <span class="bi">L</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a b) (hh : <span class="bi">TendsTo</span> h b <span class="bi">L</span>) (hval : h b = <span class="bi">L</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; h (f x)) a <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ, hδ, h1⟩ := hh ε hε
+  obtain ⟨η, hη, h2⟩ := hf δ hδ
+  <span class="kw">refine</span> ⟨η, hη, <span class="kw">fun</span> x hx hxd =&gt; ?_⟩
+  by_cases heq : f x = b
+  · <span class="kw">show</span> abs (h (f x) - <span class="bi">L</span>) &lt; ε; <span class="kw">rw</span> [heq, hval]; grind [abs]
+  · <span class="kw">exact</span> h1 (f x) heq (h2 x hx hxd)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的一致性<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_congr</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>}
+    (h : ∀ x, x ≠ a → f x = g x) (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) :
+    <span class="bi">TendsTo</span> g a <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">cases</span> hf ε hε <span class="kw">with</span>
+  | <span class="kw">intro</span> δ hδ =&gt;
+    <span class="kw">refine</span> ⟨δ, hδ.left, ?_⟩
+    <span class="kw">intro</span> x hx hd
+    <span class="kw">have</span> hx' := hδ.right x hx hd
+    rwa [h x hx] <span class="kw">at</span> hx'</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>距離空間</strong>：把「多近」抽象化（$d:X\times X\to F$）。</li>
+      <li><strong>ε–δ 極限</strong>：$\delta$ 可依賴 $\varepsilon$。</li>
+      <li>極限的<strong>運算律</strong>：加、減、乘、反（需分母非零）。</li>
+      <li><strong>唯一性</strong>（需 $a$ 非孤立點）與<strong>夾擠定理</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="index.html"><span class="lbl">← 回到</span>本書目錄</a>
+<a class="next" href="ch02.html"><span class="lbl">第 2 章 →</span>導數</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html" class="active"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

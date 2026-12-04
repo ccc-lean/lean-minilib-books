@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 章　幾何的兩種語言 — 幾何學：從座標到定理</title>
+<meta name="description" content="綜合法與解析法、本庫的選擇、整層零公理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 1 章　幾何的兩種語言</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch01.html">第 1 章</a>
+  <a class="btn" href="ch02.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>1.1 幾何學的兩種語言 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">幾何有兩套話：公理的話，和座標的話。</p>
+
+    <p><strong>綜合法</strong>（Euclid 的做法）從幾條直覺上顯然的公理出發，
+    用「全等三角形」、「對應角」之類的概念推論。它的優點是<strong>接近直覺</strong>；
+    缺點是每一步都要小心翼翼地處理「位置」與「方向」。</p>
+
+    <p><strong>解析法</strong>把平面變成座標，把幾何問題變成代數問題。
+    它的優點是<strong>機械化</strong>——算完就得到答案；缺點是漂亮的幾何圖形
+    會被淹沒在一堆座標運算裡。</p>
+
+    <div class="box note">
+      <div class="hd">本庫選了哪一個？</div>
+      <p>解析法。而且是<strong>最徹底</strong>的版本：連「點」都是數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 座標化的代價與收穫 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把點變成數之後，很多問題變得非常好處理。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>平面上的點就是<strong>實數對</strong>：</p>
+      <div class="math-block">$$\text{Point} := \mathbb{R}\times\mathbb{R}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：點的定義<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Point</span> := <span class="bi">Real</span> × <span class="bi">Real</span></code></pre>
+</details>
+
+    <p>有了這個定義，「三點共線」、「兩向量垂直」、「三角形的外心存在」
+    全部都變成<strong>實數等式</strong>——而實數等式是可以被電腦檢查的。</p>
+
+    <div class="box ex">
+      <div class="hd">收穫的具體例子</div>
+      <p>「三點不共線 $\Rightarrow$ 存在外心」這個命題，在綜合法裡要花不少篇幅；
+    在解析法裡就是「解一個二元一次方程組」——用 Cramer 公式，然後驗證。</p>
+      <p>第 8 章會看到 Lean 裡就是這樣做的。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">代價：有些東西變難了</div>
+      <p>「旋轉」、「相似」、「曲率」這些概念在座標裡變成<strong>公式</strong>，
+      而公式往往不容易看出背後的幾何意義。</p>
+      <p>所以第 10 章會特別強調：<strong>公式背後的幾何不變性</strong>——
+      例如「旋轉不改變曲率」——這才是公式真正要說的事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 整個幾何層的結構 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">零公理，全部依賴實數。</p>
+
+    <p>本庫的 <code>Minilib/Geometry.lean</code> 建立在微積分層之上，
+    而且<strong>零公理</strong>：它只使用實數的既有性質。</p>
+
+    <details class="lean">
+<summary>對照：Geometry.lean 的檔頭<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Geometry</span>
+
+座標化平面幾何：點定義為 `<span class="bi">Point</span> := <span class="bi">Real</span> × <span class="bi">Real</span>`，全部依賴微積分層的
+實數公理，本層零公理。
+
+距離先以「距離平方」`<span class="bi">distSq</span>` 表示（多數定理不需開方）；
+v0.<span class="num">28</span> 起另有真正的距離 `<span class="bi">dist</span> = √<span class="bi">distSq</span>` 與三角不等式（用 `<span class="bi">Sqrt</span>`）。
+v0.<span class="num">81</span> 起有**外心存在**（`<span class="bi">circumcenter_exists</span>`，用 `<span class="bi">Matrix</span>.cramer2` 解中垂線方程組）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Sqrt</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Matrix</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">依賴關係</div>
+      <p>幾何層用到了：實數的代數（<code>Real</code>）、平方根（<code>Sqrt</code>）、
+      以及<strong>矩陣</strong>（<code>Matrix</code>，用來解方程組求外心）。</p>
+      <p>它完全不需要<strong>新</strong>的公理——這是「把幾何學在實數上基礎化」的成果。</p>
+    </div>
+
+    <pre class="mermaid">
+flowchart TD
+  REAL["實數的公理化<br/>Real"] --> SQRT["平方根<br/>Sqrt"]
+  SQRT --> GEO["平面幾何<br/>Geometry"]
+  MAT["矩陣 / Cramer 公式<br/>Matrix"] --> GEO
+  TRIG["三角函數<br/>Trig"] --> PC["平面曲線 / 曲率<br/>PlaneCurve"]
+  INT["黎曼積分<br/>Integral"] --> PC
+  PC --> CR["曲率的剛體不變性<br/>CurveRigid"]
+    </pre>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>幾何有兩套語言：<strong>綜合法</strong>（接近直覺）與<strong>解析法</strong>（可機械化）。</li>
+      <li>本庫採解析法：<strong>點 = 實數對</strong>，於是幾何命題變成實數等式。</li>
+      <li>整個幾何層<strong>零公理</strong>，只用到實數、平方根與矩陣。</li>
+      <li>座標化的代價：旋轉、相似、曲率等概念變成公式，需要額外解釋其幾何意義。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="index.html"><span class="lbl">← 回到</span>本書目錄</a>
+<a class="next" href="ch02.html"><span class="lbl">第 2 章 →</span>點與向量</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html" class="active"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

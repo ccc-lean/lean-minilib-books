@@ -1,0 +1,168 @@
+<section class="sec" id="s1">
+  <h2>6.1 多線性與交錯的函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「像行列式一樣的函數」抽象出來。</p>
+
+    {{lean:dm_file_head|對照：DetMul.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$D : \mathrm{Mat}(n,R)\to R$ 是<strong>多線性</strong>的，若對每一列 $r$：</p>
+      <div class="math-block">$$D\bigl(\dots,c\,u+v,\dots\bigr) = c\,D(\dots,u,\dots) + D(\dots,v,\dots).$$</div>
+      <p>是<strong>交錯</strong>的，若兩列相同時 $D = 0$。</p>
+    </div>
+
+    {{lean:dm_multilinear|對照：多線性的定義}}
+
+    {{lean:dm_alternating|對照：交錯性的定義}}
+
+    <p>多線性立刻給出加法性、齊次性與「零列為零」：</p>
+
+    {{lean:dm_ml_add|對照：多線性 ⇒ 可加性}}
+
+    {{lean:dm_ml_smul|對照：多線性 ⇒ 齊次性}}
+
+    {{lean:dm_ml_zero|對照：多線性 ⇒ 零列為零}}
+
+    <div class="box note">
+      <div class="hd">這個抽象的好處</div>
+      <p>現在我們可以問一個很有力的問題：</p>
+      <div class="math-block">$$\text{滿足這些性質的 } D \text{ 有多少個？}$$</div>
+      <p>答案（第 6.3 節）：<strong>只有一個</strong>——而且就是行列式乘上一個常數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 標準基底與置換矩陣 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">證明唯一性的兩個零件。</p>
+
+    <div class="box thm">
+      <div class="hd">引理（標準基底展開）</div>
+      <p>任何向量都可以寫成標準基底的線性組合：</p>
+      <div class="math-block">$$v = \sum_{j&lt;n} v_j\,e_j.$$</div>
+    </div>
+
+    {{lean:dm_row_eq_sum|對照：標準基底展開}}
+
+    <div class="box note">
+      <div class="hd">「清掉第一列」的技巧</div>
+      <p>多線性 + 交錯性給出一個非常好用的操作：
+      把第 $0$ 列的倍數加到其餘各列，$D$ 不變。</p>
+    </div>
+
+    {{lean:dm_ml_clear_rows|對照：清掉第一列的技巧}}
+
+    <div class="box note">
+      <div class="hd">置換矩陣</div>
+      <p><code>moveRow j</code> 是把第 $j$ 列搬到最上面（第 $0$ 列）的置換矩陣。</p>
+    </div>
+
+    {{lean:dm_moveRow|對照：置換矩陣}}
+
+    <div class="box thm">
+      <div class="hd">引理（置換矩陣的值）</div>
+      <p>對多線性交錯的 $D$：</p>
+      <div class="math-block">$$D(\mathrm{moveRow}\,j) = (-1)^j\,D(I).$$</div>
+    </div>
+
+    {{lean:dm_ml_moveRow_eq|對照：置換矩陣的值 (−1)ʲ D(I)}}
+
+    <div class="box note">
+      <div class="hd">為什麼是 $(-1)^j$</div>
+      <p>把第 $j$ 列搬到最上面，等價於做 $j$ 次相鄰交換，
+      每次交換變一次號——所以是 $j$ 個負號。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 唯一性定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <p class="lead">行列式是「多線性交錯函數」這個類別裡的<strong>唯一代表</strong>。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>若 $D$ 多線性且交錯，則對任何 $A$：</p>
+      <div class="math-block">$$D(A) = \det(A)\cdot D(I).$$</div>
+    </div>
+
+    {{lean:dm_eq_det_mul_one|對照：唯一性定理}}
+
+    <h3>證明的 idea</h3>
+    <p>對 $n$ 歸納。設 $A$ 的第 $0$ 列是 $(a_0,\dots,a_{n-1})$，
+    把它寫成標準基底的線性組合 $\sum_j a_j e_j$：</p>
+    <ol style="margin:.3rem 0 0">
+      <li>多線性給出 $D(A) = \sum_j a_j\,D(A_j)$，其中 $A_j$ 是「第 $0$ 列換成 $e_j$」的矩陣；</li>
+      <li>對 $A_j$，用「清掉第一列」：把第 $0$ 列的 $e_j$ 加到其餘各列，
+      把第 $j$ 行<strong>清成零</strong>，剩下的是子式 $M_{0j}$ 的多線性交錯函數；</li>
+      <li>而在單位矩陣處，這個函數的值是置換矩陣 <code>moveRow j</code> 的值，
+      即 $(-1)^j D(I)$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">唯一性定理的深意</div>
+      <p>它說：<strong>行列式的所有性質，都從「多線性 + 交錯性」這兩條推出來</strong>。</p>
+      <p>這是一個極強的「計算裝置」——
+      你只要知道兩條結構性性質，就能<strong>算出</strong>行列式在任意矩陣上的值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 行列式的乘法性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">全書最重要的定理之一。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\det(AB) = \det(A)\,\det(B).$$</p>
+    </div>
+
+    {{lean:dm_det_mul|對照：行列式的乘法性}}
+
+    <h3>證明的 idea</h3>
+    <p>把 $A$ 看成固定的，考慮函數</p>
+    <div class="math-block">$$D(B) := \det(AB).$$</div>
+    <p>它是多線性的（因為矩陣乘法對加法、倍乘都相容），也是交錯的
+    （因為 $AB$ 的兩列相同時……這裡用到「$A$ 作用在交錯的向量上仍交錯」）。</p>
+    <p>於是由唯一性定理：</p>
+    <div class="math-block">$$
+  \det(AB) = D(B) = \det(B)\cdot D(I) = \det(B)\cdot\det(A\cdot I) = \det(B)\det(A).
+  $$</div>
+    <p>正是乘法性。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理這麼重要</div>
+      <ul style="margin:.2rem 0 0">
+        <li>它是<strong>唯一性定理</strong>的漂亮應用：不去直接計算 $\det(AB)$，
+        而是把它變成另一個同類型的問題。</li>
+        <li>它立刻給出 $\det I = 1$、$\det(A^{-1}) = \det(A)^{-1}$ 等實用推論。</li>
+        <li>它<strong>不</strong>在特徵 2 的環上失效——因為全程沒有除以 2。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">小維度的版本</div>
+      <p>在 <code>Matrix.lean</code> 裡，$2\times2$ 與 $3\times3$ 的乘法性是<strong>另外</strong>證的
+      （直接展開），因為那時還沒有一般的行列式理論。</p>
+    </div>
+
+    {{lean:mx_det2_mul|對照：2×2 行列式的乘法性}}
+
+    {{lean:mx_det3_mul|對照：3×3 行列式的乘法性}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>多線性 + 交錯</strong>是「像行列式」的兩個結構性性質。</li>
+      <li><strong>唯一性定理</strong>：$D(A) = \det(A)\,D(I)$——只由這兩條性質決定。</li>
+      <li>證明用「標準基底展開」+「清掉第一列」+「置換矩陣的值 $(-1)^j$」。</li>
+      <li><strong>乘法性</strong> $\det(AB)=\det A\det B$：把 $\det(AB)$ 看成 $B$ 的多線性交錯函數。</li>
+    </ul>
+  </div>
+</section>

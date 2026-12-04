@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="description" content="__SUBTITLE__">
+<link rel="stylesheet" href="__CSS__">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="__JS__" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>__TITLE__</h1>
+  <span class="sub">__SUBTITLE__</span>
+  <span class="spacer"></span>
+  __NAVBUTTONS__
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>從測度到頻譜</h2>
+    <p class="tagline">從集合與測度出發，經過無限維空間與算子，最後收束在傅立葉分析的具體應用。</p>
+    <div class="math">$$\sigma\text{-代數}\to L^p\to\text{Banach 空間}\to
+      \text{Hilbert 空間}\to\text{傅立葉級數}$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的泛函分析教科書。
+  每一章先講清楚「這個概念是什麼、為什麼要這樣定義、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的六個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>一條主線。</strong>從最底層的 $\sigma$-代數與測度出發，
+      一路建構到希爾伯特空間幾何，最後收束在傅立葉分析——
+      每一步都說明「上一章為什麼是這一章的前提」。</li>
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>誠實標示邊界。</strong>凡是本庫<strong>還沒有</strong>形式化的部分
+      （伴隨算子、譜理論、傅立葉轉換、分布理論），
+      都用警示框明確標出——這本書同時是一張研究路線圖。</li>
+      <li><strong>幾何回歸。</strong>第 7、8 章把「垂直」「角度」「最短距離投影」
+      找回來，並說明為什麼 Riesz 表示定理讓對偶空間回到自身。</li>
+      <li><strong>收斂定理為樞紐。</strong>單調收斂、控制收斂、Hölder
+      在第 12 章匯聚成「現代科學中的泛函與頻譜」。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照 Lean 原始碼」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">12 章 + 3 附錄</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 2 章（測度）、第 6 章（三大定理）、第 7 章（Hilbert 空間）、
+    第 8 章（Riesz 與 Parseval）、第 10 章（傅立葉級數）是五個關鍵點。</p>
+    <div class="cards">
+__CARDS__
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的泛函分析與傅立葉層。
+    整條依賴鏈是<strong>零公理</strong>的——所有結論都是實數的代數、
+    完备性與測度的推論。</p>
+    <div class="math-block">$$
+    \underbrace{\sigma\text{-代數}\text{與測度}}_{\text{SigmaAlgebra / Measure}}
+    \;\longrightarrow\;
+    \underbrace{L^p\text{ 的核心機制}}_{\text{LebesgueInt / BanachSeries}}
+    \;\longrightarrow\;
+    \underbrace{\text{賦範與 Banach 空間}}_{\text{NormedSpace / BoundedOps}}
+    \;\longrightarrow\;
+    \underbrace{\text{Baire 與三大定理}}_{\text{Baire / UniformBound / OpenMapping}}
+    \;\longrightarrow\;
+    \underbrace{\text{Hilbert 空間}}_{\text{InnerProduct / Hilbert / Riesz / Parseval}}
+    \;\longrightarrow\;
+    \underbrace{\text{傅立葉級數}}_{\text{FourierOrtho / FourierBessel}}
+    $$</div>
+    <p>第 6 章是全書的引擎室：Baire 範疇定理先建立，
+    一致有界原理、開映射定理與 Banach 不動點定理都由它推出——
+    這四條定理共用同一個「完备性 + 套疊球」的機制。</p>
+    <p>第 8 章是幾何的高峰：正交投影把「最近點」變成「正交落腳」，
+    Riesz 表示定理讓每個連續線性泛函都成為一次內積，
+    Parseval 恆等式則給出「能量守恆」——三者把前三部的工具完全接上。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/SigmaAlgebra.lean</code>、
+    <code>Measure.lean</code>、<code>LebesgueMeasure.lean</code>、
+    <code>LebesgueInt.lean</code>、<code>MeasClosure.lean</code>、
+    <code>IntegralCS.lean</code>、<code>BanachSeries.lean</code>、
+    <code>NormedSpace.lean</code>、<code>BoundedOps.lean</code>、
+    <code>Baire.lean</code>、<code>UniformBound.lean</code>、
+    <code>OpenMapping.lean</code>、<code>BanachFixed.lean</code>、
+    <code>InnerProduct.lean</code>、<code>Hilbert.lean</code>、
+    <code>Riesz.lean</code>、<code>Parseval.lean</code>、<code>BestApprox.lean</code>、
+    <code>FourierOrtho.lean</code>、<code>FourierBessel.lean</code>、
+    <code>FejerKernel.lean</code>、<code>RiemannLebesgue.lean</code>、
+    <code>Complex.lean</code>、<code>Eigen.lean</code>、
+    <code>VectorCalculus.lean</code>、<code>MCT.lean</code>、
+    <code>DCT.lean</code>、<code>Holder.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist">__CHAPLIST__</nav>
+  __OTHERBOOKS__
+</aside>
+</div>
+
+</body>
+</html>

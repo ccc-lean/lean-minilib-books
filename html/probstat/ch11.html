@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 章　Bernoulli 過程與中央極限定理 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="獨立性、期望的遞迴、四階動差、CLT">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 11 章　Bernoulli 過程與中央極限定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch11.html">第 11 章</a>
+  <a class="btn" href="ch10.html">← 上章</a>
+  <a class="btn" href="ch12.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>11.1 Bernoulli 過程 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「一次試驗」推廣成「一串互相獨立的試驗」。</p>
+
+    <details class="lean">
+<summary>對照：BernoulliProc.lean 的檔頭<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">BernoulliProc</span>
+
+**<span class="bi">Bernoulli</span> 過程**與**二項分布**。**本層零公理**，依賴 `<span class="bi">MeasureExamples</span>`、`<span class="bi">Binomial</span>`。
+
+- `<span class="bi">Determined</span> <span class="bi">A</span> n <span class="bi">E</span>`：事件 `<span class="bi">E</span>` 只由 `<span class="bi">A</span>₀, …, <span class="bi">A</span>ₙ₋₁` 是否發生決定。
+- `<span class="bi">BernoulliProc</span>`：機率空間上的事件列 `<span class="bi">A</span>ₙ`，`<span class="bi">P</span>(<span class="bi">A</span>ₙ) = <span class="bi">p</span>`，且 **`<span class="bi">A</span>ₙ` 與任何由前 `n` 個決定的可測事件獨立**。
+- `<span class="bi">cnt</span> n x = #{i &lt; n | x ∈ <span class="bi">A</span>ᵢ}`（前 `n` 次試驗的成功數）；`<span class="bi">Sev</span> n k = {<span class="bi">S</span>ₙ = k}` 可測、由前 `n` 個決定。
+- **`<span class="bi">prob_Sev</span>`**：**`<span class="bi">P</span>(<span class="bi">S</span>ₙ = k) = <span class="bi">C</span>(n, k) <span class="bi">p</span>ᵏ (<span class="num">1</span> − <span class="bi">p</span>)ⁿ⁻ᵏ`**。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">MeasureExamples</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（由前 $n$ 步決定）</div>
+      <p>事件 $E$ <strong>由前 $n$ 步決定</strong>，若對任何只在前 $n$ 步上表現相同的樣本 $x,y$，
+      $x\in E \Leftrightarrow y\in E$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：由前 n 步決定<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Determined</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) (n : Nat) (<span class="bi">E</span> : <span class="bi">Set</span> α) : Prop :=
+  ∀ x y, (∀ i, i &lt; n → (x ∈ <span class="bi">A</span> i ↔ y ∈ <span class="bi">A</span> i)) → (x ∈ <span class="bi">E</span> ↔ y ∈ <span class="bi">E</span>)</code></pre>
+</details>
+
+    <p>這個定義是「独立性」的<strong>精確化</strong>：
+    第 $n$ 步的事件與前 $n$ 步無關。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Bernoulli 過程）</div>
+      <p>一個 <code>BernoulliProc</code> 包含：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$A_n$：第 $n$ 步「成功」的事件（可測）；</li>
+        <li>$p$：成功機率（所有 $A_n$ 的機率都等於 $p$）；</li>
+        <li><strong>獨立性</strong>：對任何由前 $n$ 步決定的事件 $E$，
+        $P(E\cap A_n) = P(E)\cdot p$。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：Bernoulli 過程的結構<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">BernoulliProc</span> {<span class="bi">M</span> : <span class="bi">SigmaAlgebra</span> α} (m : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>) <span class="kw">where</span>
+  <span class="bi">A</span> : Nat → <span class="bi">Set</span> α
+  <span class="bi">p</span> : <span class="bi">Real</span>
+  <span class="bi">isProb</span> : m.<span class="bi">IsProb</span>
+  <span class="bi">meas</span> : ∀ n, <span class="bi">M</span>.<span class="bi">meas</span> (<span class="bi">A</span> n)
+  <span class="bi">prob</span> : ∀ n, m.μ (<span class="bi">A</span> n) = <span class="bi">p</span>
+  <span class="bi">indep</span> : ∀ n <span class="bi">E</span>, <span class="bi">M</span>.<span class="bi">meas</span> <span class="bi">E</span> → <span class="bi">Determined</span> <span class="bi">A</span> n <span class="bi">E</span> → m.μ (<span class="bi">E</span> ∩ <span class="bi">A</span> n) = m.μ <span class="bi">E</span> * <span class="bi">p</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">獨立性公理的形狀</div>
+      <p><code>indep : ∀ n E, M.meas E → Determined A n E → m.μ (E ∩ A n) = m.μ E * p</code></p>
+      <p>這比第 4 章的「兩事件獨立」強得多：
+      它說「<strong>任何</strong>由過去決定的事件」都與下一步獨立。
+      這正是「各次試驗互相獨立」的正式說法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 成功數與二項分布 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（成功數）</div>
+      <p>前 $n$ 次試驗中成功的次數：</p>
+      <div class="math-block">$$\mathrm{cnt}(n,x) = \#\{i&lt;n : x\in A_i\}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：成功數的定義<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">cnt</span> (n : Nat) (x : α) : Nat :=
+  <span class="kw">match</span> n <span class="kw">with</span>
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">cnt</span> n x + (<span class="kw">if</span> x ∈ <span class="bi">B</span>.<span class="bi">A</span> n <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Bernoulli 過程的機率函數<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">P</span> (n k : Nat) : <span class="bi">Real</span> := m.μ (<span class="bi">B</span>.<span class="bi">Sev</span> n k)</code></pre>
+</details>
+
+    <p>「前 $n$ 次成功恰好 $k$ 次」這個事件記作 $\mathrm{Sev}(n,k)$：</p>
+
+    <details class="lean">
+<summary>對照：成功數事件<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Sev</span> (n k : Nat) : <span class="bi">Set</span> α := <span class="kw">fun</span> x =&gt; <span class="bi">B</span>.<span class="bi">cnt</span> n x = k</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（二項分布）</div>
+      <p>$$P(\mathrm{Sev}(n,k)) = C(n,k)\,p^k (1-p)^{n-k}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布（機率空間上的版本）<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">prob_Sev</span> : ∀ n k, m.μ (<span class="bi">B</span>.<span class="bi">Sev</span> n k)
+    = natCast (<span class="bi">Binomial</span>.choose n k) * npow <span class="bi">B</span>.<span class="bi">p</span> k * npow (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) (n - k)
+  | <span class="num">0</span>, <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Sev_zero_zero</span>, <span class="bi">B</span>.<span class="bi">isProb</span>]
+    <span class="kw">show</span> (<span class="num">1</span> : <span class="bi">Real</span>) = natCast <span class="num">1</span> * <span class="bi">One</span>.one * <span class="bi">One</span>.one
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">1</span> = (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">from</span> zero_add <span class="num">1</span>, <span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">Real</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, one_mul, one_mul]
+  | <span class="num">0</span>, k + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Sev_zero_succ</span>, m.empty, <span class="kw">show</span> <span class="bi">Binomial</span>.choose <span class="num">0</span> (k + <span class="num">1</span>) = <span class="num">0</span> <span class="kw">from</span> <span class="kw">rfl</span>]
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">0</span> * _ * _; <span class="kw">rw</span> [zero_mul, zero_mul]
+  | n + <span class="num">1</span>, <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Sev_succ_zero</span>, <span class="bi">B</span>.<span class="bi">indep_diff</span> n (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n <span class="num">0</span>) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n <span class="num">0</span>), <span class="bi">prob_Sev</span> n <span class="num">0</span>,
+      <span class="bi">Binomial</span>.choose_zero_right, <span class="bi">Binomial</span>.choose_zero_right, Nat.sub_zero, Nat.sub_zero]
+    <span class="kw">show</span> _ = _ * _ * (npow (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) n * (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>)); grind
+  | n + <span class="num">1</span>, k + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Sev_succ_succ</span>, m.add_disjoint (<span class="bi">M</span>.diff_meas (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n (k + <span class="num">1</span>)) (<span class="bi">B</span>.<span class="bi">meas</span> n))
+      (<span class="bi">M</span>.inter_meas (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n k) (<span class="bi">B</span>.<span class="bi">meas</span> n)) (<span class="kw">fun</span> a h1 h2 =&gt; h1.<span class="num">2</span> h2.<span class="num">2</span>),
+      <span class="bi">B</span>.<span class="bi">indep_diff</span> n (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n (k + <span class="num">1</span>)) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n (k + <span class="num">1</span>)),
+      <span class="bi">B</span>.<span class="bi">indep</span> n _ (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n k) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n k), <span class="bi">prob_Sev</span> n (k + <span class="num">1</span>), <span class="bi">prob_Sev</span> n k,
+      <span class="bi">Binomial</span>.choose_succ_succ, natCast_add, <span class="kw">show</span> n + <span class="num">1</span> - (k + <span class="num">1</span>) = n - k <span class="kw">by</span> <span class="kw">omega</span>]
+    rcases Nat.lt_or_ge n (k + <span class="num">1</span>) <span class="kw">with</span> h | h
+    · <span class="kw">rw</span> [<span class="bi">Binomial</span>.choose_eq_zero_of_lt h]
+      <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) * _ * _ * _ + _ = _
+      <span class="kw">show</span> _ = (natCast (<span class="bi">Binomial</span>.choose n k) + <span class="num">0</span>) * (npow <span class="bi">B</span>.<span class="bi">p</span> k * <span class="bi">B</span>.<span class="bi">p</span>) * _
+      grind
+    · <span class="kw">have</span> e : npow (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) (n - k) = npow (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) (n - (k + <span class="num">1</span>)) * (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) := <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> n - k = (n - (k + <span class="num">1</span>)) + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">rfl</span>
+      <span class="kw">have</span> e2 : npow <span class="bi">B</span>.<span class="bi">p</span> (k + <span class="num">1</span>) = npow <span class="bi">B</span>.<span class="bi">p</span> k * <span class="bi">B</span>.<span class="bi">p</span> := <span class="kw">rfl</span>
+      <span class="kw">rw</span> [e, e2]; <span class="kw">show</span> _ = _ * (npow <span class="bi">B</span>.<span class="bi">p</span> k * <span class="bi">B</span>.<span class="bi">p</span>) * _; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它把第 9 章的<strong>代數</strong>（二項分布的公式）
+      與第 1～7 章的<strong>機率</strong>接起來了：
+      在一個真正的機率空間上，「$n$ 次中成功 $k$ 次」的機率，
+      就等於那個代數公式。</p>
+      <p>證明用<strong>遞迴</strong>：把「$n+1$ 次中成功 $k+1$ 次」拆成
+      「前 $n$ 次成功 $k+1$ 次」與「前 $n$ 次成功 $k$ 次且最後一次成功」，
+      再用<strong>獨立性</strong>把乘積拆開。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：成功數的遞迴<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Sev_succ_succ</span> (n k : Nat) :
+    <span class="bi">B</span>.<span class="bi">Sev</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) = (<span class="bi">B</span>.<span class="bi">Sev</span> n (k + <span class="num">1</span>) \ <span class="bi">B</span>.<span class="bi">A</span> n) ∪ (<span class="bi">B</span>.<span class="bi">Sev</span> n k ∩ <span class="bi">B</span>.<span class="bi">A</span> n) := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">B</span>.<span class="bi">cnt</span> n x + (<span class="kw">if</span> x ∈ <span class="bi">B</span>.<span class="bi">A</span> n <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) = k + <span class="num">1</span> ↔
+    (<span class="bi">B</span>.<span class="bi">cnt</span> n x = k + <span class="num">1</span> ∧ ¬ x ∈ <span class="bi">B</span>.<span class="bi">A</span> n) ∨ (<span class="bi">B</span>.<span class="bi">cnt</span> n x = k ∧ x ∈ <span class="bi">B</span>.<span class="bi">A</span> n)
+  by_cases hx : x ∈ <span class="bi">B</span>.<span class="bi">A</span> n
+  · <span class="kw">rw</span> [ite_eq_left hx]; <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨<span class="kw">by</span> <span class="kw">omega</span>, hx⟩
+    · rintro (h | h); <span class="kw">exact</span> absurd hx h.<span class="num">2</span>; <span class="kw">omega</span>
+  · <span class="kw">rw</span> [ite_eq_right hx]; <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨<span class="kw">by</span> <span class="kw">omega</span>, hx⟩
+    · rintro (h | h); <span class="kw">omega</span>; <span class="kw">exact</span> absurd h.<span class="num">2</span> hx</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：全部失敗的機率遞迴<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">P_succ_zero</span> (n : Nat) : <span class="bi">B</span>.<span class="bi">P</span> (n + <span class="num">1</span>) <span class="num">0</span> = <span class="bi">B</span>.<span class="bi">P</span> n <span class="num">0</span> * (<span class="num">1</span> - <span class="bi">B</span>.p) := <span class="kw">by</span>
+  unfold <span class="bi">P</span>; <span class="kw">rw</span> [<span class="bi">Sev_succ_zero</span>, <span class="bi">B</span>.indep_diff n (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n <span class="num">0</span>) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n <span class="num">0</span>)]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：二項分布的機率遞迴<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">P_succ_succ</span> (n k : Nat) : <span class="bi">B</span>.<span class="bi">P</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) = <span class="bi">B</span>.<span class="bi">P</span> n (k + <span class="num">1</span>) * (<span class="num">1</span> - <span class="bi">B</span>.p) + <span class="bi">B</span>.<span class="bi">P</span> n k * <span class="bi">B</span>.p := <span class="kw">by</span>
+  unfold <span class="bi">P</span>
+  <span class="kw">rw</span> [<span class="bi">Sev_succ_succ</span>, m.add_disjoint (<span class="bi">M</span>.diff_meas (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n (k + <span class="num">1</span>)) (<span class="bi">B</span>.meas n))
+    (<span class="bi">M</span>.inter_meas (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n k) (<span class="bi">B</span>.meas n)) (<span class="kw">fun</span> a h1 h2 =&gt; h1.<span class="num">2</span> h2.<span class="num">2</span>),
+    <span class="bi">B</span>.indep_diff n (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n (k + <span class="num">1</span>)) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n (k + <span class="num">1</span>)),
+    <span class="bi">B</span>.indep n _ (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n k) (<span class="bi">B</span>.<span class="bi">Sev_determined</span> n k)]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">獨立性怎麼被用到</div>
+      <p><code>indep_diff</code> 說明：對由前 $n$ 步決定的事件 $E$，</p>
+      <div class="math-block">$$\mu(E\setminus A_n) = \mu(E)\,(1-p).$$</div>
+      <p>也就是說「不成功」的概率是 $1-p$——這是獨立性與可加性一起給出的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：獨立性給出失敗的機率 1−p<span class="src">Minilib/BernoulliProc.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">indep_diff</span> (n : Nat) {<span class="bi">E</span> : <span class="bi">Set</span> α} (hE : <span class="bi">M</span>.<span class="bi">meas</span> <span class="bi">E</span>) (hd : <span class="bi">Determined</span> <span class="bi">B</span>.<span class="bi">A</span> n <span class="bi">E</span>) :
+    m.μ (<span class="bi">E</span> \ <span class="bi">B</span>.<span class="bi">A</span> n) = m.μ <span class="bi">E</span> * (<span class="num">1</span> - <span class="bi">B</span>.<span class="bi">p</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := m.add_disjoint (<span class="bi">M</span>.inter_meas hE (<span class="bi">B</span>.<span class="bi">meas</span> n)) (<span class="bi">M</span>.diff_meas hE (<span class="bi">B</span>.<span class="bi">meas</span> n))
+    (<span class="kw">fun</span> a h1 h2 =&gt; h2.<span class="num">2</span> h1.<span class="num">2</span>)
+  <span class="kw">have</span> e : (<span class="bi">E</span> ∩ <span class="bi">B</span>.<span class="bi">A</span> n) ∪ (<span class="bi">E</span> \ <span class="bi">B</span>.<span class="bi">A</span> n) = <span class="bi">E</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    ⟨<span class="kw">fun</span> h =&gt; h.elim (<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>) (<span class="kw">fun</span> h =&gt; h.<span class="num">1</span>),
+     <span class="kw">fun</span> h =&gt; <span class="bi">Classical</span>.byCases (<span class="kw">fun</span> ha : a ∈ <span class="bi">B</span>.<span class="bi">A</span> n =&gt; <span class="bi">Or</span>.inl ⟨h, ha⟩) (<span class="kw">fun</span> ha =&gt; <span class="bi">Or</span>.inr ⟨h, ha⟩)⟩
+  <span class="kw">rw</span> [e, <span class="bi">B</span>.<span class="bi">indep</span> n <span class="bi">E</span> hE hd] <span class="kw">at</span> h1; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 離散期望與遞迴 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（離散期望）</div>
+      <p>$$E\,g = \sum_{k=0}^{n} g(k)\,P(\mathrm{Sev}(n,k)).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：離散期望的定義<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">E</span> (n : Nat) (g : Nat → <span class="bi">Real</span>) : <span class="bi">Real</span> := partialSum (<span class="kw">fun</span> k =&gt; g k * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（期望的遞迴）</div>
+      <p>$$E_{n+1}\,g = E_n\bigl(k\mapsto (1-p)\,g(k) + p\,g(k+1)\bigr).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：期望的遞迴<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_succ</span> (n : Nat) (g : Nat → <span class="bi">Real</span>) :
+    <span class="bi">B</span>.<span class="bi">E</span> (n + <span class="num">1</span>) g = <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; (<span class="num">1</span> - <span class="bi">B</span>.p) * g k + <span class="bi">B</span>.p * g (k + <span class="num">1</span>)) := <span class="kw">by</span>
+  unfold <span class="bi">E</span>
+  <span class="kw">rw</span> [<span class="bi">partialSum_shift</span>, <span class="bi">B</span>.<span class="bi">P_succ_zero</span>]
+  <span class="kw">have</span> h1 : partialSum (<span class="kw">fun</span> k =&gt; g (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>)) (n + <span class="num">1</span>)
+      = (<span class="num">1</span> - <span class="bi">B</span>.p) * partialSum (<span class="kw">fun</span> k =&gt; g (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> n (k + <span class="num">1</span>)) (n + <span class="num">1</span>)
+        + <span class="bi">B</span>.p * partialSum (<span class="kw">fun</span> k =&gt; g (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>) := <span class="kw">by</span>
+    <span class="kw">rw</span> [← partialSum_const_mul, ← partialSum_const_mul, ← partialSum_add]
+    congr <span class="num">1</span>; funext k; <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">P_succ_succ</span>]; grind
+  <span class="kw">have</span> h2 : g <span class="num">0</span> * <span class="bi">B</span>.<span class="bi">P</span> n <span class="num">0</span> + partialSum (<span class="kw">fun</span> k =&gt; g (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> n (k + <span class="num">1</span>)) (n + <span class="num">1</span>)
+      = partialSum (<span class="kw">fun</span> k =&gt; g k * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>) := <span class="kw">by</span>
+    <span class="kw">rw</span> [← <span class="bi">partialSum_shift</span> (<span class="kw">fun</span> k =&gt; g k * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>)]
+    <span class="kw">show</span> partialSum (<span class="kw">fun</span> k =&gt; g k * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>) + g (n + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> n (n + <span class="num">1</span>) = _
+    <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">P_gt</span>, mul_zero, add_zero]
+  <span class="kw">have</span> h3 : partialSum (<span class="kw">fun</span> k =&gt; ((<span class="num">1</span> - <span class="bi">B</span>.p) * g k + <span class="bi">B</span>.p * g (k + <span class="num">1</span>)) * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>)
+      = (<span class="num">1</span> - <span class="bi">B</span>.p) * partialSum (<span class="kw">fun</span> k =&gt; g k * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>)
+        + <span class="bi">B</span>.p * partialSum (<span class="kw">fun</span> k =&gt; g (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">P</span> n k) (n + <span class="num">1</span>) := <span class="kw">by</span>
+    <span class="kw">rw</span> [← partialSum_const_mul, ← partialSum_const_mul, ← partialSum_add]
+    congr <span class="num">1</span>; funext k; grind
+  <span class="kw">rw</span> [h1, h3, ← h2]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這是整個 CLT 的引擎</div>
+      <p>這條遞迴把「$n+1$ 次試驗的期望」化為「$n$ 次試驗的期望」——
+      而且是<strong>線性地</strong>化為。</p>
+      <p>於是像 $E[(S_n-np)^2]$、$E[(S_n-np)^4]$ 這種量，
+      都可以<strong>逐階遞減</strong>地算出來——
+      這正是第 3 節要做的。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（線性性）</div>
+      <p>$$E(f+g)=E f+E g, \qquad E(c\cdot f)=c\cdot E f, \qquad E\,1 = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：期望的加法線性性<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_add</span> (n : Nat) (f g : Nat → <span class="bi">Real</span>) : <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; f k + g k) = <span class="bi">B</span>.<span class="bi">E</span> n f + <span class="bi">B</span>.<span class="bi">E</span> n g := <span class="kw">by</span>
+  unfold <span class="bi">E</span>; <span class="kw">rw</span> [← partialSum_add]; congr <span class="num">1</span>; funext k; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：期望的齊次線性性<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_smul</span> (n : Nat) (c : <span class="bi">Real</span>) (f : Nat → <span class="bi">Real</span>) : <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; c * f k) = c * <span class="bi">B</span>.<span class="bi">E</span> n f := <span class="kw">by</span>
+  unfold <span class="bi">E</span>; <span class="kw">rw</span> [← partialSum_const_mul]; congr <span class="num">1</span>; funext k; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：期望的常數性<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_one</span> : ∀ n, <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> _ =&gt; <span class="num">1</span>) = <span class="num">1</span>
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    unfold <span class="bi">E</span> <span class="bi">P</span>; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">1</span> * m.μ (<span class="bi">B</span>.<span class="bi">Sev</span> <span class="num">0</span> <span class="num">0</span>) = <span class="num">1</span>; <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">Sev_zero_zero</span>, <span class="bi">B</span>.isProb]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_succ</span>, <span class="bi">B</span>.<span class="bi">E_congr</span> n (g := <span class="kw">fun</span> _ =&gt; <span class="num">1</span>) (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> grind), <span class="bi">E_one</span> n]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：常數函數的期望<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_const</span> (n : Nat) (c : <span class="bi">Real</span>) : <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> _ =&gt; c) = c := <span class="kw">by</span>
+  <span class="kw">have</span> := <span class="bi">B</span>.<span class="bi">E_smul</span> n c (<span class="kw">fun</span> _ =&gt; <span class="num">1</span>); <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_one</span>, mul_one] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">rw</span> [← <span class="kw">this</span>]; <span class="kw">exact</span> <span class="bi">B</span>.<span class="bi">E_congr</span> n <span class="kw">fun</span> k =&gt; <span class="kw">by</span> grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 中心動差 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「離中心的距離」的各次方。</p>
+
+    <div class="box def">
+      <div class="hd">定義（偏差）</div>
+      <p>$$\mathrm{dev}(n,k) = k - np.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：偏差的定義<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">dev</span> (n k : Nat) : <span class="bi">Real</span> := natCast k - natCast n * <span class="bi">B</span>.p</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">參數 $p$ 的範圍</div>
+      <p>「成功率」當然要在 $0$ 與 $1$ 之間——這在 Lean 裡是從公理推出來的：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：參數 p 非負<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_nonneg</span> : <span class="num">0</span> ≤ <span class="bi">B</span>.p := <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">B</span>.prob <span class="num">0</span>]; <span class="kw">exact</span> m.nonneg _ (<span class="bi">B</span>.meas <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：參數 p 不超過一<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_le_one</span> : <span class="bi">B</span>.p ≤ <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">B</span>.prob <span class="num">0</span>, ← <span class="bi">B</span>.isProb]; <span class="kw">exact</span> m.le_univ (<span class="bi">B</span>.meas <span class="num">0</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（均值與變異數）</div>
+      <p>$$E\,\mathrm{dev}(n,\cdot) = 0, \qquad E\bigl[\mathrm{dev}(n,\cdot)^2\bigr] = np(1-p).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：偏差的期望為零<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_dev</span> : ∀ n, <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; natCast k - natCast n * <span class="bi">B</span>.p) = <span class="num">0</span>
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    unfold <span class="bi">E</span> <span class="bi">P</span>; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + (natCast <span class="num">0</span> - natCast <span class="num">0</span> * <span class="bi">B</span>.p) * _ = <span class="num">0</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_succ</span>, <span class="bi">B</span>.<span class="bi">E_congr</span> n (g := <span class="kw">fun</span> k =&gt; natCast k - natCast n * <span class="bi">B</span>.p) (<span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> (<span class="num">1</span> - <span class="bi">B</span>.p) * (natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) + <span class="bi">B</span>.p * ((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) = _
+      grind), <span class="bi">E_dev</span> n]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：二項分布的變異數<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_dev_sq</span> : ∀ n, <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; (natCast k - natCast n * <span class="bi">B</span>.p) * (natCast k - natCast n * <span class="bi">B</span>.p))
+    = natCast n * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    unfold <span class="bi">E</span> <span class="bi">P</span>; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + (natCast <span class="num">0</span> - natCast <span class="num">0</span> * <span class="bi">B</span>.p) * _ * _ = natCast <span class="num">0</span> * _
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_succ</span>]
+    <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_congr</span> n (g := <span class="kw">fun</span> k =&gt; (natCast k - natCast n * <span class="bi">B</span>.p) * (natCast k - natCast n * <span class="bi">B</span>.p)
+        + <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) (<span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> (<span class="num">1</span> - <span class="bi">B</span>.p) * ((natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * (natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p))
+        + <span class="bi">B</span>.p * (((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * ((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p)) = _
+      grind), <span class="bi">B</span>.<span class="bi">E_add</span>, <span class="bi">E_dev_sq</span> n, <span class="bi">B</span>.<span class="bi">E_const</span>]
+    <span class="kw">show</span> _ = (natCast n + <span class="num">1</span>) * _; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">第一條的意思</div>
+      <p>$E[S_n - np] = 0$ 就是「$E[S_n] = np$」——
+      這是第 9 章用代數方法算出的同一件事，現在用<strong>機率</strong>的方法算出來。</p>
+      <p>而且這裡<strong>沒有用到二項式定理</strong>——
+      只用期望的遞迴與獨立性。這說明「$E[S_n]=np$」其實是更一般的性質：
+      它來自「每一步的平均增益是 $p$」這件事本身。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（四階中心動差的遞迴）</div>
+      <p>$$E\bigl[\mathrm{dev}(n+1,\cdot)^4\bigr] = E\bigl[\mathrm{dev}(n,\cdot)^4\bigr]
+  + 6p(1-p)\cdot\bigl(np(1-p)\bigr) + p(1-p)\bigl(p^3+(1-p)^3\bigr).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：四階中心動差的遞迴<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_dev4_succ</span> (n : Nat) :
+    <span class="bi">B</span>.<span class="bi">E</span> (n + <span class="num">1</span>) (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k)
+      = <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k)
+        + (<span class="num">6</span> * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) * (natCast n * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))
+        + <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p + (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p)) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_succ</span>]
+  <span class="kw">have</span> h := <span class="bi">B</span>.<span class="bi">E_congr</span> n (f := <span class="kw">fun</span> k =&gt; (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) k)
+      + <span class="bi">B</span>.p * (<span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) * <span class="bi">B</span>.<span class="bi">dev</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>)))
+    (g := <span class="kw">fun</span> k =&gt; (<span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k
+      + (<span class="num">6</span> * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) * (<span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k))
+      + ((<span class="num">4</span> * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) * ((<span class="num">1</span> - <span class="bi">B</span>.p) - <span class="bi">B</span>.p)) * <span class="bi">B</span>.<span class="bi">dev</span> n k
+      + <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p + (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p)))) (<span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+    unfold <span class="bi">dev</span>; <span class="kw">show</span> _ = _
+    <span class="kw">show</span> (<span class="num">1</span> - <span class="bi">B</span>.p) * ((natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * (natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p)
+        * (natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * (natCast k - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p))
+      + <span class="bi">B</span>.p * (((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * ((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p)
+        * ((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p) * ((natCast k + <span class="num">1</span>) - (natCast n + <span class="num">1</span>) * <span class="bi">B</span>.p)) = _
+    grind)
+  <span class="kw">rw</span> [h, <span class="bi">B</span>.<span class="bi">E_add</span>, <span class="bi">B</span>.<span class="bi">E_add</span>, <span class="bi">B</span>.<span class="bi">E_add</span>, <span class="bi">B</span>.<span class="bi">E_smul</span>, <span class="bi">B</span>.<span class="bi">E_smul</span>, <span class="bi">B</span>.<span class="bi">E_const</span>]
+  <span class="kw">have</span> h1 := <span class="bi">B</span>.<span class="bi">E_dev</span> n; <span class="kw">have</span> h2 := <span class="bi">B</span>.<span class="bi">E_dev_sq</span> n
+  unfold <span class="bi">dev</span>
+  <span class="kw">rw</span> [h1, h2]; grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（四階中心動差的界）</div>
+      <p>$$E\bigl[(S_n-np)^4\bigr] \le 3n^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：四階中心動差的界<span class="src">Minilib/BernoulliMoments.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_dev4_le</span> : ∀ n, <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k * <span class="bi">B</span>.<span class="bi">dev</span> n k)
+    ≤ <span class="num">3</span> * (natCast n * natCast n)
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    unfold <span class="bi">E</span> <span class="bi">dev</span> <span class="bi">P</span>; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + (natCast <span class="num">0</span> - natCast <span class="num">0</span> * <span class="bi">B</span>.p) * _ * _ * _ * _ ≤ <span class="num">3</span> * (natCast <span class="num">0</span> * natCast <span class="num">0</span>)
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">E_dev4_succ</span>, <span class="kw">show</span> natCast (n + <span class="num">1</span>) = natCast n + (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]
+    <span class="kw">have</span> ih := <span class="bi">E_dev4_le</span> n
+    <span class="kw">have</span> hp0 := <span class="bi">B</span>.<span class="bi">p_nonneg</span>; <span class="kw">have</span> hp1 := <span class="bi">B</span>.<span class="bi">p_le_one</span>
+    <span class="kw">have</span> hn := natCast_nonneg n
+    obtain ⟨<span class="bi">X</span>, hX⟩ : ∃ <span class="bi">X</span>, <span class="bi">X</span> = <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) := ⟨_, <span class="kw">rfl</span>⟩
+    <span class="kw">have</span> hX0 : <span class="num">0</span> ≤ <span class="bi">X</span> := <span class="kw">by</span> <span class="kw">rw</span> [hX]; <span class="kw">exact</span> mul_nonneg hp0 (<span class="kw">by</span> grind)
+    <span class="kw">have</span> hX1 : <span class="bi">X</span> ≤ <span class="num">1</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [hX]; <span class="kw">have</span> := mul_le_mul_right hp1 (<span class="kw">show</span> <span class="num">0</span> ≤ <span class="num">1</span> - <span class="bi">B</span>.p <span class="kw">by</span> grind); grind
+    <span class="kw">have</span> hXX : <span class="bi">X</span> * <span class="bi">X</span> ≤ <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := mul_le_mul_right hX1 hX0; grind
+    <span class="kw">have</span> hc1 : <span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p ≤ <span class="bi">B</span>.p := <span class="kw">by</span>
+      <span class="kw">have</span> a := mul_le_mul_right hp1 hp0; <span class="kw">have</span> b := mul_le_mul_right a hp0; grind
+    <span class="kw">have</span> hc2 : (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) ≤ <span class="num">1</span> - <span class="bi">B</span>.p := <span class="kw">by</span>
+      <span class="kw">have</span> h0 : <span class="num">0</span> ≤ <span class="num">1</span> - <span class="bi">B</span>.p := <span class="kw">by</span> grind
+      <span class="kw">have</span> h1 : <span class="num">1</span> - <span class="bi">B</span>.p ≤ <span class="num">1</span> := <span class="kw">by</span> grind
+      <span class="kw">have</span> a := mul_le_mul_right h1 h0; <span class="kw">have</span> b := mul_le_mul_right a h0; grind
+    <span class="kw">have</span> hc : <span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p + (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) ≤ <span class="num">1</span> := <span class="kw">by</span> grind
+    <span class="kw">have</span> hc0 : <span class="num">0</span> ≤ <span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p + (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) := <span class="kw">by</span>
+      <span class="kw">have</span> := mul_nonneg (mul_nonneg hp0 hp0) hp0
+      <span class="kw">have</span> := mul_nonneg (mul_nonneg (<span class="kw">show</span> <span class="num">0</span> ≤ <span class="num">1</span> - <span class="bi">B</span>.p <span class="kw">by</span> grind) (<span class="kw">show</span> <span class="num">0</span> ≤ <span class="num">1</span> - <span class="bi">B</span>.p <span class="kw">by</span> grind)) (<span class="kw">show</span> <span class="num">0</span> ≤ <span class="num">1</span> - <span class="bi">B</span>.p <span class="kw">by</span> grind)
+      grind
+    <span class="kw">have</span> t1 : (<span class="num">6</span> * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) * (natCast n * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))) = <span class="num">6</span> * (natCast n * (<span class="bi">X</span> * <span class="bi">X</span>)) := <span class="kw">by</span>
+      <span class="kw">rw</span> [hX]; grind
+    <span class="kw">have</span> t2 := mul_le_mul_right hXX hn
+    <span class="kw">have</span> t3 : <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="bi">B</span>.p * <span class="bi">B</span>.p * <span class="bi">B</span>.p + (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p) * (<span class="num">1</span> - <span class="bi">B</span>.p)) ≤ <span class="num">1</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [← hX]; <span class="kw">have</span> := mul_le_mul_right hX1 hc0; <span class="kw">have</span> := mul_le_mul_right hc hX0; grind
+    <span class="kw">rw</span> [t1]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼需要四階？</div>
+      <p>Chebyshev 不等式控制的是<strong>平方</strong>偏差，給出 $\sigma^2/c^2$ 的界——
+      當 $\sigma^2\sim n$ 時，這個界不會趨於 0，<strong>太弱</strong>。</p>
+      <p>要證明 CLT，需要<strong>更強</strong>的集中：使用四次方。
+      四階動差的界 $3n^2$ 比 $\sigma^4 \sim n^2$ 大一個常數倍——
+      正好夠用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 四階 Markov 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 Markov 不等式用在四次方上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（四階 Markov 不等式）</div>
+      <p>$$t^4\,P\bigl(|S_n-np|\ge t\bigr)\le 3n^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：四階 Markov 不等式<span class="src">Minilib/BernoulliMarkov.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">markov4</span> (n : Nat) {t : <span class="bi">Real</span>} (ht : <span class="num">0</span> ≤ t) :
+    t * t * t * t * m.μ (<span class="bi">B</span>.<span class="bi">Ev</span> n <span class="kw">fun</span> k =&gt; t ≤ <span class="bi">LinearOrderedField</span>.abs (<span class="bi">B</span>.dev n k)) ≤ <span class="num">3</span> * (natCast n * natCast n) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">B</span>.<span class="bi">prob_Ev</span>, ← <span class="bi">B</span>.<span class="bi">E_smul</span>]
+  <span class="kw">refine</span> le_trans _ _ _ (<span class="bi">B</span>.<span class="bi">E_mono</span> n <span class="kw">fun</span> k =&gt; ?_) (<span class="bi">B</span>.<span class="bi">E_dev4_le</span> n)
+  by_cases hk : t ≤ <span class="bi">LinearOrderedField</span>.abs (<span class="bi">B</span>.dev n k)
+  · <span class="kw">rw</span> [ite_eq_left hk, mul_one]
+    <span class="kw">have</span> h0 := abs_nonneg (<span class="bi">B</span>.dev n k)
+    <span class="kw">have</span> hsq : <span class="bi">B</span>.dev n k * <span class="bi">B</span>.dev n k = <span class="bi">LinearOrderedField</span>.abs (<span class="bi">B</span>.dev n k) * <span class="bi">LinearOrderedField</span>.abs (<span class="bi">B</span>.dev n k) := <span class="kw">by</span>
+      <span class="kw">rw</span> [← <span class="bi">LinearOrderedField</span>.abs_mul, abs_of_nonneg (sq_nonneg _)]
+    <span class="kw">have</span> a1 := mul_le_mul_right hk ht
+    <span class="kw">have</span> a2 := mul_le_mul_right hk h0
+    <span class="kw">have</span> h2 : t * t ≤ <span class="bi">B</span>.dev n k * <span class="bi">B</span>.dev n k := <span class="kw">by</span> grind
+    <span class="kw">have</span> b1 := mul_le_mul_right h2 (mul_nonneg ht ht)
+    <span class="kw">have</span> b2 := mul_le_mul_right h2 (sq_nonneg (<span class="bi">B</span>.dev n k))
+    grind
+  · <span class="kw">rw</span> [ite_eq_right hk, mul_zero]
+    <span class="kw">have</span> := sq_nonneg (<span class="bi">B</span>.dev n k * <span class="bi">B</span>.dev n k); grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>把事件寫成「由成功數決定的事件」$\mathrm{Ev}$：</li>
+      <li>用 <code>prob_Ev</code> 把它的機率化為「加權和」：</li>
+      <li>用逐點不等式 $[|k-np|\ge t]\cdot t^4 \le (k-np)^4$；</li>
+      <li>用期望的單調性與四階動差的界 $3n^2$ 收尾。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「事件化為加權和」的橋</div>
+      <p>事件 $\mathrm{Ev}(n,c) = \{x : c(\mathrm{cnt}(n,x))\}$ 是「由成功數決定」的事件。
+      它的機率可以化為</p>
+      <div class="math-block">$$\mu(\mathrm{Ev}(n,c)) = E_n\bigl(k\mapsto \mathbb{1}_{c(k)}\bigr).$$</div>
+      <p>這是第 8 章那個「指標函數技巧」的正式版本。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：由成功數決定的事件<span class="src">Minilib/BernoulliMarkov.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Ev</span> (n : Nat) (c : Nat → Prop) : <span class="bi">Set</span> α := <span class="kw">fun</span> x =&gt; c (<span class="bi">B</span>.cnt n x)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：事件機率化為加權和<span class="src">Minilib/BernoulliMarkov.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">prob_Ev</span> (n : Nat) (c : Nat → Prop) :
+    m.μ (<span class="bi">B</span>.<span class="bi">Ev</span> n c) = <span class="bi">B</span>.<span class="bi">E</span> n (<span class="kw">fun</span> k =&gt; <span class="kw">if</span> c k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">Ev_eq</span>, <span class="bi">prob_EvBelow</span>]; <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：該事件可測<span class="src">Minilib/BernoulliMarkov.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Ev_meas</span> (n : Nat) (c : Nat → Prop) : <span class="bi">M</span>.meas (<span class="bi">B</span>.<span class="bi">Ev</span> n c) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">Ev_eq</span>]; <span class="kw">exact</span> <span class="bi">B</span>.<span class="bi">EvBelow_meas</span> n c (n + <span class="num">1</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：離散期望的單調性<span class="src">Minilib/BernoulliMarkov.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">E_mono</span> (n : Nat) {f g : Nat → <span class="bi">Real</span>} (h : ∀ k, f k ≤ g k) : <span class="bi">B</span>.<span class="bi">E</span> n f ≤ <span class="bi">B</span>.<span class="bi">E</span> n g := <span class="kw">by</span>
+  unfold <span class="bi">E</span>
+  <span class="kw">exact</span> partialSum_le_termwise' (<span class="kw">fun</span> k =&gt; mul_le_mul_right (h k)
+    (m.nonneg _ (<span class="bi">B</span>.<span class="bi">Sev_meas</span> n k))) (n + <span class="num">1</span>)
+<span class="kw">where</span>
+  partialSum_le_termwise' {u v : Nat → <span class="bi">Real</span>} (h : ∀ k, u k ≤ v k) : ∀ n, partialSum u n ≤ partialSum v n
+    | <span class="num">0</span> =&gt; le_refl _
+    | n + <span class="num">1</span> =&gt; add_le_add (partialSum_le_termwise' h n) (h n)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>11.6 中央極限定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <p class="lead">全書的高潮。</p>
+
+    <details class="lean">
+<summary>對照：CLT.lean 的檔頭<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CLT</span>
+
+**中央極限定理**（de <span class="bi">Moivre</span>–<span class="bi">Laplace</span>）：<span class="bi">Bernoulli</span> 過程（`<span class="num">0</span> &lt; p &lt; <span class="num">1</span>`），`σₙ = √(npq)`，
+**`<span class="bi">P</span>(a &lt; (<span class="bi">S</span>ₙ − np)/σₙ ≤ b) → ∫ₐᵇ φ`**，`φ(x) = e^{−x²/<span class="num">2</span>}/√(2π)`。
+**本層零公理**（用到完備性），依賴 `<span class="bi">CLTPrep</span>`、`<span class="bi">BernoulliMarkov</span>`。
+
+<span class="num">1</span>. 事件機率 = 格點區塊上的和 `Σᵢ <span class="bi">P</span>(<span class="bi">S</span>ₙ = k₀ + i)`（`lattice_block`、`indicator_sum`）。
+<span class="num">2</span>. 每項 `= h φ(yᵢ) e^{ηᵢ/<span class="num">2</span>}`，`|ηᵢ|` 由局部極限定理一致地小。
+<span class="num">3</span>. `Σ h φ(yᵢ) → ∫ₐᵇ φ`（`lattice_riemann`），`|e^{η/<span class="num">2</span>} − <span class="num">1</span>|` 小。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">CLTPrep</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">BernoulliMarkov</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：CLTPrep.lean 的檔頭<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CLTPrep</span>
+
+中央極限定理的準備：把二項機率寫成 **`<span class="bi">P</span>(<span class="bi">S</span>ₙ = k) = h·φ(xₖ)·e^{η/<span class="num">2</span>}`**，
+`σ = √(npq)`、`h = <span class="num">1</span>/σ`、`xₖ = (k − np)/σ`、`φ(x) = e^{−x²/<span class="num">2</span>}/√(2π)`，`η` 為局部極限定理的誤差。
+**本層零公理**（用到完備性），依賴 `<span class="bi">LocalLimit</span>`、`<span class="bi">Sqrt</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">LocalLimit</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Sqrt</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">LatticeRiemann</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">GroupOrder</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">DoubleSeries</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（標準化）</div>
+      <p>令 $\sigma = \sqrt{np(1-p)}$，則</p>
+      <div class="math-block">$$x_{n,k} = \frac{k - np}{\sigma}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：標準化的偏差<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">xnk</span> (n k : Nat) : <span class="bi">Real</span> := (natCast k - natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))</code></pre>
+</details>
+
+    <p>這就是教科書上的「標準化」：減去平均數、除以標準差。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（中央極限定理，de Moivre–Laplace）</div>
+      <p>若 $0&lt;p&lt;1$ 且 $a&lt;b$，則</p>
+      <div class="math-block">$$
+  P\!\left(a&lt;\frac{S_n-np}{\sqrt{np(1-p)}}\le b\right)
+  \;\longrightarrow\;
+  \int_a^b \varphi(x)\,dx,
+  \qquad
+  \varphi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}}.
+  $$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：中央極限定理<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">clt</span> (hp : <span class="num">0</span> &lt; <span class="bi">B</span>.p) (hq : <span class="num">0</span> &lt; <span class="num">1</span> - <span class="bi">B</span>.p) {a b : <span class="bi">Real</span>} (hab : a &lt; b) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">B</span>.<span class="bi">Ev</span> n <span class="kw">fun</span> k =&gt; a &lt; <span class="bi">B</span>.<span class="bi">xnk</span> n k ∧ <span class="bi">B</span>.<span class="bi">xnk</span> n k ≤ b)) (integral phi a b) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨Φ, hΦ⟩ : ∃ Φ, Φ = <span class="bi">LinearOrderedField</span>.abs (integral phi a b) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hΦ0 : <span class="num">0</span> ≤ Φ := <span class="kw">by</span> <span class="kw">rw</span> [hΦ]; <span class="kw">exact</span> abs_nonneg _
+  <span class="kw">have</span> h4 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">4</span> := natCast_pos <span class="num">4</span> (<span class="kw">by</span> <span class="kw">decide</span>)
+  <span class="kw">have</span> i4 := mul_inv_cancel (<span class="num">4</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h4.<span class="num">2</span> e.symm)
+  obtain ⟨ε2, hε20, hε21, hε2e, _⟩ := exists_small zero_lt_one (mul_pos hε (inv_pos h4)) (mul_pos hε (inv_pos h4))
+  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = ε * inv (<span class="num">4</span> * (Φ + <span class="num">1</span>)) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hρ0 : <span class="num">0</span> &lt; ρ := <span class="kw">by</span> <span class="kw">rw</span> [hρ]; <span class="kw">exact</span> mul_pos hε (inv_pos (<span class="kw">by</span> grind))
+  <span class="kw">have</span> hρΦ : ρ * (Φ + <span class="num">1</span>) * <span class="num">4</span> = ε := <span class="kw">by</span>
+    <span class="kw">rw</span> [hρ]; <span class="kw">have</span> := mul_inv_cancel (<span class="num">4</span> * (Φ + <span class="num">1</span>)) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">4</span> * (Φ + <span class="num">1</span>) <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+    grind
+  <span class="cm">-- `exp` 在 0 連續</span>
+  obtain ⟨δ, hδ0, hδ⟩ := continuousAt_of_deriv (deriv_exp <span class="num">0</span>) ρ hρ0
+  <span class="kw">have</span> hexp : ∀ y, <span class="bi">LinearOrderedField</span>.abs y ≤ δ * inv (<span class="num">1</span> + <span class="num">1</span>) → -ρ ≤ exp y - <span class="num">1</span> ∧ exp y - <span class="num">1</span> ≤ ρ := <span class="kw">fun</span> y hy =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hδ2 : δ * inv (<span class="num">1</span> + <span class="num">1</span>) &lt; δ := <span class="kw">by</span> <span class="kw">have</span> := two_inv_half δ; <span class="kw">have</span> := mul_pos hδ0 (inv_pos (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind)); grind
+    by_cases hy0 : y = <span class="num">0</span>
+    · <span class="kw">rw</span> [hy0, exp_zero]; <span class="kw">constructor</span> &lt;;&gt; grind
+    · <span class="kw">have</span> := hδ y hy0 (<span class="kw">by</span> <span class="kw">rw</span> [dist_eq_abs, sub_zero]; grind)
+      <span class="kw">rw</span> [exp_zero] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">constructor</span> &lt;;&gt; grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="kw">have</span> hδ' : <span class="num">0</span> &lt; δ * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos hδ0 (inv_pos (<span class="kw">by</span> grind))
+  obtain ⟨<span class="bi">N1</span>, hN1⟩ := local_limit hp hq (<span class="bi">B</span> := (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b)
+    * (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b) * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))
+    (mul_nonneg (sq_nonneg _) (le_of_lt (mul_pos hp hq))) hδ'
+  obtain ⟨h0, hh00, hRiem⟩ := lattice_riemann <span class="bi">phi_continuous</span> hab hε20
+  obtain ⟨t, ht0, ht1, ht2, _⟩ := exists_small hh00 (<span class="kw">show</span> <span class="num">0</span> &lt; b - a <span class="kw">by</span> grind) zero_lt_one
+  obtain ⟨<span class="bi">N0</span>, hN0⟩ := archimedean (inv t * inv t * inv (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) + a * a * (<span class="num">1</span> - <span class="bi">B</span>.p) * inv <span class="bi">B</span>.p
+    + b * b * <span class="bi">B</span>.p * inv (<span class="num">1</span> - <span class="bi">B</span>.p) + <span class="num">1</span>)
+  <span class="kw">refine</span> ⟨<span class="bi">N0</span> + <span class="bi">N1</span> + <span class="num">1</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> hNn := natCast_le_natCast (<span class="kw">show</span> <span class="bi">N0</span> ≤ n <span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> g1 := mul_nonneg (mul_nonneg (le_of_lt (inv_pos ht0)) (le_of_lt (inv_pos ht0))) (le_of_lt (inv_pos (mul_pos hp hq)))
+  <span class="kw">have</span> g2 := mul_nonneg (mul_nonneg (sq_nonneg a) (le_of_lt hq)) (le_of_lt (inv_pos hp))
+  <span class="kw">have</span> g3 := mul_nonneg (mul_nonneg (sq_nonneg b) (le_of_lt hp)) (le_of_lt (inv_pos hq))
+  <span class="kw">have</span> hN : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast n := <span class="kw">by</span> grind
+  obtain ⟨c1, c2, c3⟩ := <span class="bi">clt_thresholds</span> (<span class="bi">N</span> := natCast n) (a := a) (b := b) hN hp hq ht0 (<span class="kw">by</span> grind) (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)
+  <span class="kw">have</span> hNpq : <span class="num">0</span> &lt; natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) := mul_pos (mul_pos hN hp) hq
+  <span class="kw">have</span> key := <span class="bi">B</span>.<span class="bi">clt_at</span> (a := a) (b := b) (n := n) (ρ := ρ) (δ := δ * inv (<span class="num">1</span> + <span class="num">1</span>)) (ε2 := ε2) hp hq hN
+    (inv_pos (phi_pos.sqrt_pos_of hNpq)) (le_trans _ _ _ c1 ht2) c2 c3
+    (<span class="kw">fun</span> k0 mm l1 l2 l3 l4 =&gt; hRiem _ _ k0 mm (inv_pos (phi_pos.sqrt_pos_of hNpq)) (le_trans _ _ _ c1 ht1) l1 l2 l3 l4)
+    (<span class="kw">fun</span> k hk hd =&gt; hN1 n k (<span class="kw">by</span> <span class="kw">omega</span>) hk hd) hexp (le_of_lt hρ0)
+  <span class="kw">rw</span> [← hΦ] <span class="kw">at</span> key
+  <span class="kw">have</span> := mul_le_mul_right (<span class="kw">show</span> Φ + ε2 ≤ Φ + <span class="num">1</span> <span class="kw">by</span> grind) (le_of_lt hρ0)
+  <span class="kw">exact</span> <span class="bi">final_eps</span> key (<span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">CommRing</span>.mul_comm ρ, <span class="bi">CommRing</span>.mul_comm ρ]; <span class="kw">exact</span> <span class="kw">this</span>) hρΦ hε2e i4 hε</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">它說了什麼</div>
+      <p>不管 $p$ 是多少、不管 $n$ 多大，<strong>標準化之後</strong>的分布
+      都<strong>趨近同一個極限</strong>——標準常態分布。</p>
+      <p>這是整個機率論最著名的定理，也是「常態分布 ubiquitous」的根源：
+      自然界大多是「很多小影響的加總」，而這正是常態分布出現的場景。</p>
+    </div>
+
+    <h3>證明的 idea：三步</h3>
+    <ol style="margin:.3rem 0 0">
+      <li><strong>格子點上的和</strong>：把「$a &lt; x_{n,k}\le b$」對應到
+      $k$ 的一串相鄰整數（<code>lattice_block</code>、<code>indicator_sum</code>）。</li>
+      <li><strong>局部極限定理</strong>：每一項 $P(S_n=k)$ 可以估成
+      「格子寬度 $h$ 乘上 $\varphi$ 在某點的值」再乘上一個
+      接近 $1$ 的因子（<code>binom_eq_phi</code>、<code>local_limit</code>）。</li>
+      <li><strong>Riemann 和 → 積分</strong>：格點和趨近 $\int_a^b\varphi$；
+      而 $\varphi$ 連續，所以誤差可控（<code>lattice_riemann</code>）。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">本庫的準備工作</div>
+      <p>標準常態密度函數是</p>
+      <div class="math-block">$$\varphi(x) = e^{-x^2/2}\cdot\frac{1}{\sqrt{2\pi}},$$</div>
+      <p>寫在 <code>CLTPrep.lean</code> 裡。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：標準常態密度函數<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">phi</span> (x : <span class="bi">Real</span>) : <span class="bi">Real</span> := exp (-(x * x) * inv (<span class="num">1</span> + <span class="num">1</span>)) * inv (<span class="bi">Real</span>.sqrt (pi + pi))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：密度函數為正<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">phi_pos</span> (x : <span class="bi">Real</span>) : <span class="num">0</span> &lt; <span class="bi">phi</span> x := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : <span class="num">0</span> &lt; <span class="bi">Real</span>.sqrt (pi + pi) := sqrt_pos_of (<span class="kw">by</span> <span class="kw">have</span> := pi_pos; grind)
+  <span class="kw">exact</span> mul_pos (exp_pos _) (inv_pos h2)
+<span class="kw">where</span>
+  sqrt_pos_of {<span class="bi">X</span> : <span class="bi">Real</span>} (hX : <span class="num">0</span> &lt; <span class="bi">X</span>) : <span class="num">0</span> &lt; <span class="bi">Real</span>.sqrt <span class="bi">X</span> := <span class="kw">by</span>
+    <span class="kw">have</span> h0 := <span class="bi">Real</span>.sqrt_nonneg <span class="bi">X</span>
+    <span class="kw">refine</span> ⟨h0, <span class="kw">fun</span> e =&gt; ?_⟩
+    <span class="kw">have</span> := <span class="bi">Real</span>.mul_self_sqrt (le_of_lt hX); <span class="kw">rw</span> [← e, zero_mul] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> hX.<span class="num">2</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：二項係數為正<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binomP_pos</span> {p : <span class="bi">Real</span>} (hp : <span class="num">0</span> &lt; p) (hq : <span class="num">0</span> &lt; <span class="num">1</span> - p) {n k : Nat} (hk : k ≤ n) : <span class="num">0</span> &lt; binomP p n k := <span class="kw">by</span>
+  unfold binomP
+  <span class="kw">have</span> hc := choose_mul_fact n k hk
+  <span class="kw">have</span> hC : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast (<span class="bi">Binomial</span>.choose n k) := <span class="kw">by</span>
+    <span class="kw">refine</span> natCast_pos _ (Nat.pos_of_ne_zero <span class="kw">fun</span> e =&gt; ?_)
+    <span class="kw">rw</span> [e] <span class="kw">at</span> hc; <span class="kw">have</span> := <span class="bi">NumberTheory</span>.fact_pos n; <span class="kw">simp</span> <span class="kw">at</span> hc; <span class="kw">omega</span>
+  <span class="kw">exact</span> mul_pos (mul_pos hC (two_log_binom.npow_pos' hp k)) (two_log_binom.npow_pos' hq (n - k))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：密度函數連續<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">phi_continuous</span> (x : <span class="bi">Real</span>) : <span class="bi">ContinuousAt</span> phi x := <span class="kw">by</span>
+  unfold phi
+  <span class="kw">have</span> hg : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> t =&gt; -(t * t) * inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>)) x (-(<span class="num">1</span> * x + x * <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) + -(x * x) * <span class="num">0</span>) :=
+    deriv_mul (deriv_neg (deriv_mul (deriv_id x) (deriv_id x))) (deriv_const _ x)
+  <span class="kw">have</span> := deriv_mul (deriv_comp (g := exp) hg (deriv_exp _)) (deriv_const (inv (<span class="bi">Real</span>.sqrt (pi + pi))) x)
+  <span class="kw">exact</span> continuousAt_of_deriv <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：格點區塊<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lattice_block</span> {c h a b : <span class="bi">Real</span>} (hh : <span class="num">0</span> &lt; h) (hab : h ≤ b - a) {n : Nat} (h0 : c ≤ a)
+    (hn : b &lt; c + natCast n * h) :
+    ∃ k0 m, k0 + m + <span class="num">1</span> ≤ n ∧ a &lt; <span class="bi">Integral</span>.lat c h k0 <span class="num">0</span> ∧ <span class="bi">Integral</span>.lat c h k0 <span class="num">0</span> ≤ a + h ∧
+      <span class="bi">Integral</span>.lat c h k0 m ≤ b ∧ b &lt; <span class="bi">Integral</span>.lat c h k0 (m + <span class="num">1</span>) ∧
+      ∀ k, (a &lt; c + natCast k * h ∧ c + natCast k * h ≤ b) ↔ (k0 ≤ k ∧ k ≤ k0 + m) := <span class="kw">by</span>
+  <span class="kw">have</span> hh0 := le_of_lt hh
+  obtain ⟨k0, hk0, hk0min⟩ := <span class="bi">FiniteGroup</span>.exists_least (<span class="bi">P</span> := <span class="kw">fun</span> k =&gt; a &lt; c + natCast k * h) n (<span class="kw">by</span> grind)
+  obtain ⟨j1, hj1, hj1min⟩ := <span class="bi">FiniteGroup</span>.exists_least (<span class="bi">P</span> := <span class="kw">fun</span> k =&gt; b &lt; c + natCast k * h) n hn
+  <span class="kw">have</span> hk0pos : k0 ≠ <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> e; <span class="kw">rw</span> [e] <span class="kw">at</span> hk0
+    <span class="kw">have</span> : c + natCast <span class="num">0</span> * h = c := <span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, add_zero]
+    grind
+  obtain ⟨k1, <span class="kw">rfl</span>⟩ : ∃ k1, k0 = k1 + <span class="num">1</span> := ⟨k0 - <span class="num">1</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+  <span class="kw">have</span> hprev : c + natCast k1 * h ≤ a := <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; hk0min k1 (<span class="kw">by</span> <span class="kw">omega</span>) (lt_of_not_ge h')
+  <span class="kw">have</span> hx0 : c + natCast (k1 + <span class="num">1</span>) * h = c + natCast k1 * h + h := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast (k1 + <span class="num">1</span>) = natCast k1 + (<span class="num">1</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>]; grind
+  <span class="kw">have</span> hj1n : j1 ≤ n := <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; hj1min n (<span class="kw">by</span> <span class="kw">omega</span>) hn
+  <span class="kw">have</span> hkj : k1 + <span class="num">1</span> &lt; j1 := <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := <span class="bi">lin_mono</span> (c := c) hh0 (<span class="kw">show</span> j1 ≤ k1 + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>); grind
+  obtain ⟨m, hm⟩ : ∃ m, j1 = k1 + <span class="num">1</span> + m + <span class="num">1</span> := ⟨j1 - (k1 + <span class="num">1</span>) - <span class="num">1</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+  <span class="kw">have</span> hlat : ∀ i, <span class="bi">Integral</span>.lat c h (k1 + <span class="num">1</span>) i = c + natCast (k1 + <span class="num">1</span> + i) * h := <span class="kw">fun</span> i =&gt; <span class="kw">rfl</span>
+  <span class="kw">refine</span> ⟨k1 + <span class="num">1</span>, m, <span class="kw">by</span> <span class="kw">omega</span>, ?_, ?_, ?_, ?_, <span class="kw">fun</span> k =&gt; ⟨<span class="kw">fun</span> ⟨h1, h2⟩ =&gt; ⟨?_, ?_⟩, <span class="kw">fun</span> ⟨h1, h2⟩ =&gt; ⟨?_, ?_⟩⟩⟩
+  · <span class="kw">rw</span> [hlat, Nat.add_zero]; <span class="kw">exact</span> hk0
+  · <span class="kw">rw</span> [hlat, Nat.add_zero, hx0]; grind
+  · <span class="kw">rw</span> [hlat]; <span class="kw">exact</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; hj1min (k1 + <span class="num">1</span> + m) (<span class="kw">by</span> <span class="kw">omega</span>) (lt_of_not_ge h')
+  · <span class="kw">rw</span> [hlat, <span class="kw">show</span> k1 + <span class="num">1</span> + (m + <span class="num">1</span>) = j1 <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> hj1
+  · <span class="kw">exact</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; hk0min k (<span class="kw">by</span> <span class="kw">omega</span>) h1
+  · <span class="kw">exact</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> := <span class="bi">lin_mono</span> (c := c) hh0 (<span class="kw">show</span> j1 ≤ k <span class="kw">by</span> <span class="kw">omega</span>); grind
+  · <span class="kw">have</span> := <span class="bi">lin_mono</span> (c := c) hh0 h1; grind
+  · <span class="kw">exact</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; hj1min k (<span class="kw">by</span> <span class="kw">omega</span>) (lt_of_not_ge h')</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：局部極限定理的核心<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binom_eq_phi</span> {<span class="bi">P</span> <span class="bi">N</span> p q x : <span class="bi">Real</span>} (hP : <span class="num">0</span> &lt; <span class="bi">P</span>) (hN : <span class="num">0</span> &lt; <span class="bi">N</span>) (hp : <span class="num">0</span> &lt; p) (hq : <span class="num">0</span> &lt; q) :
+    <span class="bi">P</span> = inv (<span class="bi">Real</span>.sqrt (<span class="bi">N</span> * p * q)) * <span class="bi">phi</span> x
+      * exp (((<span class="num">1</span> + <span class="num">1</span>) * log <span class="bi">P</span> + log (pi + pi) + log <span class="bi">N</span> + log p + log q + x * x) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span>
+  <span class="kw">have</span> hpi : <span class="num">0</span> &lt; pi + pi := <span class="kw">by</span> <span class="kw">have</span> := pi_pos; grind
+  <span class="kw">have</span> hNpq : <span class="num">0</span> &lt; <span class="bi">N</span> * p * q := mul_pos (mul_pos hN hp) hq
+  <span class="kw">have</span> s1 := <span class="bi">phi_pos</span>.sqrt_pos_of hNpq
+  <span class="kw">have</span> s2 := <span class="bi">phi_pos</span>.sqrt_pos_of hpi
+  <span class="kw">have</span> l1 := <span class="bi">log_sqrt</span> hNpq; <span class="kw">have</span> l2 := <span class="bi">log_sqrt</span> hpi
+  <span class="kw">have</span> lN : log (<span class="bi">N</span> * p * q) = log <span class="bi">N</span> + log p + log q := <span class="kw">by</span> <span class="kw">rw</span> [log_mul (mul_pos hN hp) hq, log_mul hN hp]
+  <span class="kw">have</span> hR : <span class="num">0</span> &lt; inv (<span class="bi">Real</span>.sqrt (<span class="bi">N</span> * p * q)) * <span class="bi">phi</span> x
+      * exp (((<span class="num">1</span> + <span class="num">1</span>) * log <span class="bi">P</span> + log (pi + pi) + log <span class="bi">N</span> + log p + log q + x * x) * inv (<span class="num">1</span> + <span class="num">1</span>)) :=
+    mul_pos (mul_pos (inv_pos s1) (<span class="bi">phi_pos</span> x)) (exp_pos _)
+  <span class="kw">have</span> key : log <span class="bi">P</span> = log (inv (<span class="bi">Real</span>.sqrt (<span class="bi">N</span> * p * q)) * <span class="bi">phi</span> x
+      * exp (((<span class="num">1</span> + <span class="num">1</span>) * log <span class="bi">P</span> + log (pi + pi) + log <span class="bi">N</span> + log p + log q + x * x) * inv (<span class="num">1</span> + <span class="num">1</span>))) := <span class="kw">by</span>
+    unfold <span class="bi">phi</span>
+    <span class="kw">rw</span> [log_mul (mul_pos (inv_pos s1) (mul_pos (exp_pos _) (inv_pos s2))) (exp_pos _),
+      log_mul (inv_pos s1) (mul_pos (exp_pos _) (inv_pos s2)), log_mul (exp_pos _) (inv_pos s2),
+      log_inv s1, log_inv s2, log_exp, log_exp]
+    <span class="kw">have</span> h1 := <span class="bi">two_inv_half</span> (log (<span class="bi">Real</span>.sqrt (<span class="bi">N</span> * p * q)))
+    <span class="kw">have</span> h3 := <span class="bi">two_inv_half</span> ((<span class="num">1</span> + <span class="num">1</span>) * log <span class="bi">P</span> + log (pi + pi) + log <span class="bi">N</span> + log p + log q + x * x)
+    <span class="kw">have</span> h4 := <span class="bi">two_inv_half</span> (-(x * x))
+    grind
+  <span class="kw">have</span> := congrArg exp key
+  <span class="kw">rw</span> [exp_log hP, exp_log hR] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">exact</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：格點上的指示函數求和<span class="src">Minilib/CLTPrep.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">indicator_sum</span> {cond : Nat → Prop} {g : Nat → <span class="bi">Real</span>} {k0 m n : Nat}
+    (hchar : ∀ k, cond k ↔ (k0 ≤ k ∧ k ≤ k0 + m)) (hle : k0 + m + <span class="num">1</span> ≤ n) :
+    partialSum (<span class="kw">fun</span> k =&gt; (<span class="kw">if</span> cond k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g k) (n + <span class="num">1</span>) = partialSum (<span class="kw">fun</span> i =&gt; g (k0 + i)) (m + <span class="num">1</span>) := <span class="kw">by</span>
+  obtain ⟨r, hr⟩ : ∃ r, n + <span class="num">1</span> = k0 + ((m + <span class="num">1</span>) + r) := ⟨n + <span class="num">1</span> - (k0 + (m + <span class="num">1</span>)), <span class="kw">by</span> <span class="kw">omega</span>⟩
+  <span class="kw">rw</span> [hr, partialSum_split, partialSum_split]
+  <span class="kw">have</span> z1 : partialSum (<span class="kw">fun</span> k =&gt; (<span class="kw">if</span> cond k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g k) k0 = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [partialSum_congr' (v := <span class="kw">fun</span> _ =&gt; <span class="num">0</span>) <span class="kw">fun</span> k hk =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hchar k).mp h; <span class="kw">omega</span>), zero_mul]]
+    <span class="kw">exact</span> <span class="bi">zero_sum</span> k0
+  <span class="kw">have</span> z2 : partialSum (<span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + (m + <span class="num">1</span>) + i) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + (m + <span class="num">1</span>) + i)) r = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [partialSum_congr' (v := <span class="kw">fun</span> _ =&gt; <span class="num">0</span>) <span class="kw">fun</span> k hk =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hchar _).mp h; <span class="kw">omega</span>), zero_mul]]
+    <span class="kw">exact</span> <span class="bi">zero_sum</span> r
+  <span class="kw">have</span> mid : partialSum (<span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + i) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + i)) (m + <span class="num">1</span>)
+      = partialSum (<span class="kw">fun</span> i =&gt; g (k0 + i)) (m + <span class="num">1</span>) :=
+    partialSum_congr' <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span> <span class="kw">rw</span> [ite_eq_left ((hchar _).mpr ⟨<span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩), one_mul]
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> i =&gt; (<span class="kw">fun</span> k =&gt; (<span class="kw">if</span> cond k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g k) (k0 + i)) = <span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + i) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + i) <span class="kw">from</span> <span class="kw">rfl</span>]
+  <span class="kw">have</span> z2' : partialSum (<span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + (m + <span class="num">1</span> + i)) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + (m + <span class="num">1</span> + i))) r = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">have</span> : (<span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + (m + <span class="num">1</span> + i)) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + (m + <span class="num">1</span> + i)))
+        = <span class="kw">fun</span> i =&gt; (<span class="kw">if</span> cond (k0 + (m + <span class="num">1</span>) + i) <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) * g (k0 + (m + <span class="num">1</span>) + i) := <span class="kw">by</span>
+      funext i; <span class="kw">rw</span> [<span class="kw">show</span> k0 + (m + <span class="num">1</span> + i) = k0 + (m + <span class="num">1</span>) + i <span class="kw">by</span> <span class="kw">omega</span>]
+    <span class="kw">rw</span> [<span class="kw">this</span>, z2]
+  <span class="kw">rw</span> [z1, mid, z2', zero_add, add_zero]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">整個證明的長度</div>
+      <p><code>clt_at</code> 是本庫<strong>最長</strong>的定理之一
+      （一百多行）——它做的是「給定 $\varepsilon$，找出 $N$，
+      使得 $n\ge N$ 時誤差小於 $\varepsilon$」。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：CLT 的定量版本<span class="src">Minilib/CLT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">clt_at</span> {a b : <span class="bi">Real</span>} {n : Nat} (hp : <span class="num">0</span> &lt; <span class="bi">B</span>.p) (hq : <span class="num">0</span> &lt; <span class="num">1</span> - <span class="bi">B</span>.p) (hN : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast n)
+    {ρ δ ε2 : <span class="bi">Real</span>}
+    (hh : <span class="num">0</span> &lt; inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+    (hab : inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))) ≤ b - a)
+    (h0 : -(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))) ≤ a)
+    (hn : b &lt; -(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))
+      + natCast n * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+    (hR : ∀ k0 mm : Nat,
+      a &lt; <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+        (inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))) k0 <span class="num">0</span> →
+      <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+        (inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))) k0 <span class="num">0</span> ≤ a + inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))) →
+      <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+        (inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))) k0 mm ≤ b →
+      b &lt; <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+        (inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))) k0 (mm + <span class="num">1</span>) →
+      <span class="bi">LinearOrderedField</span>.abs (partialSum (<span class="kw">fun</span> i =&gt; inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))
+        * phi (<span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p))))
+          (inv (<span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)))) k0 i)) (mm + <span class="num">1</span>) - integral phi a b) ≤ ε2)
+    (hL : ∀ k, k ≤ n →
+      (natCast k - natCast n * <span class="bi">B</span>.p) * (natCast k - natCast n * <span class="bi">B</span>.p)
+        ≤ (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b) * (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b)
+          * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) * natCast n →
+      <span class="bi">LinearOrderedField</span>.abs ((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n k) + (log (pi + pi) + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p))
+        + (natCast k - natCast n * <span class="bi">B</span>.p) * ((natCast k - natCast n * <span class="bi">B</span>.p) * inv (natCast n * <span class="bi">B</span>.p)
+          + (natCast k - natCast n * <span class="bi">B</span>.p) * inv (natCast n * (<span class="num">1</span> - <span class="bi">B</span>.p)))) ≤ δ)
+    (hexp : ∀ y, <span class="bi">LinearOrderedField</span>.abs y ≤ δ → -ρ ≤ exp y - <span class="num">1</span> ∧ exp y - <span class="num">1</span> ≤ ρ) (hρ : <span class="num">0</span> ≤ ρ) :
+    <span class="bi">LinearOrderedField</span>.abs (m.μ (<span class="bi">B</span>.<span class="bi">Ev</span> n <span class="kw">fun</span> k =&gt; a &lt; <span class="bi">B</span>.<span class="bi">xnk</span> n k ∧ <span class="bi">B</span>.<span class="bi">xnk</span> n k ≤ b) - integral phi a b)
+      ≤ ρ * (<span class="bi">LinearOrderedField</span>.abs (integral phi a b) + ε2) + ε2 := <span class="kw">by</span>
+  obtain ⟨k0, mm, hle, l1, l2, l3, l4, hin, hμ⟩ := <span class="bi">B</span>.<span class="bi">clt_block</span> hh hab h0 hn
+  <span class="kw">rw</span> [hμ]
+  <span class="kw">have</span> hRm := hR k0 mm l1 l2 l3 l4
+  generalize hσ : <span class="bi">Real</span>.sqrt (natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) = σ <span class="kw">at</span> *
+  <span class="kw">have</span> hNpq : <span class="num">0</span> &lt; natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) := mul_pos (mul_pos hN hp) hq
+  <span class="kw">have</span> hσσ : σ * σ = natCast n * <span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p) := <span class="kw">by</span> <span class="kw">rw</span> [← hσ]; <span class="kw">exact</span> <span class="bi">Real</span>.mul_self_sqrt (le_of_lt hNpq)
+  <span class="kw">have</span> hσ0 : <span class="num">0</span> &lt; σ := <span class="kw">by</span> <span class="kw">rw</span> [← hσ]; <span class="kw">exact</span> phi_pos.sqrt_pos_of hNpq
+  <span class="kw">have</span> iσ : σ * inv σ = <span class="num">1</span> := mul_inv_cancel σ (<span class="kw">fun</span> e =&gt; hσ0.<span class="num">2</span> e.symm)
+  <span class="cm">-- 每一項 `P = h φ(y) e`</span>
+  <span class="kw">have</span> hterm : ∀ i, i &lt; mm + <span class="num">1</span> → binomP <span class="bi">B</span>.p n (k0 + i)
+      = inv σ * phi (<span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i)
+        * exp (((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi) + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p)
+          + <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i * <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i)
+          * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := binom_eq_phi (<span class="bi">P</span> := binomP <span class="bi">B</span>.p n (k0 + i)) (x := <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i)
+      (<span class="bi">binomP_pos</span> hp hq (<span class="kw">by</span> <span class="kw">omega</span>)) hN hp hq
+    rwa [hσ] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="cm">-- 誤差 `|e − 1| ≤ ρ`</span>
+  <span class="kw">have</span> herr : ∀ i, i &lt; mm + <span class="num">1</span> → -ρ ≤ exp (((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi) + log (natCast n)
+      + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p) + <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i
+        * <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i) * inv (<span class="num">1</span> + <span class="num">1</span>)) - <span class="num">1</span> ∧
+      exp (((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi) + log (natCast n)
+      + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p) + <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i
+        * <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i) * inv (<span class="num">1</span> + <span class="num">1</span>)) - <span class="num">1</span> ≤ ρ := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hy : <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i
+        = (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ := <span class="kw">by</span> unfold <span class="bi">Integral</span>.lat; grind
+    obtain ⟨ya, yb⟩ := hin i hi
+    unfold <span class="bi">xnk</span> <span class="kw">at</span> ya yb; <span class="kw">rw</span> [hσ] <span class="kw">at</span> ya yb
+    <span class="kw">have</span> hxsq := llt_xsq (<span class="bi">N</span> := natCast n) (p := <span class="bi">B</span>.p) (d := natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) hN hp hq
+    <span class="kw">rw</span> [hσ] <span class="kw">at</span> hxsq
+    <span class="cm">-- `(k − np)² ≤ R² pq n`</span>
+    <span class="kw">have</span> hd : (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p)
+        ≤ (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b) * (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b)
+          * (<span class="bi">B</span>.p * (<span class="num">1</span> - <span class="bi">B</span>.p)) * natCast n := <span class="kw">by</span>
+      obtain ⟨y, hyy⟩ : ∃ y, y = (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ := ⟨_, <span class="kw">rfl</span>⟩
+      <span class="kw">have</span> hdy : natCast (k0 + i) - natCast n * <span class="bi">B</span>.p = y * σ := <span class="kw">by</span>
+        <span class="kw">rw</span> [hyy, mul_assoc, <span class="bi">CommRing</span>.mul_comm (inv σ), iσ, mul_one]
+      <span class="kw">rw</span> [← hyy] <span class="kw">at</span> ya yb
+      <span class="kw">have</span> hR0 : <span class="num">0</span> ≤ <span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b := <span class="kw">by</span>
+        <span class="kw">have</span> := abs_nonneg a; <span class="kw">have</span> := abs_nonneg b; grind
+      <span class="kw">have</span> hyR : y * y ≤ (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b)
+          * (<span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b) := <span class="kw">by</span>
+        <span class="kw">have</span> h1 : <span class="bi">LinearOrderedField</span>.abs y ≤ <span class="bi">LinearOrderedField</span>.abs a + <span class="bi">LinearOrderedField</span>.abs b := <span class="kw">by</span>
+          <span class="kw">have</span> := le_abs_self a; <span class="kw">have</span> := neg_le_abs_self a; <span class="kw">have</span> := le_abs_self b; <span class="kw">have</span> := neg_le_abs_self b
+          grind [<span class="bi">LinearOrderedField</span>.abs]
+        <span class="kw">have</span> := mul_le_mul_right h1 (abs_nonneg y)
+        <span class="kw">have</span> := mul_le_mul_right h1 hR0
+        <span class="kw">rw</span> [← <span class="bi">LinearOrderedField</span>.abs_mul, abs_of_nonneg (sq_nonneg y)] <span class="kw">at</span> *
+        grind
+      <span class="kw">have</span> := mul_le_mul_right hyR (le_of_lt hNpq)
+      <span class="kw">rw</span> [hdy, <span class="kw">show</span> y * σ * (y * σ) = y * y * (σ * σ) <span class="kw">by</span> grind, hσσ]; grind
+    <span class="kw">have</span> hl := hL (k0 + i) (<span class="kw">by</span> <span class="kw">omega</span>) hd
+    <span class="kw">rw</span> [hxsq] <span class="kw">at</span> hl
+    <span class="kw">rw</span> [hy]
+    <span class="kw">apply</span> hexp
+    <span class="kw">have</span> hi2 : <span class="num">0</span> &lt; inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) := inv_pos (<span class="kw">by</span> grind)
+    <span class="kw">have</span> hi21 : inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) ≤ <span class="num">1</span> := <span class="kw">by</span>
+      <span class="kw">have</span> := inv_le_inv zero_lt_one (<span class="kw">show</span> (<span class="num">1</span> : <span class="bi">Real</span>) ≤ <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind); rwa [<span class="bi">LinearOrderedField</span>.inv_one] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [<span class="bi">LinearOrderedField</span>.abs_mul, abs_of_nonneg (le_of_lt hi2)]
+    <span class="kw">have</span> := mul_le_mul_right hi21 (abs_nonneg ((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi)
+      + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p) + (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ
+        * ((natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ)))
+    <span class="kw">have</span> e : (<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi) + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p)
+        + (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ * ((natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ)
+        = (<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + (log (pi + pi) + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p))
+          + (natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ * ((natCast (k0 + i) - natCast n * <span class="bi">B</span>.p) * inv σ) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [e] <span class="kw">at</span> <span class="kw">this</span> ⊢
+    grind
+  <span class="kw">have</span> hsum := partialSum_congr' (v := <span class="kw">fun</span> i =&gt; (inv σ * phi (<span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i))
+      * exp (((<span class="num">1</span> + <span class="num">1</span>) * log (binomP <span class="bi">B</span>.p n (k0 + i)) + log (pi + pi) + log (natCast n) + log <span class="bi">B</span>.p + log (<span class="num">1</span> - <span class="bi">B</span>.p)
+        + <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i * <span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i)
+        * inv (<span class="num">1</span> + <span class="num">1</span>))) (n := mm + <span class="num">1</span>) hterm
+  <span class="kw">rw</span> [hsum]
+  <span class="kw">have</span> hc := <span class="bi">sum_mult_close</span> (t := <span class="kw">fun</span> i =&gt; inv σ * phi (<span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i))
+    (mm + <span class="num">1</span>) (<span class="kw">fun</span> i _ =&gt; le_of_lt (mul_pos (inv_pos hσ0) (phi_pos _))) herr
+  generalize partialSum (<span class="kw">fun</span> i =&gt; inv σ * phi (<span class="bi">Integral</span>.lat (-(natCast n * <span class="bi">B</span>.p) * inv σ) (inv σ) k0 i)) (mm + <span class="num">1</span>) = <span class="bi">T</span>
+    <span class="kw">at</span> hc hRm
+  <span class="kw">have</span> := mul_le_mul_right (<span class="kw">show</span> <span class="bi">T</span> ≤ <span class="bi">LinearOrderedField</span>.abs (integral phi a b) + ε2 <span class="kw">by</span>
+    <span class="kw">have</span> := le_abs_self (integral phi a b); grind [<span class="bi">LinearOrderedField</span>.abs]) hρ
+  grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>11.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Bernoulli 過程</strong>：每步成功機率 $p$，且對「由前 $n$ 步決定」的事件獨立。</li>
+      <li>$P(\mathrm{Sev}(n,k))=C(n,k)p^k(1-p)^{n-k}$——把代數與機率接起來。</li>
+      <li><strong>期望的遞迴</strong> $E_{n+1}g = E_n[(1-p)g+pg(\cdot+1)]$ 是核心引擎。</li>
+      <li>$E[S_n-np]=0$，$E[(S_n-np)^2]=np(1-p)$，$E[(S_n-np)^4]\le 3n^2$。</li>
+      <li><strong>四階 Markov 不等式</strong>：$t^4P(|S_n-np|\ge t)\le3n^2$。</li>
+      <li><strong>中央極限定理</strong>：標準化後趨近 $\int\varphi$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch10.html"><span class="lbl">← 第 10 章</span>弱大數法則</a>
+<a class="next" href="ch12.html"><span class="lbl">第 12 章 →</span>隨機漫步與 Lebesgue 測度</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html" class="active"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,196 @@
+<section class="sec" id="s1">
+  <h2>4.1 Laplace 展開 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">用「刪掉一行一列」的方式，把大行列式變成小行列式。</p>
+
+    {{lean:dt_file_head|對照：Det.lean 的檔頭}}
+
+    {{lean:dt_file_head|對照：Det.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（子式）</div>
+      <p>刪掉第 $0$ 列與第 $j$ 行之後剩下的矩陣，記作 $M_{0j}$。</p>
+    </div>
+
+    {{lean:dt_minor|對照：子式}}
+
+    <div class="box def">
+      <div class="hd">定義（一般行列式）</div>
+      <p>沿第一列展開：</p>
+      <div class="math-block">$$\det A = \sum_{j&lt;n} (-1)^j\, A_{0j}\,\det(M_{0j}).$$</div>
+      <p>其中 $0\times0$ 矩陣的行列式定為 $1$。</p>
+    </div>
+
+    {{lean:dt_det|對照：一般行列式的定義（沿第一列展開）}}
+
+    <div class="box note">
+      <div class="hd">兩個技術引理</div>
+      <p>把和拆成「第一項 + 其餘」：以及有限積（三角矩陣的行列式要用到）。</p>
+    </div>
+
+    {{lean:dt_sumFin_succ|對照：把和拆成第一項加其餘}}
+
+    {{lean:dt_prodFin|對照：有限積}}
+
+    <div class="box note">
+      <div class="hd">「跳過一個索引」的技巧</div>
+      <p>刪掉第 $j$ 行，剩下的是「原來的第 $j+1, j+2, \dots$ 行」。
+      本庫用 <code>skip</code> 實作這個「往後挪一位」：</p>
+    </div>
+
+    {{lean:dt_skip|對照：跳過一個索引}}
+
+    <div class="box note">
+      <div class="hd">為什麼用 Laplace 展開定義</div>
+      <p>因為它<strong>遞迴</strong>：$n\times n$ 的行列式由 $(n-1)\times(n-1)$ 的定義出來，
+      最後到 $0\times0$ 的 $1$。</p>
+      <p>這在 Lean 裡非常自然——<code>det</code> 就是對 $n$ 的結構遞迴。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">與小維度公式一致</div>
+      <p>一般定義算出來的 $2\times2$、$3\times3$ 行列式，正是我們熟悉的
+      $ad-bc$ 與 Sarrus 公式：</p>
+    </div>
+
+    {{lean:dt_det_two|對照：一般行列式與 2×2 公式一致}}
+
+    {{lean:dt_det_three|對照：一般行列式與 3×3 公式一致}}
+
+    <div class="box ex">
+      <div class="hd">2×2 的行列式</div>
+      <div class="math-block">$$\det\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix} = ad-bc.$$</div>
+    </div>
+
+    {{lean:mx_det2|對照：2×2 行列式}}
+
+    <div class="box ex">
+      <div class="hd">3×3 的行列式（Sarrus）</div>
+      <div class="math-block">$$\det\begin{pmatrix}a&amp;b&amp;c\\d&amp;e&amp;f\\g&amp;h&amp;i\end{pmatrix}
+      = aei+bfg+cdh-ceg-bdi-afh.$$</div>
+    </div>
+
+    {{lean:mx_det3|對照：3×3 行列式（Sarrus）}}
+
+    {{lean:mx_det3_transpose|對照：det(Aᵀ) = det(A)（3×3）}}
+
+    <div class="box note">
+      <div class="hd">換個角度看 3×3 行列式</div>
+      <p>把 3×3 矩陣看成「三個列向量」，行列式就是它們的三項式。
+      這個觀點會在第 5 章開出花：<strong>多線性</strong>與<strong>交錯性</strong>。</p>
+    </div>
+
+    {{lean:mx_detRows|對照：以三個列向量表示的行列式}}
+
+    {{lean:mx_mul_row|對照：AB 的第 i 列是 B 各列的線性組合}}
+
+    {{lean:mx_detRows_lc_left|對照：列的多線性（3×3 試點）}}
+
+    {{lean:mx_detRows_self_left|對照：兩列相同為零（3×3 試點）}}
+
+    {{lean:mx_detRows_swap_left|對照：交換兩列變號（3×3 試點）}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 逐列的線性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">行列式對每一列都是線性的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（換列）</div>
+      <p><code>updateRow A r u</code>：把 $A$ 的第 $r$ 列換成向量 $u$，其他列不動。</p>
+    </div>
+
+    {{lean:dt_updateRow|對照：換列}}
+
+    <div class="box thm">
+      <div class="hd">定理（對每一列都線性）</div>
+      <p>$$\det\bigl(\dots,\, c\,u+v,\, \dots\bigr) = c\,\det(\dots,u,\dots) + \det(\dots,v,\dots).$$</p>
+    </div>
+
+    {{lean:dt_det_update_row|對照：行列式對每一列都線性}}
+
+    <div class="box note">
+      <div class="hd">為什麼「每一列都線性」是關鍵</div>
+      <p>因為它讓我們可以<strong>展開</strong>：把一列寫成標準基底的線性組合，
+      行列式就變成<strong>幾個小行列式的線性組合</strong>。</p>
+      <p>第 5 章會看到，這個「多線性 + 交錯性」足以<strong>唯一決定</strong>行列式——
+      這是整個理論最深刻的部分。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（某列為零）</div>
+      <p>若 $A$ 的某列全為零，則 $\det A = 0$。</p>
+    </div>
+
+    {{lean:dt_det_zero_row|對照：某列為零 ⇒ 行列式為零}}
+
+    <div class="box thm">
+      <div class="hd">推論（第一列為零）</div>
+      <p>若第一列全為零，則 $\det A = 0$。</p>
+    </div>
+
+    {{lean:dt_det_first_col_zero|對照：第一列為零 ⇒ 行列式為零}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 三角矩陣與單位矩陣 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的矩陣，行列式最好算。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $A$ 是<strong>下三角</strong>矩陣，則</p>
+      <div class="math-block">$$\det A = \prod_{i&lt;n} A_{ii}.$$</div>
+      <p>對<strong>上三角</strong>矩陣也一樣。</p>
+    </div>
+
+    {{lean:dt_det_lower_triangular|對照：下三角矩陣的行列式}}
+
+    {{lean:dt_det_upper_triangular|對照：上三角矩陣的行列式}}
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>$$\det I = 1.$$</p>
+    </div>
+
+    {{lean:dt_det_one|對照：det I = 1}}
+
+    <div class="box note">
+      <div class="hd">這個推論不是白送的</div>
+      <p>它需要<strong>歸納</strong>：對 $n$ 歸納，用第一列展開——
+      只有 $j=0$ 那一項非零，剩下的是同樣形狀的 $(n-1)\times(n-1)$ 下三角矩陣。</p>
+      <p>注意本庫的 <code>det_one</code> 用的是<strong>下三角</strong>版本，
+      而單位矩陣顯然是下三角的。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（某列乘以 $c$）</div>
+      <p>把 $A$ 的第 $r$ 列全部乘以 $c$，行列式也乘以 $c$。</p>
+    </div>
+
+    {{lean:dt_det_scale_row|對照：某列乘 c ⇒ 行列式乘 c}}
+
+    <div class="box ex">
+      <div class="hd">例：$2\times2$ 的單位矩陣</div>
+      <div class="math-block">$$\det\begin{pmatrix}1&amp;0\\0&amp;1\end{pmatrix} = 1\cdot1 - 0\cdot0 = 1.$$</div>
+    </div>
+
+    {{lean:mx_det2_one|對照：2×2 單位矩陣的行列式}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>一般行列式</strong>：沿第一列的 Laplace 展開（遞迴定義）。</li>
+      <li>子式 = 刪掉一行一列；<code>skip</code> 實作「往後挪一位」。</li>
+      <li><strong>逐列線性</strong>：換成 $cu+v$ → 行列式分成兩項。</li>
+      <li><strong>三角矩陣</strong>：行列式 = 對角線乘積；因此 $\det I = 1$。</li>
+      <li>一般定義與 $2\times2$、$3\times3$ 的熟悉公式<strong>一致</strong>。</li>
+    </ul>
+  </div>
+</section>

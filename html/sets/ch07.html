@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　Schröder–Bernstein 定理 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="把存在雙射化成存在不動點">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 7 章　Schröder–Bernstein 定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 定理敘述 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「大小相同」的一個非常優雅的刻劃。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Schröder–Bernstein）</div>
+      <p>若 $f:\alpha\to\beta$ 與 $g:\beta\to\alpha$ 都是<strong>單射</strong>，
+      則存在<strong>雙射</strong> $h:\alpha\to\beta$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Schröder–Bernstein 定理<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">schroeder_bernstein</span> {f : α → β} {g : β → α} (hf : <span class="bi">Function</span>.<span class="bi">Injective</span> f)
+    (hg : <span class="bi">Function</span>.<span class="bi">Injective</span> g) : ∃ h : α → β, <span class="bi">Fn</span>.<span class="bi">Bijective</span> h := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">S</span> := <span class="bi">lfp</span> (<span class="bi">sbMap</span> f g)
+  <span class="kw">have</span> hS : <span class="bi">sbMap</span> f g <span class="bi">S</span> = <span class="bi">S</span> := <span class="bi">lfp_fixed</span> (<span class="bi">sbMap_mono</span> f g)
+  <span class="cm">-- `a ∉ S` ⇒ `a = g b`，其中 `b ∉ f(S)`</span>
+  <span class="kw">have</span> hout : ∀ a, ¬ a ∈ <span class="bi">S</span> → ∃ b, ¬ b ∈ <span class="bi">Set</span>.image f <span class="bi">S</span> ∧ g b = a := <span class="kw">fun</span> a ha =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hno =&gt; ha ?_
+    <span class="kw">rw</span> [← hS]
+    <span class="kw">intro</span> ⟨b, hb, hba⟩
+    <span class="kw">exact</span> hno ⟨b, hb, hba⟩
+  <span class="kw">let</span> ginv : α → β := <span class="kw">fun</span> a =&gt; <span class="kw">if</span> h : a ∈ <span class="bi">S</span> <span class="kw">then</span> f a <span class="kw">else</span> <span class="bi">Classical</span>.choose (hout a h)
+  <span class="kw">have</span> hginv_out : ∀ a (h : ¬ a ∈ <span class="bi">S</span>), ginv a = <span class="bi">Classical</span>.choose (hout a h) := <span class="kw">fun</span> a h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="kw">if</span> h' : a ∈ <span class="bi">S</span> <span class="kw">then</span> f a <span class="kw">else</span> _) = _
+    split
+    · next h' =&gt; <span class="kw">exact</span> absurd h' h
+    · <span class="kw">rfl</span>
+  <span class="kw">have</span> hginv_in : ∀ a, a ∈ <span class="bi">S</span> → ginv a = f a := <span class="kw">fun</span> a h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="kw">if</span> h' : a ∈ <span class="bi">S</span> <span class="kw">then</span> f a <span class="kw">else</span> _) = _
+    split
+    · <span class="kw">rfl</span>
+    · next h' =&gt; <span class="kw">exact</span> absurd h h'
+  <span class="kw">refine</span> ⟨ginv, <span class="kw">fun</span> a a' heq =&gt; ?_, <span class="kw">fun</span> b =&gt; ?_⟩
+  · <span class="cm">-- 單射</span>
+    by_cases ha : a ∈ <span class="bi">S</span> &lt;;&gt; by_cases ha' : a' ∈ <span class="bi">S</span>
+    · <span class="kw">rw</span> [hginv_in a ha, hginv_in a' ha'] <span class="kw">at</span> heq; <span class="kw">exact</span> hf heq
+    · exfalso
+      <span class="kw">rw</span> [hginv_in a ha, hginv_out a' ha'] <span class="kw">at</span> heq
+      <span class="kw">exact</span> (<span class="bi">Classical</span>.choose_spec (hout a' ha')).left (heq ▸ ⟨a, ha, <span class="kw">rfl</span>⟩)
+    · exfalso
+      <span class="kw">rw</span> [hginv_out a ha, hginv_in a' ha'] <span class="kw">at</span> heq
+      <span class="kw">exact</span> (<span class="bi">Classical</span>.choose_spec (hout a ha)).left (heq ▸ ⟨a', ha', <span class="kw">rfl</span>⟩)
+    · <span class="kw">rw</span> [hginv_out a ha, hginv_out a' ha'] <span class="kw">at</span> heq
+      <span class="kw">rw</span> [← (<span class="bi">Classical</span>.choose_spec (hout a ha)).right, ← (<span class="bi">Classical</span>.choose_spec (hout a' ha')).right,
+        heq]
+  · <span class="cm">-- 滿射</span>
+    by_cases hb : b ∈ <span class="bi">Set</span>.image f <span class="bi">S</span>
+    · obtain ⟨a, ha, hab⟩ := hb
+      <span class="kw">exact</span> ⟨a, <span class="kw">by</span> <span class="kw">rw</span> [hginv_in a ha, hab]⟩
+    · <span class="kw">have</span> hgb : ¬ g b ∈ <span class="bi">S</span> := <span class="kw">by</span>
+        <span class="kw">rw</span> [← hS]
+        <span class="kw">intro</span> hc
+        <span class="kw">exact</span> hc ⟨b, hb, <span class="kw">rfl</span>⟩
+      <span class="kw">refine</span> ⟨g b, ?_⟩
+      <span class="kw">rw</span> [hginv_out (g b) hgb]
+      <span class="kw">exact</span> hg (<span class="bi">Classical</span>.choose_spec (hout (g b) hgb)).right</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理不平凡</div>
+      <p>它說：只要你能「兩邊都塞得進去」，就一定有一個精確的一一對應。</p>
+      <p>而在<strong>無窮</strong>的情況下，「塞得進去」與「剛好一樣大」並不等價——
+      這在集合論裡是深刻的事（它區分了 $\aleph_0$ 與各種無窮基數）。</p>
+      <p>本庫的證明用了<strong>最小不動點</strong>：把問題化成一个固定點問題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 證明的 idea：化成固定點問題 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p>證明的策略是：找一個集合 $S\subseteq\alpha$，
+    使得「$S$ 內的元素用 $f$ 配對，$S$ 外的元素用 $g^{-1}$ 配對」能配得上。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Schröder–Bernstein 用的映射）</div>
+      <p>$$F(S) = \Bigl(g\bigl((f(S))^c\bigr)\Bigr)^c.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Schröder–Bernstein 用的映射<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">sbMap</span> (f : α → β) (g : β → α) (<span class="bi">S</span> : <span class="bi">Set</span> α) : <span class="bi">Set</span> α :=
+  <span class="bi">Set</span>.compl (<span class="bi">Set</span>.image g (<span class="bi">Set</span>.compl (<span class="bi">Set</span>.image f <span class="bi">S</span>)))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">讀懂這個公式</div>
+      <p>$F(S)$ 是「那些<strong>不是</strong> $g$ 把 $(f(S))^c$ 裡的東西帶來的元素」。</p>
+      <p>直覺：$S$ 裡的元素由 $f$ 配對，於是 $f(S)$ 裡的元素已被佔用；
+      $S$ 外的元素要由 $g$ 配對，$g$ 的值域不能落在 $f(S)$ 裡（否則重複）。</p>
+      <p>所以 $S$ 必須滿足：$S^c$ 恰好是那些「可以由 $g$ 配到、且不在 $f(S)$ 裡」的點。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$F$ 是單調的）</div>
+      <p>$F$ 是單調映射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：該映射是單調的<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sbMap_mono</span> (f : α → β) (g : β → α) : <span class="bi">Monotone</span> (<span class="bi">sbMap</span> f g) := <span class="kw">fun</span> _ _ h =&gt;
+  <span class="bi">compl_subset_compl</span> (<span class="bi">Set</span>.image_mono (<span class="bi">compl_subset_compl</span> (<span class="bi">Set</span>.image_mono h)))</code></pre>
+</details>
+
+    <p>單調性來自「像與原像都保持包含」，再套上「補集反序」：</p>
+
+    <details class="lean">
+<summary>對照：補集反序<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_subset_compl</span> {s t : <span class="bi">Set</span> α} (h : s ⊆ t) : <span class="bi">Set</span>.compl t ⊆ <span class="bi">Set</span>.compl s :=
+  <span class="kw">fun</span> _ ha hs =&gt; ha (h hs)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這裡用到了第 3 章</div>
+      <p>「補集反序」是第 1 章的包含性質的直接推論；
+      「像保持包含」是第 3 章的 <code>image_mono</code>。</p>
+      <p>於是整個證明把三章的內容串了起來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 完成證明 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p>由 Knaster–Tarski（第 6 章），取 $S=\mathrm{lfp}\,F$，則 $F(S)=S$。</p>
+
+    <p>從 $F(S)=S$ 可以推出關鍵性質：</p>
+    <div class="math-block">$$a\notin S \;\Longrightarrow\; \exists b,\ b\notin f(S) \text{ 且 } g(b)=a.$$</div>
+
+    <p>也就是說：每個 $S$ 外的元素 $a$，都能由某個 $b$ 經 $g$ 配到，
+    而那個 $b$ 不在 $f(S)$ 裡（所以不會與 $S$ 內的元素重複）。</p>
+
+    <p>於是定義</p>
+    <div class="math-block">$$h(a) = \begin{cases}
+    f(a) &amp; a\in S,\\
+    g^{-1}(a) &amp; a\notin S.
+    \end{cases}$$</div>
+
+    <p>證明 $h$ 是雙射需要兩個方向：</p>
+
+    <div class="box note">
+      <div class="hd">單射性</div>
+      <p>分四種情形（$a,a'$ 都在 $S$、都在 $S^c$、一個在一個不在）。
+      關鍵是「$S$ 內的元素用 $f$、$S$ 外的用 $g^{-1}$」這兩條路徑<strong>不會撞</strong>——
+      由 $F(S)=S$ 保證。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">滿射性</div>
+      <p>給定 $b$：若 $b\in f(S)$，取 $a\in S$ 使 $f(a)=b$；
+      否則 $g(b)\notin S$（由 $F(S)=S$），取 $a=g(b)$，
+      用 $g$ 的單射性得 $h(a)=b$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">整個證明的策略</div>
+      <p><strong>把「存在雙射」化成「存在不動點」</strong>——
+      而不動點由 Knaster–Tarski 保證存在。</p>
+      <p>這是一個非常典型的策略：
+      當一個問題的解「難以直接構造」時，
+      把它化成一個有唯一性定理的固定點問題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Schröder–Bernstein</strong>：兩個方向的單射 $\Rightarrow$ 存在雙射。</li>
+      <li>證明：構造單調映射 $F(S)=\bigl(g((f(S))^c)\bigr)^c$，
+      取其最小不動點 $S$。</li>
+      <li>在 $S$ 上用 $f$、在 $S^c$ 上用 $g^{-1}$ 拼出雙射。</li>
+      <li>策略：把「存在性」化成「不動點存在性」。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>Knaster–Tarski 不動點定理</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>可數性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html" class="active"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

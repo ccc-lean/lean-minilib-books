@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　縮放與相似 — 幾何學：從座標到定理</title>
+<meta name="description" content="縮放對內積與距離的影響、相似變換、不失一般性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 7 章　縮放與相似</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 縮放 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">把所有座標乘上一個數——這就是「相似變換」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（縮放）</div>
+      <p>$$\mathrm{scale}(c, u) = (c\,u_1,\; c\,u_2).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：縮放的定義<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">scale</span> (c : <span class="bi">Real</span>) (u : <span class="bi">Point</span>) : <span class="bi">Point</span> := (c * u.<span class="num">1</span>, c * u.<span class="num">2</span>)</code></pre>
+</details>
+
+    <p>縮放是<strong>線性</strong>的：</p>
+    <div class="math-block">$$\mathrm{scale}(c,\; u+v) = \mathrm{scale}(c,u) + \mathrm{scale}(c,v).$$</div>
+
+    <div class="box note">
+      <div class="hd">$c=1$ 是恆等、$c=0$ 是塌縮</div>
+      <p>縮放 $c=1$ 什麼都不做；$c=0$ 把所有點送到原點。
+      $c=-1$ 是<strong>中心對稱</strong>（把圖形翻轉 $180^\circ$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 縮放怎樣影響內積與距離 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">長度乘上 $|c|$，角度不變。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{scale}(c,u)\cdot\mathrm{scale}(c,v) = c^2\,(u\cdot v), \qquad
+      \mathrm{distSq}(\mathrm{scale}(c,p),\mathrm{scale}(c,q)) = c^2\,\mathrm{distSq}(p,q).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：縮放對內積的影響<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_scale_left</span> (c : <span class="bi">Real</span>) (u v : <span class="bi">Point</span>) :
+    <span class="bi">dot</span> (<span class="bi">scale</span> c u) v = c * <span class="bi">dot</span> u v := <span class="kw">by</span>
+  <span class="kw">cases</span> u <span class="kw">with</span>
+  | mk u1 u2 =&gt;
+    <span class="kw">cases</span> v <span class="kw">with</span>
+    | mk v1 v2 =&gt;
+      <span class="kw">show</span> c * u1 * v1 + c * u2 * v2 = c * (u1 * v1 + u2 * v2)
+      <span class="kw">rw</span> [mul_assoc, mul_assoc, ← left_distrib]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：縮放對距離平方的影響<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">distSq_scale</span> (c : <span class="bi">Real</span>) (p q : <span class="bi">Point</span>) :
+    <span class="bi">distSq</span> (<span class="bi">scale</span> c p) (<span class="bi">scale</span> c q) = c * c * <span class="bi">distSq</span> p q := <span class="kw">by</span>
+  <span class="kw">cases</span> p <span class="kw">with</span>
+  | mk p1 p2 =&gt;
+    <span class="kw">cases</span> q <span class="kw">with</span>
+    | mk q1 q2 =&gt;
+      <span class="kw">show</span> <span class="bi">Ring</span>.sq (c * p1 - c * q1) + <span class="bi">Ring</span>.sq (c * p2 - c * q2)
+          = c * c * (<span class="bi">Ring</span>.sq (p1 - q1) + <span class="bi">Ring</span>.sq (p2 - q2))
+      <span class="kw">rw</span> [← mul_sub c p1 q1, ← mul_sub c p2 q2, sq_mul, sq_mul, ← left_distrib]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這就是「相似」的定義</div>
+      <p>兩個圖形<strong>相似</strong>，若其中一個是另一個的縮放（加上平移與旋轉）。</p>
+      <p>關鍵性質：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>長度</strong>乘上 $|c|$（因為 $\mathrm{dist}^2$ 乘 $c^2$）；</li>
+        <li><strong>角度</strong>不變（因為內積與兩個長度<em>同時</em>乘上 $c^2$，比值不變）。</li>
+      </ul>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：相似三角形的面積比</div>
+      <p>相似比為 $c$ 的兩個三角形，長度比是 $c$，面積比就是 $c^2$。</p>
+      <p>在本庫的座標法裡，這可以直接從<strong>外積</strong>得到：
+      外積是「有向面積」，而 $\mathrm{scale}(c,u)\times\mathrm{scale}(c,v) = c^2(u\times v)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 縮放保持共線 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $p,q,r$ 共線，則 $\mathrm{scale}(c,p),\mathrm{scale}(c,q),\mathrm{scale}(c,r)$ 也共線。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：縮放保持共線<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">collinear_scale</span> (c : <span class="bi">Real</span>) (p q r : <span class="bi">Point</span>) (h : <span class="bi">collinear</span> p q r) :
+    <span class="bi">collinear</span> (<span class="bi">scale</span> c p) (<span class="bi">scale</span> c q) (<span class="bi">scale</span> c r) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">cross</span> (<span class="bi">subP</span> (<span class="bi">scale</span> c q) (<span class="bi">scale</span> c p)) (<span class="bi">subP</span> (<span class="bi">scale</span> c r) (<span class="bi">scale</span> c p)) = <span class="num">0</span>
+  <span class="kw">rw</span> [<span class="bi">subP_scale</span>, <span class="bi">subP_scale</span>, <span class="bi">cross_scale_left</span>, <span class="bi">cross_scale_right</span>, h,
+    <span class="bi">Ring</span>.mul_zero, <span class="bi">Ring</span>.mul_zero]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的用處</div>
+      <p>它讓我們可以<strong>不失一般性地</strong>做正規化——
+      例如把某個點縮放到原點、或把某條線段的長度縮放到 $1$。</p>
+      <p>這是幾何論證中最常用的技巧之一：「我們先假設三角形是等腰的
+      （不失一般性，因為可以縮放）」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 縮放的組合 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">平移、縮放、旋轉——三種基本變換。</p>
+
+    <table class="vt">
+      <thead><tr><th>變換</th><th>公式</th><th>保持什麼</th></tr></thead>
+      <tbody>
+        <tr><td>平移</td><td class="mono">$u \mapsto u + t$</td><td>長度、角度、共線</td></tr>
+        <tr><td>縮放</td><td class="mono">$u \mapsto c\,u$</td><td>角度、共線（長度乘 $|c|$）</td></tr>
+        <tr><td>旋轉</td><td class="mono">$u \mapsto (c\,u_1 - s\,u_2,\; s\,u_1 + c\,u_2)$，$c^2+s^2=1$</td><td>長度、角度、共線</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">平移與縮放都保持「共線」；旋轉也保持</div>
+      <p>第 10 章會證明更強的結論：<strong>旋轉保持曲率</strong>——
+      也就是說，這些變換不只保持形狀，還保持「彎的程度」。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">為什麼旋轉要用 $(c,s)$ 且 $c^2+s^2=1$？</div>
+      <p>因為那正是「旋轉矩陣」：把 $(1,0)$ 轉成 $(c,s)$，
+      而 $c^2+s^2=1$ 保證<strong>長度不變</strong>（圓周上的點）。</p>
+      <p>第 10 章會看到，這個條件同時保證<strong>曲率不變</strong>——
+      因為曲率的分母（速度的三次方）與分子會同時變化。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>縮放 $u \mapsto c\,u$ 是線性變換；$c=1$ 恆等、$c=-1$ 中心對稱。</li>
+      <li>$\mathrm{scale}(c,u)\cdot\mathrm{scale}(c,v) = c^2(u\cdot v)$；
+      距離平方也乘 $c^2$。</li>
+      <li>所以：<strong>長度乘 $|c|$、角度不變</strong>——這就是「相似」。</li>
+      <li>縮放保持共線 ⇒ 可以「不失一般性」做正規化。</li>
+      <li>基本變換：平移、縮放、旋轉；後面會證明旋轉連曲率都保持。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>餘弦定理</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>中點與外心</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html" class="active"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

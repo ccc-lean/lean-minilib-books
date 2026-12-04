@@ -1,0 +1,122 @@
+<section class="sec" id="s1">
+  <h2>4.1 連續的直覺 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「連續」的意思是：畫不出斷點。</p>
+
+    <p>想想下列三種情形：</p>
+    <div class="math-block">$$
+    f(x) = x^2 \qquad\quad
+    g(x) = \begin{cases} x &amp; x &lt; 0\\ x + 1 &amp; x \ge 0\end{cases}
+    \qquad\quad
+    h(x) = \frac{1}{x} \quad (x \ne 0)
+    $$</div>
+    <ul>
+      <li>$f$ 是連續的——沒有斷點。</li>
+      <li>$g$ 在 $x = 0$ 有一個<strong>跳躍</strong>，所以不連續。</li>
+      <li>$h$ 在 $x = 0$ 有一個<strong>無窮大的斷點</strong>，所以不連續。</li>
+    </ul>
+    <p>要把「沒有斷點」翻成嚴格語言，最自然的做法是：<strong>極限存在而且等於函數值</strong>。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 連續的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">極限存在且等於函數在該點的值。</p>
+
+    <div class="box def">
+      <div class="hd">定義（在 $a$ 連續）</div>
+      <p>$f$ 在 $a$ 連續 ⇔ $\displaystyle\lim_{x \to a} f(x) = f(a)$。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（在 $[a,b]$ 上連續）</div>
+      <p>$f$ 在 $[a,b]$ 上連續 ⇔ 對每個 $x \in [a,b]$，$f$ 都在 $x$ 連續。</p>
+    </div>
+
+    <p>注意這兩者<strong>在端點的意義不同</strong>：在 $a = a$ 處只需要「右極限 = $f(a)$」，
+    在 $b = b$ 處只需要「左極限 = $f(b)$」。用 $\varepsilon$-$\delta$ 寫出來，
+    在端點處把 $|x - a| &lt; \delta$ 改成 $a \le x &lt; a + \delta$ 就好了。</p>
+
+    <div class="box note">
+      <div class="hd">連續性的三種說法</div>
+      <p>對內點 $a$，以下三件事等價：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\lim_{x\to a} f(x) = f(a)$；</li>
+        <li>$\forall\varepsilon>0\ \exists\delta>0:\ 0&lt;|x-a|&lt;\delta \Rightarrow |f(x)-f(a)|&lt;\varepsilon$；</li>
+        <li>$f$ 在 $a$ 連續。</li>
+      </ol>
+      <p>第 (2) 項是「$f$ 把 $a$ 附近的點映到 $f(a)$ 附近」——這是<strong>連續映射保持接近性</strong>的意思。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$f(x) = x^2$ 在每個實數處連續</div>
+      <p>任給 $\varepsilon>0$，取 $\delta = \min\bigl(1,\ \varepsilon/(1+2|a|)\bigr)$。
+      當 $|x-a|&lt;\delta$ 時，</p>
+      <div class="math-block">$$|x^2 - a^2| = |x-a|\,|x+a| \le |x-a|\bigl(|x-a|+2|a|\bigr) &lt; \delta\bigl(\delta+2|a|\bigr) \le \delta\bigl(1+2|a|\bigr) \le \varepsilon.$$</div>
+      <p>（用到了 $\delta \le 1 \Rightarrow \delta^2 \le \delta$，避免把 $|a|$ 分成「小／大」兩種情形討論。）</p>
+    </div>
+
+    <h3>連續函數的運算</h3>
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f, g$ 在 $a$ 連續，則 $f + g$、$f - g$、$f\cdot g$、$f/g$（$g(a)\ne0$）都在 $a$ 連續；
+      若 $g$ 在 $f(a)$ 連續，則 $g \circ f$ 在 $a$ 連續。</p>
+    </div>
+    <p>這直接來自第 3 章的極限代數律：</p>
+    <div class="math-block">$$
+    \lim_{x\to a}(f+g)(x) = \lim_{x\to a}f(x) + \lim_{x\to a}g(x) = f(a) + g(a) = (f+g)(a).
+    $$</div>
+
+    {{lean:cont_def|對照：連續的定義}}
+
+    {{lean:cont_on|對照：區間上連續的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼連續性值得單獨一章？</div>
+      <p>因為它是<strong>整個實分析的核心假設</strong>。第 6、7 章的每個大定理
+      （均值定理、極值定理、介值定理）都要求「在閉區間上連續」。
+      第 10 章的黎曼積分也以連續性為主要場合。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 可微蘊含連續 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">導數存在的地方一定連續。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f$ 在 $a$ 可微，則 $f$ 在 $a$ 連續。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>關鍵是把 $f(x) - f(a)$ 改寫成「差商 × $(x-a)$」：</p>
+    <div class="math-block">$$f(x) - f(a) = \frac{f(x)-f(a)}{x-a}\,(x - a) \qquad (x \ne a).$$</div>
+    <p>可微表示差商 $\dfrac{f(x)-f(a)}{x-a} \to f'(a)$，所以差商在 $a$ 附近是<strong>有界的</strong>
+    （比如 $|差商| \le |f'(a)| + 1$）。而 $|x-a| \to 0$。
+    兩個有界因子相乘趨近 $0$，所以 $f(x) - f(a) \to 0$，即 $f(x) \to f(a)$。</p>
+
+    <div class="box note">
+      <div class="hd">反過來不成立</div>
+      <p>$f(x) = |x|$ 在 $0$ 連續但不可微（左導數 $-1$、右導數 $1$）。
+      所以「可微 $\Rightarrow$ 連續」，但「連續 $\not\Rightarrow$ 可微」。</p>
+    </div>
+
+    {{lean:deriv_cont|對照：可微 ⇒ 連續}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$f$ 在 $a$ 連續 ⇔ $\lim_{x\to a}f(x) = f(a)$。</li>
+      <li>「在 $[a,b]$ 上連續」＝ 每個點都連續，端點用單邊極限。</li>
+      <li>連續函數的和、積、商（分母非零）、複合都連續。</li>
+      <li><strong>可微 ⇒ 連續</strong>（但反之不成立）。</li>
+      <li>連續性是後面所有大定理的前提條件，值得記牢。</li>
+    </ul>
+  </div>
+</section>

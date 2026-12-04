@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　單射、滿射、雙射 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="合成保持性質、反函數、雙射等於有反函數">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 4 章　單射、滿射、雙射</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 單射、滿射、雙射 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$f$ 有多厲害」的三個級別。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$f$ 是<strong>單射</strong>（injective）：$f(a)=f(b)\Rightarrow a=b$——不撞。</li>
+        <li>$f$ 是<strong>滿射</strong>（surjective）：每個 $b$ 都撞得到——不漏。</li>
+        <li>$f$ 是<strong>雙射</strong>（bijective）：既不撞也不漏——一一對應。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：Function.lean 的檔頭<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Function</span>
+
+函數的基本性質：單射、滿射、雙射、合成、反函數。**本層零公理**。
+
+- `<span class="bi">Function</span>.<span class="bi">Injective</span>`、`<span class="bi">Function</span>.<span class="bi">Surjective</span>`、`<span class="bi">Function</span>.<span class="bi">LeftInverse</span>`、`<span class="bi">Function</span>.<span class="bi">RightInverse</span>`
+  **沿用 <span class="bi">Lean</span> core 的定義**（與 <span class="bi">Mathlib</span> 相容）；本檔補上 `<span class="bi">Bijective</span>` 與其定理。
+- 合成保持單射／滿射／雙射；`g ∘ f` 單射 ⇒ `f` 單射，`g ∘ f` 滿射 ⇒ `g` 滿射。
+- 左（右）反函數 ⇒ 單射（滿射）；**雙射 ⇔ 有雙邊反函數**（`<span class="bi">bijective_iff_has_inverse</span>`）。
+- 與 `<span class="bi">Set</span>` 的關係：單射時 `f⁻¹(f(s)) = s`、`f(s ∩ t) = f(s) ∩ f(t)`；滿射時 `f(f⁻¹(t)) = t`。
+- **<span class="bi">Cantor</span> 定理**（`<span class="bi">cantor</span>`）：不存在 `α → <span class="bi">Set</span> α` 的滿射。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Set</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：雙射的定義<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Bijective</span> (f : α → β) : Prop := <span class="bi">Function</span>.<span class="bi">Injective</span> f ∧ <span class="bi">Function</span>.<span class="bi">Surjective</span> f</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">本庫沿用 Lean core 的定義</div>
+      <p><code>Function.Injective</code> 與 <code>Function.Surjective</code>
+      直接取自 Lean 核心（與 Mathlib 相容）；
+      <code>Bijective</code> 則是本庫自己加的：兩者的合取。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（恆等函數）</div>
+      <p>恆等函數 $\mathrm{id}_\alpha$ 是雙射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：恆等函數單射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">injective_id</span> : <span class="bi">Function</span>.<span class="bi">Injective</span> (<span class="kw">fun</span> x : α =&gt; x) := <span class="kw">fun</span> _ _ h =&gt; h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：恆等函數滿射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">surjective_id</span> : <span class="bi">Function</span>.<span class="bi">Surjective</span> (<span class="kw">fun</span> x : α =&gt; x) := <span class="kw">fun</span> b =&gt; ⟨b, <span class="kw">rfl</span>⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：恆等函數雙射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bijective_id</span> : <span class="bi">Bijective</span> (<span class="kw">fun</span> x : α =&gt; x) := ⟨<span class="bi">injective_id</span>, <span class="bi">surjective_id</span>⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 合成 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $g$ 單射且 $f$ 單射，則 $g\circ f$ 單射；若 $g$ 滿射且 $f$ 滿射，則 $g\circ f$ 滿射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：合成保持單射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">injective_comp</span> {g : β → γ} {f : α → β} (hg : <span class="bi">Function</span>.<span class="bi">Injective</span> g)
+    (hf : <span class="bi">Function</span>.<span class="bi">Injective</span> f) : <span class="bi">Function</span>.<span class="bi">Injective</span> (<span class="kw">fun</span> x =&gt; g (f x)) :=
+  <span class="kw">fun</span> _ _ h =&gt; hf (hg h)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：合成保持滿射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">surjective_comp</span> {g : β → γ} {f : α → β} (hg : <span class="bi">Function</span>.<span class="bi">Surjective</span> g)
+    (hf : <span class="bi">Function</span>.<span class="bi">Surjective</span> f) : <span class="bi">Function</span>.<span class="bi">Surjective</span> (<span class="kw">fun</span> x =&gt; g (f x)) := <span class="kw">by</span>
+  <span class="kw">intro</span> c
+  obtain ⟨b, hb⟩ := hg c
+  obtain ⟨a, ha⟩ := hf b
+  <span class="kw">exact</span> ⟨a, <span class="kw">by</span> <span class="kw">show</span> g (f a) = c; <span class="kw">rw</span> [ha, hb]⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：合成保持雙射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bijective_comp</span> {g : β → γ} {f : α → β} (hg : <span class="bi">Bijective</span> g) (hf : <span class="bi">Bijective</span> f) :
+    <span class="bi">Bijective</span> (<span class="kw">fun</span> x =&gt; g (f x)) :=
+  ⟨<span class="bi">injective_comp</span> hg.left hf.left, <span class="bi">surjective_comp</span> hg.right hf.right⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（反過來）</div>
+      <p>若 $g\circ f$ 單射則 $f$ 單射；若 $g\circ f$ 滿射則 $g$ 滿射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：g∘f 單射 ⇒ f 單射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">injective_of_comp</span> {g : β → γ} {f : α → β}
+    (h : <span class="bi">Function</span>.<span class="bi">Injective</span> (<span class="kw">fun</span> x =&gt; g (f x))) : <span class="bi">Function</span>.<span class="bi">Injective</span> f :=
+  <span class="kw">fun</span> a b hab =&gt; h (<span class="kw">by</span> <span class="kw">show</span> g (f a) = g (f b); <span class="kw">rw</span> [hab])</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：g∘f 滿射 ⇒ g 滿射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">surjective_of_comp</span> {g : β → γ} {f : α → β}
+    (h : <span class="bi">Function</span>.<span class="bi">Surjective</span> (<span class="kw">fun</span> x =&gt; g (f x))) : <span class="bi">Function</span>.<span class="bi">Surjective</span> g := <span class="kw">by</span>
+  <span class="kw">intro</span> c
+  obtain ⟨a, ha⟩ := h c
+  <span class="kw">exact</span> ⟨f a, ha⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">直覺</div>
+      <p>$g\circ f$ 單射 $\Rightarrow$ $f$ 單射：如果 $f$ 撞了兩個點，
+      那麼 $g$ 把它們送到同一處，$g\circ f$ 就撞了。</p>
+      <p>$g\circ f$ 滿射 $\Rightarrow$ $g$ 滿射：$g$ 能接住的每個值，
+      都可以由 $f$ 送上來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 反函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>有左反函數 $\Rightarrow$ 單射；有右反函數 $\Rightarrow$ 滿射；</p>
+      <p><strong>雙射 $\iff$ 有雙邊反函數</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：左反函數 ⇒ 單射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">injective_of_leftInverse</span> {f : α → β} {g : β → α} (h : <span class="bi">Function</span>.<span class="bi">LeftInverse</span> g f) :
+    <span class="bi">Function</span>.<span class="bi">Injective</span> f := <span class="kw">fun</span> a b hab =&gt; <span class="kw">by</span> <span class="kw">rw</span> [← h a, ← h b, hab]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：右反函數 ⇒ 滿射<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">surjective_of_rightInverse</span> {f : α → β} {g : β → α} (h : <span class="bi">Function</span>.<span class="bi">RightInverse</span> g f) :
+    <span class="bi">Function</span>.<span class="bi">Surjective</span> f := <span class="kw">fun</span> b =&gt; ⟨g b, h b⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：雙射等價於有雙邊反函數<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bijective_iff_has_inverse</span> {f : α → β} :
+    <span class="bi">Bijective</span> f ↔ ∃ g : β → α, <span class="bi">Function</span>.<span class="bi">LeftInverse</span> g f ∧ <span class="bi">Function</span>.<span class="bi">RightInverse</span> g f := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> ⟨hinj, hsurj⟩
+    <span class="kw">let</span> g : β → α := <span class="kw">fun</span> b =&gt; <span class="bi">Classical</span>.choose (hsurj b)
+    <span class="kw">have</span> hg : ∀ b, f (g b) = b := <span class="kw">fun</span> b =&gt; <span class="bi">Classical</span>.choose_spec (hsurj b)
+    <span class="kw">exact</span> ⟨g, <span class="kw">fun</span> a =&gt; hinj (hg (f a)), hg⟩
+  · <span class="kw">intro</span> ⟨g, hl, hr⟩
+    <span class="kw">exact</span> ⟨<span class="bi">injective_of_leftInverse</span> hl, <span class="bi">surjective_of_rightInverse</span> hr⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">反函數的唯一性</div>
+      <p>若 $g$ 與 $h$ 都是 $f$ 的右反函數，則 $g=h$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：反函數的唯一性<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inverse_unique</span> {f : α → β} {g h : β → α} (hg : <span class="bi">Function</span>.<span class="bi">RightInverse</span> g f)
+    (hh : <span class="bi">Function</span>.<span class="bi">LeftInverse</span> h f) : ∀ b, g b = h b := <span class="kw">fun</span> b =&gt;
+  <span class="kw">calc</span> g b = h (f (g b)) := (hh (g b)).symm
+    _ = h b := <span class="kw">by</span> <span class="kw">rw</span> [hg b]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">像與原像的互逆</div>
+      <p>若 $f$ 單射：$f^{-1}(f(s))=s$；若 $f$ 滿射：$f(f^{-1}(t))=t$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：單射時 f⁻¹(f(s)) = s<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">preimage_image_of_injective</span> {f : α → β} (hf : <span class="bi">Function</span>.<span class="bi">Injective</span> f) (s : <span class="bi">Set</span> α) :
+    preimage f (image f s) = s := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">Set</span>.ext
+  <span class="kw">intro</span> a
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> ⟨x, hx, hfx⟩
+    <span class="kw">rw</span> [← hf hfx]; <span class="kw">exact</span> hx
+  · <span class="kw">intro</span> ha
+    <span class="kw">exact</span> ⟨a, ha, <span class="kw">rfl</span>⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：滿射時 f(f⁻¹(t)) = t<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">image_preimage_of_surjective</span> {f : α → β} (hf : <span class="bi">Function</span>.<span class="bi">Surjective</span> f) (t : <span class="bi">Set</span> β) :
+    image f (preimage f t) = t := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">Set</span>.ext
+  <span class="kw">intro</span> b
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> ⟨a, ha, hab⟩
+    <span class="kw">rw</span> [← hab]; <span class="kw">exact</span> ha
+  · <span class="kw">intro</span> hb
+    obtain ⟨a, ha⟩ := hf b
+    <span class="kw">exact</span> ⟨a, <span class="kw">by</span> <span class="kw">show</span> f a ∈ t; <span class="kw">rw</span> [ha]; <span class="kw">exact</span> hb, ha⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這正是「像會變小」的原因</div>
+      <p>單射 $f$ 保證 $f^{-1}(f(s))=s$：像沒有丟掉資訊。
+      而對<strong>任意</strong> $f$，我們只有 $f(f^{-1}(t))\subseteq t$。</p>
+      <p>所以「原像不會變小，像可能變小」有了精確的表達。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：單射時 f(s ∩ t) = f(s) ∩ f(t)<span class="src">Minilib/Function.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">image_inter_of_injective</span> {f : α → β} (hf : <span class="bi">Function</span>.<span class="bi">Injective</span> f) (s t : <span class="bi">Set</span> α) :
+    image f (s ∩ t) = image f s ∩ image f t := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">Set</span>.ext
+  <span class="kw">intro</span> b
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> ⟨a, ⟨has, hat⟩, hab⟩
+    <span class="kw">exact</span> ⟨⟨a, has, hab⟩, ⟨a, hat, hab⟩⟩
+  · <span class="kw">intro</span> ⟨⟨a, has, hab⟩, ⟨a', hat, hab'⟩⟩
+    <span class="kw">have</span> he : a = a' := hf (<span class="kw">by</span> <span class="kw">rw</span> [hab, hab'])
+    <span class="kw">exact</span> ⟨a, ⟨has, <span class="kw">by</span> <span class="kw">rw</span> [he]; <span class="kw">exact</span> hat⟩, hab⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>單射</strong>（不撞）、<strong>滿射</strong>（不漏）、<strong>雙射</strong>（一一對應）。</li>
+      <li>合成保持單射／滿射；反過來：$g\circ f$ 單射 $\Rightarrow$ $f$ 單射。</li>
+      <li><strong>雙射 $\iff$ 有雙邊反函數</strong>；反函數唯一。</li>
+      <li>單射時 $f^{-1}(f(s))=s$——這是「像不丟資訊」的精確說法。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>像與原像</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>鴿籠原理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html" class="active"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　行列式：Laplace 展開 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="子式、逐列線性、三角矩陣、det I = 1">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 4 章　行列式：Laplace 展開</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 Laplace 展開 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">用「刪掉一行一列」的方式，把大行列式變成小行列式。</p>
+
+    <details class="lean">
+<summary>對照：Det.lean 的檔頭<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Det</span>
+
+一般 `n×n` 行列式（任意交換環）。**本層零公理**。
+
+- 定義（`<span class="bi">det</span>`）：沿第一列的 **<span class="bi">Laplace</span> 展開** `<span class="bi">det</span> <span class="bi">A</span> = Σⱼ (−<span class="num">1</span>)ʲ <span class="bi">A</span>₀ⱼ <span class="bi">det</span>(<span class="bi">M</span>₀ⱼ)`，
+  子式 `<span class="bi">M</span>₀ⱼ` 刪去第 <span class="num">0</span> 列與第 `j` 行（`<span class="bi">skip</span>` 跳過第 `j` 行）。
+- **每一列都線性**（`<span class="bi">det_update_row</span>`）：把第 `r` 列換成 `c·u + v`，行列式是 `c·<span class="bi">det</span>(…u…) + <span class="bi">det</span>(…v…)`；
+  推論：有一列為零 ⇒ 行列式為零。
+- **下三角矩陣的行列式是對角線乘積**（`<span class="bi">det_lower_triangular</span>`），因此 `<span class="bi">det</span> <span class="bi">I</span> = <span class="num">1</span>`。
+- 第一行為零 ⇒ <span class="num">0</span>（`<span class="bi">det_first_col_zero</span>`）、**上三角矩陣**同樣是對角線乘積（`<span class="bi">det_upper_triangular</span>`）、
+  某列乘 `c` ⇒ 行列式乘 `c`（`<span class="bi">det_scale_row</span>`）。
+- **交錯性**（v1.<span class="num">8</span>）：**兩列相同 ⇒ <span class="num">0</span>**（`<span class="bi">det_eq_zero_of_rows_eq</span>`）、**交換兩列變號**（`<span class="bi">det_swapRows</span>`）、
+  把某列的倍數加到另一列不變（`<span class="bi">det_add_mul_row</span>`）。關鍵是前兩列相同的情形（`<span class="bi">det_eq_zero_of_row01</span>`）：
+  沿第 <span class="num">0</span>、<span class="num">1</span> 列展開兩次成雙重和 `Σⱼ Σₗ <span class="bi">F</span> j l`，`<span class="bi">F</span>` 反對稱且對角線為零，用配對消去
+  （`<span class="bi">sumFin_sumFin_antisymm</span>`）而不是「`2<span class="bi">S</span> = <span class="num">0</span> ⇒ <span class="bi">S</span> = <span class="num">0</span>`」，所以在特徵 <span class="num">2</span> 的環上也成立。
+- `<span class="bi">det</span>(<span class="bi">AB</span>) = <span class="bi">det</span> <span class="bi">A</span> · <span class="bi">det</span> <span class="bi">B</span>`（一般 `n`）在 `<span class="bi">DetMul</span>`（v1.<span class="num">9</span>）。轉置不變在 `<span class="bi">Transpose</span>`（v1.<span class="num">13</span>）。
+- 與小維度公式一致：`<span class="bi">det</span> <span class="num">2</span> <span class="bi">A</span> = det2 <span class="bi">A</span>`、`<span class="bi">det</span> <span class="num">3</span> <span class="bi">A</span> = det3 <span class="bi">A</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Matrix</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Det.lean 的檔頭<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Det</span>
+
+一般 `n×n` 行列式（任意交換環）。**本層零公理**。
+
+- 定義（`<span class="bi">det</span>`）：沿第一列的 **<span class="bi">Laplace</span> 展開** `<span class="bi">det</span> <span class="bi">A</span> = Σⱼ (−<span class="num">1</span>)ʲ <span class="bi">A</span>₀ⱼ <span class="bi">det</span>(<span class="bi">M</span>₀ⱼ)`，
+  子式 `<span class="bi">M</span>₀ⱼ` 刪去第 <span class="num">0</span> 列與第 `j` 行（`<span class="bi">skip</span>` 跳過第 `j` 行）。
+- **每一列都線性**（`<span class="bi">det_update_row</span>`）：把第 `r` 列換成 `c·u + v`，行列式是 `c·<span class="bi">det</span>(…u…) + <span class="bi">det</span>(…v…)`；
+  推論：有一列為零 ⇒ 行列式為零。
+- **下三角矩陣的行列式是對角線乘積**（`<span class="bi">det_lower_triangular</span>`），因此 `<span class="bi">det</span> <span class="bi">I</span> = <span class="num">1</span>`。
+- 第一行為零 ⇒ <span class="num">0</span>（`<span class="bi">det_first_col_zero</span>`）、**上三角矩陣**同樣是對角線乘積（`<span class="bi">det_upper_triangular</span>`）、
+  某列乘 `c` ⇒ 行列式乘 `c`（`<span class="bi">det_scale_row</span>`）。
+- **交錯性**（v1.<span class="num">8</span>）：**兩列相同 ⇒ <span class="num">0</span>**（`<span class="bi">det_eq_zero_of_rows_eq</span>`）、**交換兩列變號**（`<span class="bi">det_swapRows</span>`）、
+  把某列的倍數加到另一列不變（`<span class="bi">det_add_mul_row</span>`）。關鍵是前兩列相同的情形（`<span class="bi">det_eq_zero_of_row01</span>`）：
+  沿第 <span class="num">0</span>、<span class="num">1</span> 列展開兩次成雙重和 `Σⱼ Σₗ <span class="bi">F</span> j l`，`<span class="bi">F</span>` 反對稱且對角線為零，用配對消去
+  （`<span class="bi">sumFin_sumFin_antisymm</span>`）而不是「`2<span class="bi">S</span> = <span class="num">0</span> ⇒ <span class="bi">S</span> = <span class="num">0</span>`」，所以在特徵 <span class="num">2</span> 的環上也成立。
+- `<span class="bi">det</span>(<span class="bi">AB</span>) = <span class="bi">det</span> <span class="bi">A</span> · <span class="bi">det</span> <span class="bi">B</span>`（一般 `n`）在 `<span class="bi">DetMul</span>`（v1.<span class="num">9</span>）。轉置不變在 `<span class="bi">Transpose</span>`（v1.<span class="num">13</span>）。
+- 與小維度公式一致：`<span class="bi">det</span> <span class="num">2</span> <span class="bi">A</span> = det2 <span class="bi">A</span>`、`<span class="bi">det</span> <span class="num">3</span> <span class="bi">A</span> = det3 <span class="bi">A</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Matrix</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（子式）</div>
+      <p>刪掉第 $0$ 列與第 $j$ 行之後剩下的矩陣，記作 $M_{0j}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：子式<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">minor</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (j : Fin (n + <span class="num">1</span>)) : <span class="bi">Mat</span> n <span class="bi">R</span> :=
+  <span class="kw">fun</span> i k =&gt; <span class="bi">A</span> i.succ (<span class="bi">skip</span> j k)</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（一般行列式）</div>
+      <p>沿第一列展開：</p>
+      <div class="math-block">$$\det A = \sum_{j&lt;n} (-1)^j\, A_{0j}\,\det(M_{0j}).$$</div>
+      <p>其中 $0\times0$ 矩陣的行列式定為 $1$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一般行列式的定義（沿第一列展開）<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">det</span> : (n : Nat) → <span class="bi">Mat</span> n <span class="bi">R</span> → <span class="bi">R</span>
+  | <span class="num">0</span>, _ =&gt; <span class="num">1</span>
+  | n + <span class="num">1</span>, <span class="bi">A</span> =&gt; sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> j =&gt; npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * (<span class="bi">A</span> <span class="num">0</span> j * <span class="bi">det</span> n (<span class="bi">minor</span> <span class="bi">A</span> j)))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">兩個技術引理</div>
+      <p>把和拆成「第一項 + 其餘」：以及有限積（三角矩陣的行列式要用到）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：把和拆成第一項加其餘<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sumFin_succ</span> (n : Nat) (f : Fin (n + <span class="num">1</span>) → <span class="bi">R</span>) :
+    sumFin (n + <span class="num">1</span>) f = f <span class="num">0</span> + sumFin n (<span class="kw">fun</span> j =&gt; f j.succ) := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">R</span>) + f _ = f <span class="num">0</span> + <span class="num">0</span>; <span class="kw">rw</span> [zero_add, add_zero]; <span class="kw">rfl</span>
+  | succ n ih =&gt;
+    <span class="kw">show</span> sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> i =&gt; f i.castSucc) + f (Fin.last (n + <span class="num">1</span>))
+      = f <span class="num">0</span> + (sumFin n (<span class="kw">fun</span> j =&gt; f j.succ.castSucc) + f (Fin.last n).succ)
+    <span class="kw">rw</span> [ih (<span class="kw">fun</span> i =&gt; f i.castSucc)]
+    <span class="kw">rw</span> [add_assoc]; <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：有限積<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">prodFin</span> : (n : Nat) → (Fin n → <span class="bi">R</span>) → <span class="bi">R</span>
+  | <span class="num">0</span>, _ =&gt; <span class="num">1</span>
+  | n + <span class="num">1</span>, f =&gt; f <span class="num">0</span> * <span class="bi">prodFin</span> n (<span class="kw">fun</span> i =&gt; f i.succ)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「跳過一個索引」的技巧</div>
+      <p>刪掉第 $j$ 行，剩下的是「原來的第 $j+1, j+2, \dots$ 行」。
+      本庫用 <code>skip</code> 實作這個「往後挪一位」：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：跳過一個索引<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">skip</span> {n : Nat} (j : Fin (n + <span class="num">1</span>)) (k : Fin n) : Fin (n + <span class="num">1</span>) :=
+  <span class="kw">if</span> k.val &lt; j.val <span class="kw">then</span> k.castSucc <span class="kw">else</span> k.succ</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼用 Laplace 展開定義</div>
+      <p>因為它<strong>遞迴</strong>：$n\times n$ 的行列式由 $(n-1)\times(n-1)$ 的定義出來，
+      最後到 $0\times0$ 的 $1$。</p>
+      <p>這在 Lean 裡非常自然——<code>det</code> 就是對 $n$ 的結構遞迴。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">與小維度公式一致</div>
+      <p>一般定義算出來的 $2\times2$、$3\times3$ 行列式，正是我們熟悉的
+      $ad-bc$ 與 Sarrus 公式：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一般行列式與 2×2 公式一致<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_two</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">det</span> <span class="num">2</span> <span class="bi">A</span> = det2 <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">show</span> sumFin <span class="num">2</span> _ = <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> - <span class="bi">A</span> <span class="num">0</span> <span class="num">1</span> * <span class="bi">A</span> <span class="num">1</span> <span class="num">0</span>
+  <span class="kw">rw</span> [sumFin_two]
+  <span class="kw">show</span> npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> (<span class="bi">skip</span> <span class="num">0</span> <span class="num">0</span>) * <span class="num">1</span>)))
+    + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">1</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">1</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> (<span class="bi">skip</span> <span class="num">1</span> <span class="num">0</span>) * <span class="num">1</span>))) = _
+  <span class="kw">have</span> h1 : <span class="bi">skip</span> (<span class="num">0</span> : Fin <span class="num">2</span>) <span class="num">0</span> = <span class="num">1</span> := <span class="kw">rfl</span>
+  <span class="kw">have</span> h2 : <span class="bi">skip</span> (<span class="num">1</span> : Fin <span class="num">2</span>) <span class="num">0</span> = <span class="num">0</span> := <span class="kw">rfl</span>
+  <span class="kw">rw</span> [h1, h2, <span class="bi">npow_neg_one_zero</span>, <span class="bi">npow_neg_one_one</span>]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：一般行列式與 3×3 公式一致<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_three</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">3</span> <span class="bi">R</span>) : <span class="bi">det</span> <span class="num">3</span> <span class="bi">A</span> = det3 <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">show</span> ((<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * ((<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">2</span> * <span class="num">1</span>))))
+        + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">1</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">2</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">1</span> * <span class="num">1</span>))))))
+      + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">1</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">1</span> * ((<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">0</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">2</span> * <span class="num">1</span>))))
+        + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">1</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">2</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">0</span> * <span class="num">1</span>))))))
+      + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">2</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">2</span> * ((<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">0</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">1</span> * <span class="num">1</span>))))
+        + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">1</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> * (<span class="num">0</span> + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">2</span> <span class="num">0</span> * <span class="num">1</span>)))))
+    = det3 <span class="bi">A</span>
+  <span class="kw">rw</span> [<span class="bi">npow_neg_one_zero</span>, <span class="bi">npow_neg_one_one</span>, <span class="bi">npow_neg_one_two</span>]
+  unfold det3
+  grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">2×2 的行列式</div>
+      <div class="math-block">$$\det\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix} = ad-bc.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：2×2 行列式<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">det2</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">R</span> := <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> - <span class="bi">A</span> <span class="num">0</span> <span class="num">1</span> * <span class="bi">A</span> <span class="num">1</span> <span class="num">0</span></code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">3×3 的行列式（Sarrus）</div>
+      <div class="math-block">$$\det\begin{pmatrix}a&amp;b&amp;c\\d&amp;e&amp;f\\g&amp;h&amp;i\end{pmatrix}
+      = aei+bfg+cdh-ceg-bdi-afh.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：3×3 行列式（Sarrus）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">det3</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">3</span> <span class="bi">R</span>) : <span class="bi">R</span> :=
+  <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">2</span> - <span class="bi">A</span> <span class="num">1</span> <span class="num">2</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">1</span>)
+    - <span class="bi">A</span> <span class="num">0</span> <span class="num">1</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">0</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">2</span> - <span class="bi">A</span> <span class="num">1</span> <span class="num">2</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">0</span>)
+    + <span class="bi">A</span> <span class="num">0</span> <span class="num">2</span> * (<span class="bi">A</span> <span class="num">1</span> <span class="num">0</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">1</span> - <span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> * <span class="bi">A</span> <span class="num">2</span> <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：det(Aᵀ) = det(A)（3×3）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det3_transpose</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">3</span> <span class="bi">R</span>) : <span class="bi">det3</span> (<span class="bi">transpose</span> <span class="bi">A</span>) = <span class="bi">det3</span> <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">det3</span>, <span class="bi">transpose</span>]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">換個角度看 3×3 行列式</div>
+      <p>把 3×3 矩陣看成「三個列向量」，行列式就是它們的三項式。
+      這個觀點會在第 5 章開出花：<strong>多線性</strong>與<strong>交錯性</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：以三個列向量表示的行列式<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">detRows</span> (u v w : Fin <span class="num">3</span> → <span class="bi">R</span>) : <span class="bi">R</span> :=
+  u <span class="num">0</span> * (v <span class="num">1</span> * w <span class="num">2</span> - v <span class="num">2</span> * w <span class="num">1</span>) - u <span class="num">1</span> * (v <span class="num">0</span> * w <span class="num">2</span> - v <span class="num">2</span> * w <span class="num">0</span>) + u <span class="num">2</span> * (v <span class="num">0</span> * w <span class="num">1</span> - v <span class="num">1</span> * w <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：AB 的第 i 列是 B 各列的線性組合<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_row</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> <span class="num">3</span> <span class="bi">R</span>) (i : Fin <span class="num">3</span>) : (<span class="bi">A</span> * <span class="bi">B</span>) i = <span class="bi">lc3</span> (<span class="bi">A</span> i <span class="num">0</span>) (<span class="bi">A</span> i <span class="num">1</span>) (<span class="bi">A</span> i <span class="num">2</span>) (<span class="bi">B</span> <span class="num">0</span>) (<span class="bi">B</span> <span class="num">1</span>) (<span class="bi">B</span> <span class="num">2</span>) := <span class="kw">by</span>
+  funext j
+  <span class="kw">rw</span> [<span class="bi">mul_apply</span>, <span class="bi">sumFin_three</span>]; <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：列的多線性（3×3 試點）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">detRows_lc_left</span> (a b c : <span class="bi">R</span>) (x y z v w : Fin <span class="num">3</span> → <span class="bi">R</span>) :
+    <span class="bi">detRows</span> (<span class="bi">lc3</span> a b c x y z) v w = a * <span class="bi">detRows</span> x v w + b * <span class="bi">detRows</span> y v w + c * <span class="bi">detRows</span> z v w := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">detRows</span>, <span class="bi">lc3</span>]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：兩列相同為零（3×3 試點）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">detRows_self_left</span> (u w : Fin <span class="num">3</span> → <span class="bi">R</span>) : <span class="bi">detRows</span> u u w = <span class="num">0</span> := <span class="kw">by</span>
+  unfold <span class="bi">detRows</span>; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：交換兩列變號（3×3 試點）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">detRows_swap_left</span> (u v w : Fin <span class="num">3</span> → <span class="bi">R</span>) : <span class="bi">detRows</span> v u w = -<span class="bi">detRows</span> u v w := <span class="kw">by</span>
+  unfold <span class="bi">detRows</span>; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 逐列的線性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">行列式對每一列都是線性的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（換列）</div>
+      <p><code>updateRow A r u</code>：把 $A$ 的第 $r$ 列換成向量 $u$，其他列不動。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：換列<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">updateRow</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) (u : Fin n → <span class="bi">R</span>) : <span class="bi">Mat</span> n <span class="bi">R</span> :=
+  <span class="kw">fun</span> i =&gt; <span class="kw">if</span> i = r <span class="kw">then</span> u <span class="kw">else</span> <span class="bi">A</span> i</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（對每一列都線性）</div>
+      <p>$$\det\bigl(\dots,\, c\,u+v,\, \dots\bigr) = c\,\det(\dots,u,\dots) + \det(\dots,v,\dots).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：行列式對每一列都線性<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_update_row</span> : ∀ (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) (c : <span class="bi">R</span>) (u v : Fin n → <span class="bi">R</span>),
+    <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r (<span class="kw">fun</span> k =&gt; c * u k + v k))
+      = c * <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r u) + <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r v)
+  | <span class="num">0</span>, _, r, _, _, _ =&gt; r.elim0
+  | n + <span class="num">1</span>, <span class="bi">A</span>, r, c, u, v =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> sumFin (n + <span class="num">1</span>) _ = c * sumFin (n + <span class="num">1</span>) _ + sumFin (n + <span class="num">1</span>) _
+    <span class="kw">rw</span> [mul_sumFin, ← sumFin_add]
+    <span class="kw">apply</span> sumFin_congr
+    <span class="kw">intro</span> j
+    <span class="kw">cases</span> r using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+    | zero =&gt;
+      <span class="cm">-- 改第 0 列：子式不變</span>
+      <span class="kw">have</span> hm : ∀ w : Fin (n + <span class="num">1</span>) → <span class="bi">R</span>, <span class="bi">minor</span> (<span class="bi">updateRow</span> <span class="bi">A</span> <span class="num">0</span> w) j = <span class="bi">minor</span> <span class="bi">A</span> j := <span class="kw">fun</span> w =&gt; <span class="kw">by</span>
+        funext i k
+        <span class="kw">show</span> (<span class="kw">if</span> i.succ = <span class="num">0</span> <span class="kw">then</span> w <span class="kw">else</span> <span class="bi">A</span> i.succ) (<span class="bi">skip</span> j k) = <span class="bi">A</span> i.succ (<span class="bi">skip</span> j k)
+        <span class="kw">rw</span> [ite_eq_right (Fin.succ_ne_zero i)]
+      <span class="kw">show</span> npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * ((<span class="kw">if</span> (<span class="num">0</span> : Fin (n + <span class="num">1</span>)) = <span class="num">0</span> <span class="kw">then</span> _ <span class="kw">else</span> <span class="bi">A</span> <span class="num">0</span>) j * <span class="bi">det</span> n (<span class="bi">minor</span> _ j))
+        = c * (npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * ((<span class="kw">if</span> (<span class="num">0</span> : Fin (n + <span class="num">1</span>)) = <span class="num">0</span> <span class="kw">then</span> u <span class="kw">else</span> <span class="bi">A</span> <span class="num">0</span>) j * <span class="bi">det</span> n (<span class="bi">minor</span> _ j)))
+          + npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * ((<span class="kw">if</span> (<span class="num">0</span> : Fin (n + <span class="num">1</span>)) = <span class="num">0</span> <span class="kw">then</span> v <span class="kw">else</span> <span class="bi">A</span> <span class="num">0</span>) j * <span class="bi">det</span> n (<span class="bi">minor</span> _ j))
+      <span class="kw">rw</span> [ite_eq_left <span class="kw">rfl</span>, ite_eq_left <span class="kw">rfl</span>, ite_eq_left <span class="kw">rfl</span>, hm, hm, hm]
+      grind
+    | succ r =&gt;
+      <span class="cm">-- 改第 `r + 1` 列：第 0 列不變，子式改第 `r` 列</span>
+      <span class="kw">have</span> h0 : ∀ w : Fin (n + <span class="num">1</span>) → <span class="bi">R</span>, <span class="bi">updateRow</span> <span class="bi">A</span> r.succ w <span class="num">0</span> = <span class="bi">A</span> <span class="num">0</span> := <span class="kw">fun</span> w =&gt; <span class="kw">by</span>
+        <span class="kw">show</span> (<span class="kw">if</span> (<span class="num">0</span> : Fin (n + <span class="num">1</span>)) = r.succ <span class="kw">then</span> w <span class="kw">else</span> <span class="bi">A</span> <span class="num">0</span>) = <span class="bi">A</span> <span class="num">0</span>
+        <span class="kw">rw</span> [ite_eq_right (Fin.succ_ne_zero r).symm]
+      <span class="kw">have</span> hm : ∀ w : Fin (n + <span class="num">1</span>) → <span class="bi">R</span>,
+          <span class="bi">minor</span> (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ w) j = <span class="bi">updateRow</span> (<span class="bi">minor</span> <span class="bi">A</span> j) r (<span class="kw">fun</span> k =&gt; w (<span class="bi">skip</span> j k)) := <span class="kw">by</span>
+        <span class="kw">intro</span> w; funext i k
+        <span class="kw">show</span> (<span class="kw">if</span> i.succ = r.succ <span class="kw">then</span> w <span class="kw">else</span> <span class="bi">A</span> i.succ) (<span class="bi">skip</span> j k)
+          = (<span class="kw">if</span> i = r <span class="kw">then</span> <span class="kw">fun</span> k =&gt; w (<span class="bi">skip</span> j k) <span class="kw">else</span> <span class="kw">fun</span> k =&gt; <span class="bi">A</span> i.succ (<span class="bi">skip</span> j k)) k
+        by_cases h : i = r
+        · <span class="kw">rw</span> [ite_eq_left (<span class="kw">by</span> <span class="kw">rw</span> [h]), ite_eq_left h]
+        · <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> h' =&gt; h (Fin.succ_inj.mp h')), ite_eq_right h]
+      <span class="kw">show</span> npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ _ <span class="num">0</span> j * <span class="bi">det</span> n (<span class="bi">minor</span> (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ _) j))
+        = c * (npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ u <span class="num">0</span> j * <span class="bi">det</span> n (<span class="bi">minor</span> (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ u) j)))
+          + npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ v <span class="num">0</span> j * <span class="bi">det</span> n (<span class="bi">minor</span> (<span class="bi">updateRow</span> <span class="bi">A</span> r.succ v) j))
+      <span class="kw">rw</span> [h0, h0, h0, hm, hm, hm,
+        <span class="bi">det_update_row</span> n (<span class="bi">minor</span> <span class="bi">A</span> j) r c (<span class="kw">fun</span> k =&gt; u (<span class="bi">skip</span> j k)) (<span class="kw">fun</span> k =&gt; v (<span class="bi">skip</span> j k))]
+      grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼「每一列都線性」是關鍵</div>
+      <p>因為它讓我們可以<strong>展開</strong>：把一列寫成標準基底的線性組合，
+      行列式就變成<strong>幾個小行列式的線性組合</strong>。</p>
+      <p>第 5 章會看到，這個「多線性 + 交錯性」足以<strong>唯一決定</strong>行列式——
+      這是整個理論最深刻的部分。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（某列為零）</div>
+      <p>若 $A$ 的某列全為零，則 $\det A = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：某列為零 ⇒ 行列式為零<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_zero_row</span> (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) : <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">det_update_row</span> n <span class="bi">A</span> r <span class="num">1</span> (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>) (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)
+  <span class="kw">have</span> e : (<span class="kw">fun</span> k : Fin n =&gt; (<span class="num">1</span> : <span class="bi">R</span>) * (<span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">R</span>)) k + (<span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">R</span>)) k) = <span class="kw">fun</span> _ =&gt; <span class="num">0</span> := <span class="kw">by</span>
+    funext k; <span class="kw">show</span> (<span class="num">1</span> : <span class="bi">R</span>) * <span class="num">0</span> + <span class="num">0</span> = <span class="num">0</span>; <span class="kw">rw</span> [mul_zero, add_zero]
+  <span class="kw">rw</span> [e] <span class="kw">at</span> h
+  grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">推論（第一列為零）</div>
+      <p>若第一列全為零，則 $\det A = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：第一列為零 ⇒ 行列式為零<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_first_col_zero</span> : ∀ (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>), (∀ i, <span class="bi">A</span> i <span class="num">0</span> = <span class="num">0</span>) → <span class="bi">det</span> (n + <span class="num">1</span>) <span class="bi">A</span> = <span class="num">0</span>
+  | <span class="num">0</span>, <span class="bi">A</span>, h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">R</span>) + npow (-<span class="num">1</span> : <span class="bi">R</span>) <span class="num">0</span> * (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="num">1</span>) = <span class="num">0</span>
+    <span class="kw">rw</span> [h <span class="num">0</span>, zero_mul, mul_zero, add_zero]
+  | n + <span class="num">1</span>, <span class="bi">A</span>, h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> sumFin (n + <span class="num">2</span>) _ = <span class="num">0</span>
+    <span class="kw">rw</span> [<span class="bi">sumFin_succ</span>, h <span class="num">0</span>, zero_mul, mul_zero, zero_add, ← sumFin_zero (n + <span class="num">1</span>)]
+    <span class="kw">apply</span> sumFin_congr
+    <span class="kw">intro</span> j
+    <span class="cm">-- 子式 `M₀,ⱼ₊₁` 的第一行仍是 `A` 的第一行（去掉第 0 列），全為零</span>
+    <span class="kw">rw</span> [<span class="bi">det_first_col_zero</span> n (<span class="bi">minor</span> <span class="bi">A</span> j.succ) (<span class="kw">fun</span> i =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> <span class="bi">A</span> i.succ (<span class="bi">skip</span> j.succ <span class="num">0</span>) = <span class="num">0</span>
+      unfold <span class="bi">skip</span>
+      <span class="kw">rw</span> [ite_eq_left (<span class="kw">show</span> (<span class="num">0</span> : Fin (n + <span class="num">1</span>)).val &lt; j.succ.val <span class="kw">from</span> Nat.succ_pos _)]
+      <span class="kw">exact</span> h _), mul_zero, mul_zero]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 三角矩陣與單位矩陣 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的矩陣，行列式最好算。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $A$ 是<strong>下三角</strong>矩陣，則</p>
+      <div class="math-block">$$\det A = \prod_{i&lt;n} A_{ii}.$$</div>
+      <p>對<strong>上三角</strong>矩陣也一樣。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：下三角矩陣的行列式<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_lower_triangular</span> : ∀ (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>),
+    (∀ i j : Fin n, i.val &lt; j.val → <span class="bi">A</span> i j = <span class="num">0</span>) → <span class="bi">det</span> n <span class="bi">A</span> = <span class="bi">prodFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">A</span> i i)
+  | <span class="num">0</span>, _, _ =&gt; <span class="kw">rfl</span>
+  | n + <span class="num">1</span>, <span class="bi">A</span>, h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> sumFin (n + <span class="num">1</span>) _ = <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">prodFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">A</span> i.succ i.succ)
+    <span class="kw">rw</span> [<span class="bi">sumFin_succ</span>]
+    <span class="kw">have</span> hz : sumFin n (<span class="kw">fun</span> j =&gt; npow (-<span class="num">1</span> : <span class="bi">R</span>) j.succ.val * (<span class="bi">A</span> <span class="num">0</span> j.succ * <span class="bi">det</span> n (<span class="bi">minor</span> <span class="bi">A</span> j.succ))) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [← sumFin_zero n]
+      <span class="kw">apply</span> sumFin_congr
+      <span class="kw">intro</span> j
+      <span class="kw">rw</span> [h <span class="num">0</span> j.succ (Nat.succ_pos _), zero_mul, mul_zero]
+    <span class="kw">rw</span> [hz, add_zero]
+    <span class="kw">show</span> (<span class="num">1</span> : <span class="bi">R</span>) * (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">det</span> n (<span class="bi">minor</span> <span class="bi">A</span> <span class="num">0</span>)) = _
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul]
+    <span class="cm">-- 子式 `M₀₀` 是右下角，仍是下三角</span>
+    <span class="kw">have</span> hm : <span class="bi">minor</span> <span class="bi">A</span> <span class="num">0</span> = <span class="kw">fun</span> i k =&gt; <span class="bi">A</span> i.succ k.succ := <span class="kw">by</span>
+      funext i k
+      <span class="kw">show</span> <span class="bi">A</span> i.succ (<span class="bi">skip</span> <span class="num">0</span> k) = <span class="bi">A</span> i.succ k.succ
+      unfold <span class="bi">skip</span>
+      <span class="kw">rw</span> [ite_eq_right (<span class="kw">show</span> ¬ (k.val &lt; (<span class="num">0</span> : Fin (n + <span class="num">1</span>)).val) <span class="kw">from</span> Nat.not_lt_zero _)]
+    <span class="kw">rw</span> [hm, <span class="bi">det_lower_triangular</span> n _ (<span class="kw">fun</span> i j hij =&gt; h i.succ j.succ (Nat.succ_lt_succ hij))]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：上三角矩陣的行列式<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_upper_triangular</span> : ∀ (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>),
+    (∀ i j : Fin n, j.val &lt; i.val → <span class="bi">A</span> i j = <span class="num">0</span>) → <span class="bi">det</span> n <span class="bi">A</span> = <span class="bi">prodFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">A</span> i i)
+  | <span class="num">0</span>, _, _ =&gt; <span class="kw">rfl</span>
+  | n + <span class="num">1</span>, <span class="bi">A</span>, h =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> sumFin (n + <span class="num">1</span>) _ = <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">prodFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">A</span> i.succ i.succ)
+    <span class="kw">rw</span> [<span class="bi">sumFin_succ</span>]
+    <span class="kw">have</span> hm : <span class="bi">minor</span> <span class="bi">A</span> <span class="num">0</span> = <span class="kw">fun</span> i k =&gt; <span class="bi">A</span> i.succ k.succ := <span class="kw">by</span>
+      funext i k
+      <span class="kw">show</span> <span class="bi">A</span> i.succ (<span class="bi">skip</span> <span class="num">0</span> k) = <span class="bi">A</span> i.succ k.succ
+      unfold <span class="bi">skip</span>
+      <span class="kw">rw</span> [ite_eq_right (<span class="kw">show</span> ¬ (k.val &lt; (<span class="num">0</span> : Fin (n + <span class="num">1</span>)).val) <span class="kw">from</span> Nat.not_lt_zero _)]
+    <span class="kw">have</span> hz : sumFin n (<span class="kw">fun</span> j =&gt; npow (-<span class="num">1</span> : <span class="bi">R</span>) j.succ.val * (<span class="bi">A</span> <span class="num">0</span> j.succ * <span class="bi">det</span> n (<span class="bi">minor</span> <span class="bi">A</span> j.succ))) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">cases</span> n <span class="kw">with</span>
+      | zero =&gt; <span class="kw">rfl</span>
+      | succ m =&gt;
+        <span class="kw">rw</span> [← sumFin_zero (m + <span class="num">1</span>)]
+        <span class="kw">apply</span> sumFin_congr
+        <span class="kw">intro</span> j
+        <span class="kw">rw</span> [<span class="bi">det_first_col_zero</span> m (<span class="bi">minor</span> <span class="bi">A</span> j.succ) (<span class="kw">fun</span> i =&gt; <span class="kw">by</span>
+          <span class="kw">show</span> <span class="bi">A</span> i.succ (<span class="bi">skip</span> j.succ <span class="num">0</span>) = <span class="num">0</span>
+          unfold <span class="bi">skip</span>
+          <span class="kw">rw</span> [ite_eq_left (<span class="kw">show</span> (<span class="num">0</span> : Fin (m + <span class="num">1</span>)).val &lt; j.succ.val <span class="kw">from</span> Nat.succ_pos _)]
+          <span class="kw">exact</span> h i.succ _ (Nat.succ_pos _)), mul_zero, mul_zero]
+    <span class="kw">rw</span> [hz, add_zero]
+    <span class="kw">show</span> (<span class="num">1</span> : <span class="bi">R</span>) * (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span> * <span class="bi">det</span> n (<span class="bi">minor</span> <span class="bi">A</span> <span class="num">0</span>)) = _
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul, hm, <span class="bi">det_upper_triangular</span> n _ (<span class="kw">fun</span> i j hij =&gt; h i.succ j.succ (Nat.succ_lt_succ hij))]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>$$\det I = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：det I = 1<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_one</span> (n : Nat) : <span class="bi">det</span> n (one : <span class="bi">Mat</span> n <span class="bi">R</span>) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">det_lower_triangular</span> n one (<span class="kw">fun</span> i j hij =&gt; ite_eq_right (<span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [h] <span class="kw">at</span> hij; <span class="kw">exact</span> Nat.lt_irrefl _ hij))]
+  <span class="kw">rw</span> [← <span class="bi">prodFin_one</span> n]
+  congr <span class="num">1</span>; funext i; <span class="kw">exact</span> ite_eq_left <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個推論不是白送的</div>
+      <p>它需要<strong>歸納</strong>：對 $n$ 歸納，用第一列展開——
+      只有 $j=0$ 那一項非零，剩下的是同樣形狀的 $(n-1)\times(n-1)$ 下三角矩陣。</p>
+      <p>注意本庫的 <code>det_one</code> 用的是<strong>下三角</strong>版本，
+      而單位矩陣顯然是下三角的。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（某列乘以 $c$）</div>
+      <p>把 $A$ 的第 $r$ 列全部乘以 $c$，行列式也乘以 $c$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：某列乘 c ⇒ 行列式乘 c<span class="src">Minilib/Det.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_scale_row</span> (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (r : Fin n) (c : <span class="bi">R</span>) (u : Fin n → <span class="bi">R</span>) :
+    <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r (<span class="kw">fun</span> k =&gt; c * u k)) = c * <span class="bi">det</span> n (<span class="bi">updateRow</span> <span class="bi">A</span> r u) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">det_update_row</span> n <span class="bi">A</span> r c u (<span class="kw">fun</span> _ =&gt; <span class="num">0</span>)
+  <span class="kw">rw</span> [<span class="bi">det_zero_row</span>, add_zero] <span class="kw">at</span> h
+  <span class="kw">rw</span> [← h]
+  congr <span class="num">2</span>; funext k; <span class="kw">exact</span> (add_zero _).symm</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：$2\times2$ 的單位矩陣</div>
+      <div class="math-block">$$\det\begin{pmatrix}1&amp;0\\0&amp;1\end{pmatrix} = 1\cdot1 - 0\cdot0 = 1.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：2×2 單位矩陣的行列式<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det2_one</span> : <span class="bi">det2</span> (<span class="bi">one</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> [<span class="bi">det2</span>, <span class="bi">one</span>]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>一般行列式</strong>：沿第一列的 Laplace 展開（遞迴定義）。</li>
+      <li>子式 = 刪掉一行一列；<code>skip</code> 實作「往後挪一位」。</li>
+      <li><strong>逐列線性</strong>：換成 $cu+v$ → 行列式分成兩項。</li>
+      <li><strong>三角矩陣</strong>：行列式 = 對角線乘積；因此 $\det I = 1$。</li>
+      <li>一般定義與 $2\times2$、$3\times3$ 的熟悉公式<strong>一致</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>追蹤</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>行列式的多線性與交錯性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html" class="active"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

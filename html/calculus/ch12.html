@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章　多元微積與學習地圖 — 微積分：從直覺到形式化</title>
+<meta name="description" content="偏導數、全微分、接下來往哪走">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">微積分：從直覺到形式化</a></h1>
+  <span class="sub">第 12 章　多元微積與學習地圖</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch12.html">第 12 章</a>
+  <a class="btn" href="ch11.html">← 上章</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>12.1 一個變數不夠用了 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">到目前為止，所有函數都是 $\mathbb{R} \to \mathbb{R}$。但很多問題天生是二維的。</p>
+
+    <p>例如：給定一個曲面 $z = f(x,y)$，求它在某一點的<strong>法線</strong>方向；
+    或求某個物體的體積；或描述一個函數在二維空間中的「最陡上升方向」。</p>
+
+    <p>一維的導數是「切線斜率」。二維時，一個點有無限多條切線——所以要問：
+    <strong>沿著不同方向走，變化率是多少？</strong></p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 偏導數 <span class="tag">定義</span></h2>
+  <div class="body">
+    <p class="lead">先沿著座標軸方向做導數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（偏導數）</div>
+      <p>設 $f : \mathbb{R}^2 \to \mathbb{R}$。在點 $p = (a,b)$：</p>
+      <div class="math-block">$$\frac{\partial f}{\partial x}(a,b) = \lim_{h\to0}\frac{f(a+h,b)-f(a,b)}{h},
+      \qquad
+      \frac{\partial f}{\partial y}(a,b) = \lim_{h\to0}\frac{f(a,b+h)-f(a,b)}{h}.$$</div>
+    </div>
+
+    <p>用白話說：<strong>把另一個變數固定住，只讓這一個變數動</strong>，
+    然後套用一維的導數定義。</p>
+
+    <div class="box ex">
+      <div class="hd">例：$f(x,y) = x^2 y$</div>
+      <p>$$\frac{\partial f}{\partial x} = 2xy, \qquad \frac{\partial f}{\partial y} = x^2.$$</p>
+      <p>驗算 $\dfrac{\partial f}{\partial x}$：固定 $y$，
+      $\dfrac{(a+h)^2 y - a^2 y}{h} = \dfrac{(2ah + h^2)y}{h} = 2ay + hy \to 2ay$。$\checkmark$</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">偏導數存在 $\nRightarrow$ 連續</div>
+      <p>反過來也一樣：$f(x,y) = \dfrac{xy}{x^2+y^2}$（$f(0,0)$ 定義為 $0$）
+      在原點的兩個偏導數都存在（都是 $0$），但 $f$ 在原點<strong>不連續</strong>。</p>
+      <p>所以二維的「可微」需要更強的定義，不能只看偏導數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 全微分與梯度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把一維的 $f(a+h) - f(a) \approx f'(a)h$ 推廣到二維。</p>
+
+    <p>一維時我們說：$f(a+h) = f(a) + f'(a)h + o(h)$。
+    二維的自然對應是</p>
+    <div class="math-block">$$
+    f(p + h) = f(p) + \nabla f(p)\cdot h + o(\|h\|),
+    $$</div>
+    <p>其中 $h = (h_1, h_2)$ 是位移向量，而<strong>梯度</strong></p>
+    <div class="math-block">$$\nabla f(p) = \left(\frac{\partial f}{\partial x}(p),\; \frac{\partial f}{\partial y}(p)\right).$$</div>
+
+    <p>用「方框距離」$\|h\| = \max(|h_1|,|h_2|)$ 來度量「小」，就得到形式化的定義：</p>
+
+    <details class="lean">
+<summary>對照：全微分的定義<span class="src">Minilib/FDeriv.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasFDerivAt</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (g : <span class="bi">Point</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ q, boxDist q p &lt; δ →
+    abs (f q - f p - dot g (subP q p)) ≤ ε * boxDist q p</code></pre>
+</details>
+
+    <p>其中 $\text{dot}\, g\,(\text{subP}\, q\, p)$ 是向量 $g$ 與位移 $q-p$ 的內積。
+    這正是二維的「切平面」：</p>
+    <div class="math-block">$$
+    f(q) \approx f(p) + g_1(q_1-p_1) + g_2(q_2-p_2).
+    $$</div>
+
+    <details class="lean">
+<summary>對照：偏導數與全微分<span class="src">Minilib/FDeriv.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fderiv_partialX</span> {f : <span class="bi">Point</span> → <span class="bi">Real</span>} {p g : <span class="bi">Point</span>} (hf : <span class="bi">HasFDerivAt</span> f p g) :
+    <span class="bi">HasPartialX</span> f p g.<span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">hasDerivAt_of_bound</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ, hδ, hb⟩ := hf ε hε
+  <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> x hx =&gt; ?_⟩
+  <span class="kw">have</span> h := hb (x, p.<span class="num">2</span>) (<span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">boxDist_x</span>]; <span class="kw">exact</span> hx)
+  <span class="kw">have</span> hdot : dot g (subP (x, p.<span class="num">2</span>) p) = g.<span class="num">1</span> * (x - p.<span class="num">1</span>) := <span class="kw">by</span>
+    <span class="kw">show</span> g.<span class="num">1</span> * (x - p.<span class="num">1</span>) + g.<span class="num">2</span> * (p.<span class="num">2</span> - p.<span class="num">2</span>) = _
+    <span class="kw">rw</span> [sub_self, mul_zero, add_zero]
+  <span class="kw">rw</span> [<span class="bi">boxDist_x</span>, hdot] <span class="kw">at</span> h
+  <span class="kw">exact</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：梯度<span class="src">Minilib/FDeriv.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fderiv_grad</span> {f : <span class="bi">Point</span> → <span class="bi">Real</span>} {p g : <span class="bi">Point</span>} (hf : <span class="bi">HasFDerivAt</span> f p g) :
+    <span class="bi">HasGrad</span> f p g :=
+  ⟨<span class="bi">fderiv_partialX</span> hf, <span class="bi">fderiv_partialY</span> hf⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">梯度的意義</div>
+      <p>在方向 $u$（單位向量）上，變化率是 $\nabla f\cdot u$。
+      這個量最大時的方向就是<strong>梯度的方向</strong>，
+      所以：<strong>梯度指向函數上升最快的方向，其長度是最大上升率。</strong></p>
+      <p>這是「用梯度下降法做最佳化」的理論基礎。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$f(x,y) = x^2 + 3y^2$</div>
+      <p>$\nabla f = (2x, 6y)$。在 $(1,1)$ 處梯度是 $(2,6)$，方向是 $(1,3)$——
+      也就是「$y$ 方向比 $x$ 方向上升快三倍」，符合直覺（$y$ 的係數比較大）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 全書地圖 <span class="tag">回顧</span></h2>
+  <div class="body">
+    <p class="lead">我們從「兩個問題」出發，走了一圈。這裡整理一下路線與它們的邏輯關係。</p>
+
+    <pre class="mermaid">
+flowchart TD
+  AX["三條公理<br/>有序域 + 完备性"] --> LIM["ε-δ 極限"]
+  AX --> SUP["上確界與刻劃"]
+  LIM --> DER["導數 = 差商的極限"]
+  LIM --> CON["連續"]
+  DER --> MVT["均值定理"]
+  SUP --> EVT["極值定理 / 介值定理"]
+  CON --> MVT
+  EVT --> MVT
+  MVT --> DAR["Darboux"]
+  SER["級數收斂"] --> EXP["exp / log / sin / cos"]
+  DER --> EXP
+  MVT --> TAY["Taylor 定理"]
+  MVT --> LH["L'Hôpital"]
+  CON --> INT["黎曼積分"]
+  DER --> FD["全微分 / 梯度"]
+    </pre>
+
+    <h3>三條貫穿全書的線索</h3>
+    <ol style="margin:.3rem 0">
+      <li><strong>「先近似，再取極限」。</strong>導數是「割線 → 切線」的極限；
+      積分是「矩形 → 面積」的極限；Taylor 是「多項式 → 函數」的極限；
+      級數是「部分和 → 和」的極限。全部是同一個模式。</li>
+      <li><strong>完备性的四次兌現。</strong>上確界（第 2 章）→
+      $\sqrt{2}$ 的存在（第 2 章）→ 極值定理與介值定理（第 7 章）→
+      黎曼積分的存在性與 Heine–Cantor（第 10 章）。</li>
+      <li><strong>局部 ↔ 全域的轉換。</strong>均值定理是關鍵中介：
+      它把「某點的導數」和「整體的差值」掛上鉤。單調性、積分的基本定理、
+      Taylor 定理、L'Hôpital 全部經由它。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">接下來可以往哪裡走？</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>多元微積</strong>：偏導數、方向導數、梯度（本章）、重積分、格林定理。</li>
+        <li><strong>向量微積分</strong>：散度、旋度、線面積分、Stokes 定理。</li>
+        <li><strong>微積分基本定理的完整版</strong>：Green、Stokes、Gauss。</li>
+        <li><strong>微分方程</strong>：$\exp$ 的微分方程解（第 9 章已現雛形）。</li>
+        <li><strong>機率與統計</strong>：期望、變異數、大數法則——全都建立在 Riemann 積分上。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 最後：這本書的「雙重檢查」 <span class="tag">結語</span></h2>
+  <div class="body">
+    <p class="lead">數學書給你直覺，Lean 給你保證。兩者並排，才是最完整的學習材料。</p>
+
+    <p>回顧一下這本書走過的路：從「切線斜率」這個直覺出發，
+    經過極限的嚴格定義、導數的運算律、中值定理、極值與介值定理、
+    超越函數、級數、積分，最後到 Taylor 展開與多元微積。</p>
+
+    <p>在每一個轉折點上，你都可以打開旁邊的 Lean 區塊，看看<strong>同一件事</strong>
+    在機器可檢查的語言裡長什麼樣子。你會發現：</p>
+
+    <ul>
+      <li>「$f$ 在 $[a,b]$ 上連續」在 Lean 裡是一個<strong>可以到處傳遞的量化結構</strong>，
+      不是一個形容詞；</li>
+      <li>「取上確界」在 Lean 裡是一個<strong>可以機械執行的動作</strong>
+      （<code>Classical.choose</code>），所以它能被拿來「造」出新定理；</li>
+      <li>「$f$ 可微」在 Lean 裡被拆成「差商的極限」——
+      於是第 5 章的每條運算律，都只是極限定理的一次應用。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">最後一句</div>
+      <p>形式化不會讓數學變得更容易，反而更難。<strong>但它讓數學變得更可信。</strong>
+      這就是它值得存在的原因。</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch11.html"><span class="lbl">← 第 11 章</span>Taylor 定理與 L'Hôpital 法則</a>
+<a class="next" href="index.html"><span class="lbl">讀完了 →</span>回到本書目錄</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html" class="active"><span class="n">12</span>多元微積與學習地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

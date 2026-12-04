@@ -1,0 +1,109 @@
+<section class="sec" id="s1">
+  <h2>6.1 單調映射與最小不動點 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「集合上的迭代」總會停下來——如果映射是單調的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（單調）</div>
+      <p>$F:\mathcal{P}(\alpha)\to\mathcal{P}(\alpha)$ 是<strong>單調</strong>的，若</p>
+      <div class="math-block">$$s\subseteq t\Rightarrow F(s)\subseteq F(t).$$</div>
+    </div>
+
+    {{lean:sth_monotone|對照：單調的定義}}
+
+    {{lean:sth_file_head|對照：SetTheory.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（最小不動點）</div>
+      <p>$$\mathrm{lfp}\,F = \bigcap\{s : F(s)\subseteq s\}.$$</p>
+      <p>也就是「所有<strong>前不動點</strong>之交」——滿足 $F(s)\subseteq s$ 的最小的 $s$。</p>
+    </div>
+
+    {{lean:sth_lfp|對照：最小不動點的定義}}
+
+    <div class="box note">
+      <div class="hd">「前不動點」與「不動點」</div>
+      <p><strong>前不動點</strong>：$F(s)\subseteq s$（$F$ 把 $s$ 送進 $s$ 裡面）。</p>
+      <p><strong>不動點</strong>：$F(s)=s$。</p>
+      <p>最小不動點是「所有不動點中最小的」——
+      而它<strong>先</strong>用前不動點定義出來（因為那個定義更容易操作）。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$\mathrm{lfp}$ 含於任何前不動點）</div>
+      <p>若 $F(s)\subseteq s$，則 $\mathrm{lfp}\,F\subseteq s$。</p>
+    </div>
+
+    {{lean:sth_lfp_le|對照：lfp 含於任何前不動點}}
+
+    <div class="box note">
+      <div class="hd">這是「最小」的定義</div>
+      <p>$\mathrm{lfp}\,F$ 是所有前不動點的<strong>交</strong>，
+      所以它含於每一個前不動點——這正是「最小」的意義。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 Knaster–Tarski 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Knaster–Tarski 不動點定理）</div>
+      <p>若 $F$ 單調，則 $F(\mathrm{lfp}\,F)=\mathrm{lfp}\,F$。</p>
+    </div>
+
+    {{lean:sth_lfp_fixed|對照：Knaster–Tarski 不動點定理}}
+
+    <h3>證明的 idea</h3>
+    <p>分成兩步：</p>
+
+    <div class="box thm">
+      <div class="hd">第一步（$\mathrm{lfp}$ 是前不動點）</div>
+      <p>$$F(\mathrm{lfp}\,F)\subseteq \mathrm{lfp}\,F.$$</p>
+    </div>
+
+    {{lean:sth_lfp_prefixed|對照：F(lfp F) ⊆ lfp F}}
+
+    <p>理由：若 $a\in F(\mathrm{lfp}\,F)$，則對任何前不動點 $s$，
+    單調性給出 $F(\mathrm{lfp}\,F)\subseteq F(s)\subseteq s$，
+    所以 $a$ 屬於所有前不動點，即 $a\in\mathrm{lfp}\,F$。</p>
+
+    <div class="box thm">
+      <div class="hd">第二步（$\mathrm{lfp}$ 是不動點）</div>
+      <p>把第一步代回 $\mathrm{lfp}$ 的定義即可。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（最小性）</div>
+      <p>若 $F(s)=s$，則 $\mathrm{lfp}\,F\subseteq s$——
+      所以 $\mathrm{lfp}\,F$ 是<strong>最小的不動點</strong>。</p>
+    </div>
+
+    {{lean:sth_lfp_least|對照：lfp 是最小的不動點}}
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼重要</div>
+      <p>它讓我們能<strong>構造</strong>不動點，而且構造出來的<strong>一定是最小的</strong>。</p>
+      <p>第 7 章的 Schröder–Bernstein 定理就是靠它：
+      構造一個單調映射，其最小不動點給出所需的雙射。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「最小不動點」vs「最大不動點」</div>
+      <p>同樣的論證給出「最大不動點」$\mathrm{gfp}\,F$（所有後不動點的聯集）。
+      本庫只做最小不動點——因為下一章剛好需要它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>單調</strong>：$s\subseteq t\Rightarrow F(s)\subseteq F(t)$。</li>
+      <li><strong>最小不動點</strong> $\mathrm{lfp}\,F$ = 所有前不動點之交。</li>
+      <li><strong>Knaster–Tarski</strong>：$F$ 單調 $\Rightarrow$ $\mathrm{lfp}\,F$ 是不動點，且是最小的不動點。</li>
+      <li>它是下一章 Schröder–Bernstein 的工具。</li>
+    </ul>
+  </div>
+</section>

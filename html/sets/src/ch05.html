@@ -1,0 +1,89 @@
+<section class="sec" id="s1">
+  <h2>5.1 鴿籠原理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「鴿子比籠子多，就一定有兩隻鴿子撞在一起」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（鴿籠原理，$\mathrm{Fin}$ 版）</div>
+      <p>若 $m&lt;n$，則任何 $f:\mathrm{Fin}\,n\to\mathrm{Fin}\,m$ 都<strong>不是單射</strong>。</p>
+    </div>
+
+    {{lean:fi_file_head|對照：Finite.lean 的檔頭}}
+
+    {{lean:fi_pigeonhole|對照：鴿籠原理（碰撞形式）}}
+
+    {{lean:fi_not_injective_succ|對照：沒有 Fin(n+1) → Fin n 的單射}}
+
+    <div class="box thm">
+      <div class="hd">定理（鴿籠原理，$\mathrm{Nat}$ 版）</div>
+      <p>若 $f:\mathbb{N}\to\mathbb{N}$ 把 $[0,n)$ 單射地送進 $[0,m)$，則 $n\le m$。</p>
+    </div>
+
+    {{lean:fi_pigeonhole_nat|對照：鴿籠原理（Nat 版）}}
+
+    {{lean:fi_le_of_injective|對照：單射蘊含 n ≤ m}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea：拿走最後一隻鴿子</div>
+      <p>對 $m$ 歸納。取最後一隻鴿子 $n-1$ 佔用的籠子 $c$：
+      把籠子 $c$ 拿掉，其餘的籠子<strong>重新編號</strong>成 $[0,m)$（$c$ 以上的往下挪一格），
+      剩下的 $n-1$ 隻鴿子仍然是單射——對 $m-1$ 用歸納假設。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「重新編號」是關鍵技巧</div>
+      <p>這個技巧與第 6 章的 Schröder–Bernstein 證明、
+      第 9 章的 Cantor 配對函數的逆函數<strong>完全相同</strong>：
+      從一串東西裡拿掉一個，剩下的重新編號。</p>
+      <p>這是一個非常通用的組合學手法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 應用 <span class="tag">例</span></h2>
+  <div class="body">
+    <div class="box ex">
+      <div class="hd">例：生日問題</div>
+      <p>$n$ 個人生日（365 天）落在同一天的可能組合數不超過 $365^n$，
+      而可能的生日函數有 $365^n$ 個……</p>
+      <p>更實際的說法：任取 $23$ 個人，必有兩人同生日
+      （因為 $\binom{23}{2}=253 > 365$——
+      由鴿籠原理，$23$ 個生日落在 $365$ 個日子裡，必有重複）。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：平方不是單射</div>
+      <p>函數 $f:\mathbb{R}\to\mathbb{R}$，$f(x)=x^2$ 不是單射：
+      $f(1)=f(-1)$。</p>
+      <p>但 $f:[0,\infty)\to\mathbb{R}$ 是單射——
+      鴿籠原理告訴我們，把 $\mathbb{R}$ 限制到 $[0,\infty)$ 之後，
+      「大小」的問題就解決了。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：兩個集合同大小</div>
+      <p>由鴿籠原理，$\mathrm{Fin}\,n$ 與 $\mathrm{Fin}\,m$ 同大小 $\iff n=m$。</p>
+      <p>這是「有限集合的大小」的唯一定義（第 9 章會把它推廣到無窮）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">鴿籠原理的深意</div>
+      <p>它說：<strong>單射就是「不撞」</strong>，而「不撞」是一個<strong>計數</strong>的約束。</p>
+      <p>所以「兩個集合能否一一對應」其實是一個<strong>計數問題</strong>——
+      這就把集合論和組合學接上了。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>鴿籠原理</strong>：$m&lt;n$ 時沒有 $\mathrm{Fin}\,n\to\mathrm{Fin}\,m$ 的單射。</li>
+      <li>證明：拿走最後一隻鴿子佔用的籠子，其餘重新編號 + 歸納。</li>
+      <li>「重新編號」是組合學的通用技巧。</li>
+      <li>單射 = 「不撞」= 計數約束。</li>
+    </ul>
+  </div>
+</section>

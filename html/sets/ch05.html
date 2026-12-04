@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　鴿籠原理 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="有限集合的計數約束、拿走最後一隻鴿子的技巧">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 5 章　鴿籠原理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 鴿籠原理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「鴿子比籠子多，就一定有兩隻鴿子撞在一起」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（鴿籠原理，$\mathrm{Fin}$ 版）</div>
+      <p>若 $m&lt;n$，則任何 $f:\mathrm{Fin}\,n\to\mathrm{Fin}\,m$ 都<strong>不是單射</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Finite.lean 的檔頭<span class="src">Minilib/Finite.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Finite</span>
+
+有限集合上的計數原理。**本層零公理**（碰撞形式用到 `<span class="bi">Logic</span>` 的排中律）。
+
+- **鴿籠原理**（`<span class="bi">pigeonhole_nat</span>`）：把 `[<span class="num">0</span>, n)` 單射地送進 `[<span class="num">0</span>, m)`，則 `n ≤ m`。
+- `<span class="bi">Fin</span>` 版（`<span class="bi">Fin</span>.le_of_injective`）：`<span class="bi">Fin</span> n → <span class="bi">Fin</span> m` 單射 ⇒ `n ≤ m`；
+  沒有 `<span class="bi">Fin</span> (n + <span class="num">1</span>) → <span class="bi">Fin</span> n` 的單射。
+- 碰撞形式（`<span class="bi">pigeonhole</span>`）：`m &lt; n` 時任何 `<span class="bi">Fin</span> n → <span class="bi">Fin</span> m` 都有兩個不同的點撞在一起。
+
+證明：對 `m` 歸納。把最後一隻鴿子 `n − <span class="num">1</span>` 佔用的籠子 `c` 拿掉，
+其餘籠子重新編號成 `[<span class="num">0</span>, m)`（`c` 以上的往下挪一格），剩下的鴿子仍是單射。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Function</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：鴿籠原理（碰撞形式）<span class="src">Minilib/Finite.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pigeonhole</span> {n m : Nat} (f : <span class="bi">Fin</span> n → <span class="bi">Fin</span> m) (h : m &lt; n) :
+    ∃ i j, i ≠ j ∧ f i = f j :=
+  by_contra <span class="kw">fun</span> hn =&gt;
+    absurd (<span class="bi">Fin</span>.le_of_injective f <span class="kw">fun</span> i j hij =&gt;
+      by_contra <span class="kw">fun</span> hne =&gt; hn ⟨i, j, hne, hij⟩) (Nat.not_le_of_gt h)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：沒有 Fin(n+1) → Fin n 的單射<span class="src">Minilib/Finite.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Fin</span>.not_injective_succ (n : Nat) (f : <span class="bi">Fin</span> (n + <span class="num">1</span>) → <span class="bi">Fin</span> n) : ¬ <span class="bi">Function</span>.<span class="bi">Injective</span> f :=
+  <span class="kw">fun</span> hf =&gt; absurd (<span class="bi">Fin</span>.le_of_injective f hf) (Nat.not_succ_le_self n)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（鴿籠原理，$\mathrm{Nat}$ 版）</div>
+      <p>若 $f:\mathbb{N}\to\mathbb{N}$ 把 $[0,n)$ 單射地送進 $[0,m)$，則 $n\le m$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：鴿籠原理（Nat 版）<span class="src">Minilib/Finite.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pigeonhole_nat</span> : ∀ (m n : Nat) (f : Nat → Nat), (∀ i, i &lt; n → f i &lt; m) →
+    (∀ i j, i &lt; n → j &lt; n → f i = f j → i = j) → n ≤ m
+  | <span class="num">0</span>, <span class="num">0</span>, _, _, _ =&gt; Nat.le_refl <span class="num">0</span>
+  | <span class="num">0</span>, _ + <span class="num">1</span>, f, hf, _ =&gt; absurd (hf <span class="num">0</span> (Nat.succ_pos _)) (Nat.not_lt_zero _)
+  | _ + <span class="num">1</span>, <span class="num">0</span>, _, _, _ =&gt; Nat.zero_le _
+  | m + <span class="num">1</span>, k + <span class="num">1</span>, f, hf, hinj =&gt; <span class="kw">by</span>
+    <span class="cm">-- 拿掉最後一隻鴿子的籠子 `c`，其上的籠子往下挪一格</span>
+    <span class="kw">let</span> c := f k
+    <span class="kw">let</span> g := <span class="kw">fun</span> i =&gt; <span class="kw">if</span> f i &lt; c <span class="kw">then</span> f i <span class="kw">else</span> f i - <span class="num">1</span>
+    <span class="kw">have</span> hne : ∀ i, i &lt; k → f i ≠ c := <span class="kw">fun</span> i hi h =&gt;
+      absurd (hinj i k (<span class="kw">by</span> <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">omega</span>) h) (<span class="kw">by</span> <span class="kw">omega</span>)
+    <span class="kw">have</span> hc : c &lt; m + <span class="num">1</span> := hf k (<span class="kw">by</span> <span class="kw">omega</span>)
+    <span class="kw">have</span> hg : ∀ i, i &lt; k → g i &lt; m := <span class="kw">by</span>
+      <span class="kw">intro</span> i hi
+      <span class="kw">have</span> h1 := hf i (<span class="kw">by</span> <span class="kw">omega</span>)
+      <span class="kw">have</span> h2 := hne i hi
+      <span class="kw">show</span> (<span class="kw">if</span> f i &lt; c <span class="kw">then</span> f i <span class="kw">else</span> f i - <span class="num">1</span>) &lt; m
+      split &lt;;&gt; <span class="kw">omega</span>
+    <span class="kw">have</span> hginj : ∀ i j, i &lt; k → j &lt; k → g i = g j → i = j := <span class="kw">by</span>
+      <span class="kw">intro</span> i j hi hj h
+      <span class="kw">have</span> hi' := hne i hi
+      <span class="kw">have</span> hj' := hne j hj
+      <span class="kw">apply</span> hinj i j (<span class="kw">by</span> <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+      change (<span class="kw">if</span> f i &lt; c <span class="kw">then</span> f i <span class="kw">else</span> f i - <span class="num">1</span>) = (<span class="kw">if</span> f j &lt; c <span class="kw">then</span> f j <span class="kw">else</span> f j - <span class="num">1</span>) <span class="kw">at</span> h
+      split <span class="kw">at</span> h &lt;;&gt; split <span class="kw">at</span> h &lt;;&gt; <span class="kw">omega</span>
+    <span class="kw">have</span> := <span class="bi">pigeonhole_nat</span> m k g hg hginj
+    <span class="kw">omega</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：單射蘊含 n ≤ m<span class="src">Minilib/Finite.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Fin</span>.le_of_injective {n m : Nat} (f : <span class="bi">Fin</span> n → <span class="bi">Fin</span> m) (hf : <span class="bi">Function</span>.<span class="bi">Injective</span> f) :
+    n ≤ m := <span class="kw">by</span>
+  <span class="kw">let</span> g := <span class="kw">fun</span> i =&gt; <span class="kw">if</span> h : i &lt; n <span class="kw">then</span> (f ⟨i, h⟩).val <span class="kw">else</span> <span class="num">0</span>
+  <span class="kw">apply</span> <span class="bi">pigeonhole_nat</span> m n g
+  · <span class="kw">intro</span> i hi
+    <span class="kw">show</span> (<span class="kw">if</span> h : i &lt; n <span class="kw">then</span> (f ⟨i, h⟩).val <span class="kw">else</span> <span class="num">0</span>) &lt; m
+    <span class="kw">simp</span> only [hi, ↓reduceDIte]
+    <span class="kw">exact</span> (f ⟨i, hi⟩).isLt
+  · <span class="kw">intro</span> i j hi hj h
+    change (<span class="kw">if</span> h : i &lt; n <span class="kw">then</span> (f ⟨i, h⟩).val <span class="kw">else</span> <span class="num">0</span>)
+      = (<span class="kw">if</span> h : j &lt; n <span class="kw">then</span> (f ⟨j, h⟩).val <span class="kw">else</span> <span class="num">0</span>) <span class="kw">at</span> h
+    <span class="kw">simp</span> only [hi, hj, ↓reduceDIte] <span class="kw">at</span> h
+    <span class="kw">exact</span> <span class="bi">Fin</span>.val_eq_of_eq (hf (<span class="bi">Fin</span>.ext h))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea：拿走最後一隻鴿子</div>
+      <p>對 $m$ 歸納。取最後一隻鴿子 $n-1$ 佔用的籠子 $c$：
+      把籠子 $c$ 拿掉，其餘的籠子<strong>重新編號</strong>成 $[0,m)$（$c$ 以上的往下挪一格），
+      剩下的 $n-1$ 隻鴿子仍然是單射——對 $m-1$ 用歸納假設。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「重新編號」是關鍵技巧</div>
+      <p>這個技巧與第 6 章的 Schröder–Bernstein 證明、
+      第 9 章的 Cantor 配對函數的逆函數<strong>完全相同</strong>：
+      從一串東西裡拿掉一個，剩下的重新編號。</p>
+      <p>這是一個非常通用的組合學手法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 應用 <span class="tag">例</span></h2>
+  <div class="body">
+    <div class="box ex">
+      <div class="hd">例：生日問題</div>
+      <p>$n$ 個人生日（365 天）落在同一天的可能組合數不超過 $365^n$，
+      而可能的生日函數有 $365^n$ 個……</p>
+      <p>更實際的說法：任取 $23$ 個人，必有兩人同生日
+      （因為 $\binom{23}{2}=253 > 365$——
+      由鴿籠原理，$23$ 個生日落在 $365$ 個日子裡，必有重複）。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：平方不是單射</div>
+      <p>函數 $f:\mathbb{R}\to\mathbb{R}$，$f(x)=x^2$ 不是單射：
+      $f(1)=f(-1)$。</p>
+      <p>但 $f:[0,\infty)\to\mathbb{R}$ 是單射——
+      鴿籠原理告訴我們，把 $\mathbb{R}$ 限制到 $[0,\infty)$ 之後，
+      「大小」的問題就解決了。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：兩個集合同大小</div>
+      <p>由鴿籠原理，$\mathrm{Fin}\,n$ 與 $\mathrm{Fin}\,m$ 同大小 $\iff n=m$。</p>
+      <p>這是「有限集合的大小」的唯一定義（第 9 章會把它推廣到無窮）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">鴿籠原理的深意</div>
+      <p>它說：<strong>單射就是「不撞」</strong>，而「不撞」是一個<strong>計數</strong>的約束。</p>
+      <p>所以「兩個集合能否一一對應」其實是一個<strong>計數問題</strong>——
+      這就把集合論和組合學接上了。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>鴿籠原理</strong>：$m&lt;n$ 時沒有 $\mathrm{Fin}\,n\to\mathrm{Fin}\,m$ 的單射。</li>
+      <li>證明：拿走最後一隻鴿子佔用的籠子，其餘重新編號 + 歸納。</li>
+      <li>「重新編號」是組合學的通用技巧。</li>
+      <li>單射 = 「不撞」= 計數約束。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>單射、滿射、雙射</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>Knaster–Tarski 不動點定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html" class="active"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

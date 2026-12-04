@@ -1,0 +1,151 @@
+<section class="sec" id="s1">
+  <h2>4.1 為什麼需要完備性 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「連續函數在閉區間上取到最大值」——這不是顯然的。</p>
+
+    <p>在 $\mathbb{Q}$ 上就<strong>不成立</strong>：
+    $f(x)=x^2$ 在 $[0,1]\cap\mathbb{Q}$ 上的上確界是 $1$，
+    但 $1\notin\mathbb{Q}$，所以取不到。</p>
+
+    <div class="box note">
+      <div class="hd">這是本庫唯一需要「完備性」的分析定理層</div>
+      <p>本庫的 <code>RealAnalysis.lean</code> 檔頭說得很清楚：
+      這是「本庫中<strong>唯一需要完備性公理</strong>的分析定理」所在的地方。</p>
+      <p>所有其他東西——極限、導數、連續性、級數的收斂判別——都<strong>零公理</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「區間歸納原理」是本層的工作馬</div>
+      <p>整層的定理都是用同一個技術證的：
+      對 $[a,b]$ 上的命題 $P$ 做<strong>區間歸納</strong>——
+      從 $P(a)$ 出發，若每個點都能「往右延伸一小段」，則 $P(b)$。</p>
+      <p>證明的核心是取<strong>上確界</strong>：令 $s=\sup\{x\in[a,b]: P(x)\}$，
+    然後在 $s$ 附近「往右延伸」。</p>
+    </div>
+
+    {{lean:ra_interval_induction|對照：區間歸納原理}}
+
+    {{lean:ra_file_head|對照：RealAnalysis.lean 的檔頭}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 連續 ⇒ 有界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，則 $f$ 在 $[a,b]$ 上有上界。</p>
+    </div>
+
+    {{lean:ra_continuouson_bddabove|對照：連續 ⇒ 有上界}}
+
+    <h3>證明的 idea</h3>
+    <p>用「有界擴張原理」：若每個點附近都有一個「好」的上界，
+    而且「好」的上界對取 $\max$ 封閉，那麼整個區間上有一個好上界。</p>
+
+    {{lean:ra_bound_extend|對照：有界擴張原理}}
+
+    <div class="box note">
+      <div class="hd">「好」的條件是什麼</div>
+      <p>取「好」= 任何非負實數（因為 $f$ 可能負，但可以加上偏移）。
+      關鍵是：兩個好上界的 $\max$ 仍然是好上界。</p>
+      <p>然後用區間歸納原理：從 $a$ 出發，每一步往右延伸，
+      得到 $[a,b]$ 上的一個統一上界。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 極值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（極值定理 EVT）</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，則存在 $x\in[a,b]$ 使 $f(x)$ 是最大值。</p>
+    </div>
+
+    {{lean:ra_evt|對照：極值定理 EVT}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>由有界性，$M=\sup\{f(y):y\in[a,b]\}$ 存在且有限。</li>
+      <li>取數列 $x_n$ 使 $f(x_n)\to M$（上確界的逼近性）。</li>
+      <li>若某個 $x_n$ 滿足 $f(x_n)=M$，就找到了最大值。</li>
+      <li>否則每個 $f(x_n)&lt;M$。由<strong>縫隙引理</strong>，
+      在 $x_n$ 附近 $f$ 被某個 $C_n&lt;M$ 壓住。</li>
+      <li>但 $f(x_n)\to M$ 且 $f(x_n)\le C_n$，所以 $M\le C_n&lt;M$——矛盾。</li>
+    </ol>
+
+    <div class="box thm">
+      <div class="hd">定理（最小值）</div>
+      <p>同樣地，存在 $x\in[a,b]$ 使 $f(x)$ 是最小值。</p>
+    </div>
+
+    {{lean:ra_evt_min|對照：最小值定理}}
+
+    <p>（把 $-f$ 套用到 EVT 即可。）</p>
+
+    <div class="box note">
+      <div class="hd">附帶：均勻連續</div>
+      <p>第 8 章會證明「閉區間上連續 $\Rightarrow$ 均勻連續」（Heine–Cantor）。</p>
+    </div>
+
+    {{lean:ra_uniformcontinuouson|對照：一致連續的定義}}
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼是分析學的里程碑</div>
+      <p>它把「連續」和「存在」連接起來——這是純粹代數做不到的。</p>
+      <p>而且它是<strong>上確界</strong>（一個「存在性物件」）第一次在分析中發揮作用：
+      沒有完备性，這個定理就是假的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 中間值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（中間值定理 IVT）</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，且 $f(a)\le c\le f(b)$，
+      則存在 $x\in[a,b]$ 使 $f(x)=c$。</p>
+    </div>
+
+    {{lean:ra_ivt|對照：中間值定理 IVT}}
+
+    <div class="box note">
+      <div class="hd">附帶：一維不動點定理</div>
+      <p>把 IVT 用在 $h(x)=x-f(x)$ 上，就得到 Brouwer 不動點定理的一維版本。</p>
+    </div>
+
+    {{lean:ra_fixed_point|對照：一維不動點定理}}
+
+    <h3>證明的 idea</h3>
+    <p>用上確界：令 $s=\sup\{x\in[a,b]: f(x)\le c\}$，然後證明 $f(s)=c$。</p>
+
+    <div class="box note">
+      <div class="hd">IVT 的深意</div>
+      <p>它說：連續函數的<strong>值域</strong>是一個區間（不會跳過中間值）。</p>
+      <p>推論（ Bolzano–Weierstrass 的近親）：
+      方程 $f(x)=c$ 有解 ⇔ $c$ 落在 $f$ 的值域裡。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：多項式一定有實根</div>
+      <p>奇數次多項式 $p$ 滿足 $p(x)\to\pm\infty$（$x\to\pm\infty$），
+    所以它一定在某個地方穿過零——由 IVT。</p>
+      <p>這個「奇數次多項式必有實根」的定理，就是 IVT 最著名的應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>4.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>這是本庫<strong>唯一需要完備性</strong>的分析層。</li>
+      <li><strong>區間歸納原理</strong>是全層的工作馬（用上確界證）。</li>
+      <li><strong>連續 ⇒ 有界</strong>（用有界擴張原理）。</li>
+      <li><strong>極值定理 EVT</strong>：連續函數在閉區間上取到最大（最小）值。</li>
+      <li><strong>中間值定理 IVT</strong>：連續函數不會跳過中間值。</li>
+    </ul>
+  </div>
+</section>

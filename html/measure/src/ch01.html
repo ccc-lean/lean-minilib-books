@@ -1,0 +1,165 @@
+<section class="sec" id="s1">
+  <h2>1.1 為什麼需要測度論 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「長度」這個概念，比你想的難得多。</p>
+
+    <p>在初等幾何裡，區間的長度就是 $b-a$，很簡單。
+    但如果你問「這張曲線的長度」、「這個圖形的面積」、
+    「這個集合有<strong>多少個點</strong>」，事情就迅速變得棘手。</p>
+
+    <div class="box note">
+      <div class="hd">三個「麻煩」</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>不是每個集合都有「自然的大小」</strong>——
+        有理數和無理數「看起來一樣多」，但集合論告訴我們它們不一樣。</li>
+        <li><strong>加法要對不交集合成立</strong>——
+        把一個圖形切成兩塊，長度要相加；這要求「大小」是<strong>可加</strong>的。</li>
+        <li><strong>要處理無窮</strong>——
+        可數多個小圖形拼起來，可能得到一個大的。</li>
+      </ol>
+    </div>
+
+    <p>測度論的策略是：<strong>先把「哪些集合有大小」定義清楚</strong>（σ-代數），
+    <strong>再定義「大小」</strong>（測度）。
+    而「哪些集合有大小」這個問題，答案並不平凡——
+    它牽涉到一個根本的選擇。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 可數聯集與交集 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「無窮多個」的兩種組合方式。</p>
+
+    {{lean:sa_file_head|對照：SigmaAlgebra.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\bigcup_{n} A_n = \{a : \exists n,\ a\in A_n\}, \qquad
+      \bigcap_{n} A_n = \{a : \forall n,\ a\in A_n\}.$$</p>
+    </div>
+
+    {{lean:sa_iunion|對照：可數聯集的定義}}
+
+    {{lean:sa_iinter|對照：可數交集的定義}}
+
+    <div class="box note">
+      <div class="hd">兩者不是對偶的？</div>
+      <p>它們<strong>是</strong>對偶的，但要注意量詞：
+      聯集用 $\exists$，交集用 $\forall$。</p>
+      <p>而且由 De Morgan 律，
+      $\overline{\bigcap_n A_n} = \bigcup_n \overline{A_n}$——
+      所以只要處理聯集，交集就自動有了。</p>
+    </div>
+
+    {{lean:sa_mem_iunion|對照：聯集的成員判準}}
+
+    {{lean:sa_mem_iinter|對照：交集的成員判準}}
+
+    {{lean:sa_subset_iunion|對照：每一項都含於聯集}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 σ-代數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「可測集合」這一族集合的結構。</p>
+
+    <div class="box def">
+      <div class="hd">定義（σ-代數）</div>
+      <p>一族集合 $\mathcal{M}\subseteq\mathcal{P}(X)$ 是 <strong>σ-代數</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$X \in \mathcal{M}$；</li>
+        <li>$A\in\mathcal{M} \Rightarrow A^c\in\mathcal{M}$（對補集封閉）；</li>
+        <li>$A_0,A_1,\dots\in\mathcal{M} \Rightarrow \bigcup_n A_n\in\mathcal{M}$（對可數聯集封閉）。</li>
+      </ol>
+    </div>
+
+    {{lean:sa_sigmaalgebra|對照：σ-代數的結構}}
+
+    <div class="box note">
+      <div class="hd">為什麼是「可數」而不是「有限」</div>
+      <p>因為<strong>無窮是測度論的關鍵</strong>。
+      「長度」最自然的性質是「長度對可數可加」——
+      把無限多塊拼起來，長度相加。</p>
+      <p>所以「哪些集合可以相加」也必須對可數聯集封閉。
+      兩者互相呼應。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">只有三條，卻很強</div>
+      <p>「全集 + 對補集封閉 + 對可數聯集封閉」立刻推出：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>空集可測（它是全集的補集）；</li>
+        <li>兩個集合的<strong>聯集</strong>可測（把它寫成可數聯集）；</li>
+        <li>兩個集合的<strong>交集</strong>可測（De Morgan）；</li>
+        <li><strong>差集</strong>可測（$A\setminus B = A\cap B^c$）；</li>
+        <li><strong>可數交集</strong>可測。</li>
+      </ul>
+    </div>
+
+    {{lean:sa_empty_meas|對照：空集可測}}
+
+    {{lean:sa_union_meas|對照：二元聯集可測}}
+
+    {{lean:sa_compl_compl_eq|對照：補集的補集}}
+
+    {{lean:sa_inter_meas|對照：二元交集可測}}
+
+    {{lean:sa_diff_meas|對照：差集可測}}
+
+    {{lean:sa_iinter_meas|對照：可數交集可測}}
+
+    <div class="box note">
+      <div class="hd">「兩個的聯集」怎麼變成「可數的聯集」</div>
+      <p>技巧：把 $s\cup t$ 寫成可數聯集 $A_0 = s$、$A_n = t$（$n\ge1$）。
+      這個小技巧會在第 5 與第 8 章反覆出現。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 兩個極端 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">σ-代數有兩個極端。</p>
+
+    <div class="box def">
+      <div class="hd">定義（最大的 σ-代數）</div>
+      <p>$\mathcal{P}(X)$——所有子集——是最大的 σ-代數。</p>
+    </div>
+
+    {{lean:sa_top|對照：最大的 σ-代數}}
+
+    <div class="box note">
+      <div class="hd">最小的 σ-代數</div>
+      <p>由 $X$ 出發，只反覆取補集與<strong>可數</strong>聯集，
+      得到的集合族叫<strong>由 $X$ 生成的 σ-代數</strong>。</p>
+      <p>例如在 $\mathbb{R}$ 上，由 $\mathbb{R}$ 生成的 σ-代數
+      就是 <strong>Borel 集</strong>——開集、閉集、半開區間、還有各種極限操作產生的集合。</p>
+      <p>本庫的 Lebesgue 測度用的是<strong>更大</strong>的 σ-代數
+      （Lebesgue 可測集），見第 10 章。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">這裡有個「選擇」的問題</div>
+      <p>對 $\mathbb{R}$ 而言，有<strong>嚴格大於</strong> Borel 集的 σ-代數
+      （Lebesgue 可測集），也有<strong>嚴格小於</strong> Borel 集的 σ-代數
+      （所謂的「Borel 的子 σ-代數」）。</p>
+      <p>所以「哪一族集合可以被賦予長度」<strong>不是</strong>被公理決定的，
+      而是<strong>被選擇</strong>的。本庫選擇了 Lebesgue 那一族。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>可數聯集用 $\exists$、可數交集用 $\forall$。</li>
+      <li><strong>σ-代數</strong>：全集 + 對補集封閉 + 對可數聯集封閉。</li>
+      <li>由此推出空集、二元聯集／交集、差集、可數交集都可測。</li>
+      <li>兩個極端：$\mathcal{P}(X)$（最大）與 Borel 集（由 $\mathbb{R}$ 生成的最小者）。</li>
+      <li>「哪些集合可測」是<strong>選擇</strong>，不是公理。</li>
+    </ul>
+  </div>
+</section>

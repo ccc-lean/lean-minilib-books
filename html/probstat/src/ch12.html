@@ -1,0 +1,172 @@
+<section class="sec" id="s1">
+  <h2>12.1 簡單隨機漫步 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">每一步往上或往下走一格。</p>
+
+    {{lean:rw_file_head|對照：RandomWalk.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（增量）</div>
+      <p>$$X_k = \begin{cases} +1 &amp; \text{第 } k \text{ 步成功},\\ -1 &amp; \text{失敗}.\end{cases}$$</div>
+    </div>
+
+    {{lean:rw_X|對照：隨機漫步的增量}}
+
+    <div class="box def">
+      <div class="hd">定義（漫步）</div>
+      <p>$$S_n = X_0 + X_1 + \cdots + X_{n-1}.$$</p>
+    </div>
+
+    {{lean:rw_S|對照：隨機漫步}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$X_k^2 = 1.$$</p>
+    </div>
+
+    <p>這是本章<strong>唯一</strong>用到的代數事實，卻足以推出離散 Itô 公式。</p>
+
+    {{lean:rw_X_sq|對照：增量的平方為一}}
+
+    <div class="box thm">
+      <div class="hd">定理（與二項分布的關係）</div>
+      <p>$$S_n = 2\cdot(\text{成功數}) - n.$$</p>
+    </div>
+
+    {{lean:rw_S_eq|對照：漫步等於中心化的二項分布}}
+
+    <div class="box note">
+      <div class="hd">所以隨機漫步 = 中心化的二項分布</div>
+      <p>把 $S_n$ 除以 $\sigma=\sqrt{n}$ 再平移，就得到標準化的二項分布——
+      這正是第 11 章 CLT 處理的對象。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 離散 Itô 公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（離散 Itô 公式）</div>
+      <p>$$2\sum_{k=0}^{n-1} S_k X_k = S_n^2 - n.$$</p>
+    </div>
+
+    {{lean:rw_discrete_ito|對照：離散 Itô 公式}}
+
+    <h3>證明的 idea</h3>
+    <p>逐路徑歸納。關鍵是展開：</p>
+    <div class="math-block">$$
+  S_{n+1}^2 - S_n^2 = (S_n + X_n)^2 - S_n^2 = 2S_nX_n + X_n^2 = 2S_nX_n + 1.
+  $$</div>
+    <p>（最後一步用 $X_n^2=1$。）把 $n=0,\dots$ 加起來，得到</p>
+    <div class="math-block">$$S_n^2 - 0 = 2\sum_{k&lt;n}S_kX_k + n.$$</div>
+
+    <div class="box note">
+      <div class="hd">這是 $\int W\,dW = \frac{W^2-t}{2}$ 的離散版</div>
+      <p>連續時間的隨機微積分裡有 Itô 公式。本庫把它推到了<strong>最簡單</strong>的情形：
+      布朗運動 $W$ 滿足 $dW^2 = 2W\,dW + dt$，離散化之後正是上面那條恆等式。</p>
+      <p>這是「隨機微積分入門」最自然的第一步。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（二階矩）</div>
+      <p>若 $p=\tfrac12$，則 $E[S_n^2] = n$。</p>
+    </div>
+
+    {{lean:rw_E_S_sq|對照：漫步的二階矩}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 鞅性質 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（鞅性質）</div>
+      <p>若 $p=\tfrac12$，且 $E$ 是由前 $n$ 步決定的可測事件，則</p>
+      <div class="math-block">$$P(E\cap\{X_n=+1\}) = P(E\cap\{X_n=-1\}).$$</div>
+    </div>
+
+    {{lean:rw_martingale_increment|對照：鞅性質}}
+
+    <div class="box note">
+      <div class="hd">「鞅」的意思</div>
+      <p>把 $S_n$ 想成一個賭徒的財富。
+      鞅性質說：<strong>不論過去發生了什麼</strong>，下一步的平均增益都是零。</p>
+      <p>用白話說：<strong>公平遊戲</strong>——過去的輸贏不會改變未來的期望。</p>
+      <p>這是隨機過程理論的核心概念，也是「選擇性風險偏好」的數學模型
+      （由一個關於未來下注的決策，只依賴過去資訊）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼 $p=\frac12$ 是特別的</div>
+      <p>當 $p=\tfrac12$ 時，增量的平均值是 $0$，所以
+      $E[S_n]=0$，並且 $E[S_n^2]=n$——<strong>二階矩隨 $n$ 線性增長</strong>，
+      標準差是 $\sqrt n$，正是隨機漫步的典型行為。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 Lebesgue 測度 <span class="tag">進階</span></h2>
+  <div class="body">
+    <p class="lead">連續的機率：長度就是機率。</p>
+
+    {{lean:lm_file_head|對照：LebesgueMeasure.lean 的檔頭}}
+
+    <p>到目前為止都是<strong>離散</strong>機率（有限樣本空間）。
+    連續的情形——「在區間 $[0,1]$ 隨機取一點」——需要<strong>測度</strong>。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 測度）</div>
+      <p>在 Carathéodory σ-代數上的測度 $\lambda$，滿足</p>
+      <div class="math-block">$$\lambda((p,q]) = q-p \qquad (0\le p\le q\le 1).$$</div>
+    </div>
+
+    {{lean:lm_lebesgue|對照：Lebesgue 測度}}
+
+    <div class="box note">
+      <div class="hd">兩種區間</div>
+      <p>Lebesgue 測度最方便刻劃的是<strong>半開</strong>區間 $(p,q]$：
+      左開右閉避免了端點重複計數的麻煩。</p>
+    </div>
+
+    {{lean:lm_Iic|對照：半直線 (−∞, c]}}
+
+    {{lean:lm_Ioc|對照：半開區間 (p, q]}}
+
+    {{lean:lm_isCara_Ioc|對照：半開區間的可測性}}
+
+    {{lean:lm_lebesgue_Ioc|對照：半開區間的測度}}
+
+    <div class="box thm">
+      <div class="hd">定理（Lebesgue 測度是機率）</div>
+      <p>$$\lambda(\mathbb{R}) = \lambda([0,1]) = 1.$$</p>
+    </div>
+
+    {{lean:lm_lebesgue_isProb|對照：Lebesgue 測度是機率}}
+
+    <div class="box note">
+      <div class="hd">可測性的核心難題</div>
+      <p>為什麼 $(-\infty,c]$ 是可測的？這是 Lebesgue 測度最難的一步。</p>
+      <p>本庫的做法（<code>isCara_Iic</code>）：
+      給定一個覆蓋，外測度<strong>上界</strong>的區間列，
+      把每個區間在 $c$ 處<strong>切開</strong>，
+      切開後的總長度只比原來多出 $\delta$；
+      對所有區間的 $\delta$ 求和，總誤差 $\le\varepsilon$。</p>
+    </div>
+
+    {{lean:lm_isCara_Iic|對照：半直線的可測性}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>簡單隨機漫步</strong>：$X_k=\pm1$，$S_n=\sum X_k$，$S_n=2\cdot\text{成功數}-n$。</li>
+      <li><strong>離散 Itô 公式</strong>：$2\sum_{k&lt;n}S_kX_k = S_n^2 - n$（只用 $X_k^2=1$）。</li>
+      <li><strong>鞅性質</strong>：$p=\frac12$ 時，過去決定的事件對下一步的期望沒有影響。</li>
+      <li><strong>Lebesgue 測度</strong>：$\lambda((p,q])=q-p$，且 $\lambda(\mathbb{R})=1$——連續機率。</li>
+    </ul>
+  </div>
+</section>

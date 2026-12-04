@@ -1,0 +1,79 @@
+<section class="sec" id="s1">
+  <h2>A.1 集合代數 <span class="tag">速查</span></h2>
+  <div class="body">
+    <p class="lead">本書用到的集合運算，全部由外延性決定。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（外延性）</div>
+      <p>若對所有 $x$ 有 $x\in s\leftrightarrow x\in t$，則 $s=t$。</p>
+    </div>
+
+    {{lean:aa_set_ext}}
+
+    <div class="box thm">
+      <div class="hd">定理（基本的集合恆等式）</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$s\subseteq t$ 且 $t\subseteq s$ $\Rightarrow s=t$；</li>
+        <li>$s\cup t=t\cup s$，$s\cap t=t\cap s$；</li>
+        <li>$s^c{}^c=s$；</li>
+        <li>$s\cap(t\cup u)=(s\cap t)\cup(s\cap u)$（分配律）。</li>
+      </ul>
+    </div>
+
+    {{lean:aa_subset_antisymm}}
+
+    {{lean:aa_union_comm}}
+
+    {{lean:aa_compl_compl}}
+
+    {{lean:aa_inter_distrib}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>A.2 點集拓撲 <span class="tag">速查</span></h2>
+  <div class="body">
+    <p class="lead">開集、閉集、連續性、緊緻性。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$U$ <strong>開</strong>若每個 $x\in U$ 都有 $\varepsilon>0$ 使 $B(x,\varepsilon)\subseteq U$。</p>
+      <p>$S$ <strong>閉</strong>若 $S^c$ 開。</p>
+    </div>
+
+    {{lean:aa_isopen}}
+
+    {{lean:aa_isclosed}}
+
+    <div class="box thm">
+      <div class="hd">定理（連續性的拓撲刻劃）</div>
+      <p>$f$ 連續 $\iff$ 對每個開集 $U$，$f^{-1}(U)$ 開。</p>
+    </div>
+
+    {{lean:aa_continuity}}
+
+    <div class="box def">
+      <div class="hd">定義（緊緻與 Hausdorff）</div>
+      <p>$K$ <strong>緊緻</strong>若任何開覆蓋都有有限子覆。</p>
+      <p>空間是 <strong>Hausdorff</strong> 若任意兩不同點有不相交的開鄰域。</p>
+    </div>
+
+    {{lean:aa_iscompact}}
+
+    {{lean:aa_ishausdorff}}
+
+    <div class="box note">
+      <div class="hd">速查表</div>
+      <div class="math-block">$$
+      \begin{array}{c|c}
+      \text{概念} & \text{本書位置}\\ \hline
+      \sigma\text{-代數} & \text{第 2.1 節}\\
+      \text{測度} & \text{第 2.2 節}\\
+      \text{開集／閉集} & \text{第 4.3 節}\\
+      \text{序列緊緻} & \text{第 4.3 節}\\
+      \text{Heine–Borel} & \text{第 4.3 節}\\
+      \text{Baire 範疇} & \text{第 6.1 節}
+      \end{array}$$</div>
+    </div>
+  </div>
+</section>

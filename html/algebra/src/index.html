@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="description" content="__SUBTITLE__">
+<link rel="stylesheet" href="__CSS__">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="__JS__" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>__TITLE__</h1>
+  <span class="sub">__SUBTITLE__</span>
+  <span class="spacer"></span>
+  __NAVBUTTONS__
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>代數學：從運算律到群論</h2>
+    <p class="tagline">把「怎麼算」換成「遵守什麼律」。</p>
+    <div class="math">$$\text{幺半群} \subset \text{群} \qquad \text{環} \subset \text{交換環} \subset \text{域}$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的代數學教科書。每一章先講清楚
+  「這個結構是什麼、為什麼這樣定義、定理怎麼來的」，然後在旁邊附上
+  <strong>同一件事的 Lean 形式化版本</strong>——那個版本是給想確認「這話到底對不對」的人看的，
+  <strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>由淺入深。</strong>第 1～2 章只用到「結合律、單位元」；
+      第 3～5 章處理環與域（求根公式是自然的高潮）；
+      第 6～8 章才進入群論（這是全書最抽象的部分）。</li>
+      <li><strong>有計算的實感。</strong>第 5 章把<strong>二次求根公式</strong>完整推導出來，
+      而且是在<strong>一般的域</strong>上推的——連「$2$」都寫成 $1+1$。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">11 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 1 章（結構階層）、第 5 章（求根公式）、第 7 章（Lagrange 定理）是三個關鍵點。</p>
+    <div class="cards">
+__CARDS__
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的代數層。整個層的特色是
+    <strong>零公理</strong>——所有結構都是用 <code>class ... extends</code> 堆起來的，
+    所有定理都是從定義推出的。</p>
+    <div class="math-block">$$
+    \underbrace{\text{幺半群}}_{\text{結合}+\text{單位元}}
+    \subset \underbrace{\text{群}}_{+\text{反元素}}
+    \qquad
+    \underbrace{\text{環}}_{\text{加法群}+\text{乘法幺半群}+\text{分配律}}
+    \subset \underbrace{\text{交換環}}_{+\text{乘法交換}}
+    \subset \underbrace{\text{域}}_{+\text{非零可逆}}
+    $$</div>
+    <p>第 1 章會說明為什麼 Lean 的 <code>class X extends Y</code> 把「蘊含關係」
+    直接寫成了程式碼；第 6～9 章則是標準的群論與環論。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Algebra.lean</code>、
+    <code>GroupHom.lean</code>、<code>FiniteGroup.lean</code>、<code>QuotGroup.lean</code>、
+    <code>RingHom.lean</code>、<code>Polynomial.lean</code>、<code>Sqrt.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist">__CHAPLIST__</nav>
+  __OTHERBOOKS__
+</aside>
+</div>
+
+</body>
+</html>

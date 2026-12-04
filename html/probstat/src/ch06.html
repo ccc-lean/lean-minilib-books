@@ -1,0 +1,139 @@
+<section class="sec" id="s1">
+  <h2>6.1 為什麼要有測度 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">機率公理只有<strong>有限</strong>可加。「無窮多個事件」怎麼辦？</p>
+
+    {{lean:ms_file_head|對照：Measure.lean 的檔頭}}
+
+    <p>第 1 章的可加性是<strong>有限</strong>的：$P(A\cup B)=P(A)+P(B)$。
+    但「無限多個互不相交的事件的聯集」是常見的——例如「$n$ 個正面」把所有可能的次數都涵盖了。</p>
+
+    <div class="box def">
+      <div class="hd">定義（兩兩不交）</div>
+      <p>集合列 $(A_n)_{n\ge 0}$ <strong>兩兩不交</strong>，若 $i\ne j$ 時
+      $A_i\cap A_j=\varnothing$。</p>
+    </div>
+
+    {{lean:ms_pairwise|對照：兩兩不交的定義}}
+
+    <div class="box note">
+      <div class="hd">可數可加性</div>
+      <p>「若 $A_0,A_1,\dots$ 兩兩不交且都可測，則</p>
+      <div class="math-block">$$\sum_{n=0}^{\infty}\mu(A_n) = \mu\Big(\bigcup_{n\ge0}A_n\Big)$$</div>
+      <p>」——這就是「機率的無限版可加性」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 測度空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（有限測度）</div>
+      <p>一個<strong>有限測度</strong> $\mu$ 是一個函數 $\mu : \mathrm{Set}\,\alpha \to \mathbb{R}$，
+      滿足：非負、$\mu(\varnothing)=0$、<strong>可數可加</strong>。</p>
+    </div>
+
+    {{lean:ms_finitemeasure|對照：有限測度的結構}}
+
+    <div class="box note">
+      <div class="hd">「可測」是什麼？</div>
+      <p>在 <code>FiniteMeasure M</code> 中，$M$ 是一個 <strong>σ-代數</strong>
+      （<code>SigmaAlgebra</code>）——它指定了「哪些集合可以被測量」。
+      <code>nonneg</code> 與 <code>countable_add</code> 只對<strong>可測集</strong>要求。</p>
+      <p>σ-代數的想法是：先挑出一個「足夠大但仍然好處理」的集合族，
+      在它上面定義測度。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「有限」的意思</div>
+      <p><code>FiniteMeasure</code> 裡的「有限」指的是 $\mu(\Omega)$ 有限（<strong>不</strong>是指集合本身有限）。
+      第 12 章的 Lebesgue 測度在 $[0,1]$ 上正是這樣的：$\lambda(\mathbb{R}) = 1$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 從可數可加推出有限可加 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">這是一個漂亮的技術：把兩個集合塞進一個「只有兩項非零」的無窮列。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{pairSeq}(s,t) = (s,\ t,\ \varnothing,\ \varnothing,\ \dots).$$</p>
+    </div>
+
+    {{lean:ms_pairSeq|對照：把兩個集合接成集合列}}
+
+    <div class="box thm">
+      <div class="hd">引理</div>
+      <p>若數列 $u_n$ 從某個 $N$ 起都是 $0$，則它的和等於前 $N$ 項的部分和。</p>
+    </div>
+
+    {{lean:ms_eventually_const_hasSum|對照：最終為零的數列之和}}
+
+    <div class="box thm">
+      <div class="hd">定理（有限可加）</div>
+      <p>若 $s,t$ 可測且不相交，則</p>
+      <div class="math-block">$$\mu(s\cup t) = \mu(s)+\mu(t).$$</div>
+    </div>
+
+    {{lean:ms_add_disjoint|對照：有限可加性}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取集合列 $A = \mathrm{pairSeq}(s,t) = (s,t,\varnothing,\varnothing,\dots)$。</li>
+      <li>它是兩兩不交的（$s,t$ 不相交，之後全是空集）。</li>
+      <li>由可數可加性：$\sum_n \mu(A_n) = \mu(\bigcup_n A_n) = \mu(s\cup t)$。</li>
+      <li>另一方面 $\sum_n\mu(A_n) = \mu(s)+\mu(t)+0+0+\cdots = \mu(s)+\mu(t)$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼這一步重要</div>
+      <p>因為它讓我們<strong>用可數的裝備去證有限的命題</strong>。</p>
+      <p>而且它也說明了<strong>為什麼機率公理（第 1 章）只寫有限可加</strong>：
+      有限可加才是「基礎」，可數可加才是「推廣」——
+      第 1 章的 <code>ProbSpace</code> 正是有限可加的版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 測度的其他性質 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mu(B\setminus A) = \mu(B) - \mu(A) \quad (A\subseteq B), \qquad
+      \mu(A)\le \mu(B) \quad (A\subseteq B),$$</p>
+      <p>$$\mu(A\cup B)\le \mu(A)+\mu(B), \qquad \mu(A)\le \mu(\Omega).$$</p>
+    </div>
+
+    {{lean:ms_measure_diff|對照：測度的差集公式}}
+
+    {{lean:ms_mono|對照：測度的單調性}}
+
+    {{lean:ms_le_univ|對照：測度不超過全空間}}
+
+    {{lean:ms_union_le|對照：測度的次可加性}}
+
+    <div class="box note">
+      <div class="hd">單調性的用處：夾擠</div>
+      <p>單調性 + 次可加是<strong>夾擠證明</strong>的引擎。
+      第 11 章的中央極限定理正是這樣做的：
+      先用局部極限定理把每一項估成「格子點上的 $\phi$ 值」，
+      再用 Riemann 和去逼近積分。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>兩兩不交</strong>的集合列；<strong>可數可加</strong>是機率的無限版可加性。</li>
+      <li><code>FiniteMeasure</code>：非負、$\mu(\varnothing)=0$、可數可加（只在可測集上）。</li>
+      <li>用 <code>pairSeq</code> 與「最終為零的數列」，從可數可加推出<strong>有限可加</strong>。</li>
+      <li>單調性、差集公式、次可加、$\mu(A)\le\mu(\Omega)$。</li>
+    </ul>
+  </div>
+</section>

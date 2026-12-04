@@ -1,0 +1,152 @@
+<section class="sec" id="s1">
+  <h2>6.1 邏輯要能裝得下「無限」 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">到目前為止全是有限的邏輯。要談數學，就得談無限。</p>
+
+    <p>「對所有自然數 $n$」這種句子裡有無限多個對象。要把「無限多個」說清楚，
+    邏輯需要<strong>用有限的句法</strong>去表達它。</p>
+
+    <div class="box note">
+      <div class="hd">兩種基本策略</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>Peano 風格</strong>：用 $0$ 和「後繼」構造自然數，
+        用「歸納法原理」來說明「對所有自然數」的事情怎麼證。</li>
+        <li><strong>Zermelo–Fraenkel 風格</strong>：用集合與<strong>無窮集合</strong>
+        （$\mathbb{N}$、$\mathbb{Z}$、$\mathbb{R}$）來構造一切。</li>
+      </ol>
+      <p>本庫走的是<strong>第一條路</strong>：<code>Nat</code> 是 Lean 內建的，
+      Peano 公理已經內建在核心裡。所以這一章能寫得很短——
+      因為最難的部分（Lean's <code>Nat</code> 本身）已經是假設了。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 Peano 公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">用最少量的規則描述自然數。</p>
+
+    <div class="box def">
+      <div class="hd">Peano 公理</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$0$ 是自然數。</li>
+        <li>每個自然數 $n$ 都有唯一的<strong>後繼</strong> $\mathrm{succ}(n)$，它也是自然數。</li>
+        <li>$0$ 不是任何自然數的後繼。</li>
+        <li>（<strong>歸納公理</strong>）若 $0$ 滿足 $P$，且「$n$ 滿足 $P$」推出「$\mathrm{succ}(n)$ 滿足 $P$」，
+        則每個自然數都滿足 $P$。</li>
+      </ol>
+    </div>
+
+    <p>這套公理的好處是：它把「無限」完全藏在「後繼」這個<strong>可以重複使用的構造</strong>裡。
+    沒有「下一個是什麼」的問題——因為「下一個」是定義出來的。</p>
+
+    <div class="box note">
+      <div class="hd">第 3 條的重要性</div>
+      <p>沒有第 3 條，$0 = \mathrm{succ}(0) = \mathrm{succ}(\mathrm{succ}(0)) = \dots$ 就會成立，
+      自然數就「繞回來」了。第 3 條保證<strong>後繼不會繞圈</strong>。</p>
+    </div>
+
+    {{lean:logic_succ_ne_zero|對照：Peano 第三公理}}
+
+    <div class="box note">
+      <div class="hd">在 Lean 裡</div>
+      <p>Lean's <code>Nat</code> 是內建型別，Peano 公理直接內建在核心。
+      所以 <code>succ_ne_zero</code> 只是把內建定理 <code>Nat.succ_ne_zero</code>
+      重新包裝一層——讓這一層的讀者看得到「這正是 Peano 第三公理」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 歸納法原理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「對所有自然數」這個量詞的專用證明法。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（歸納法）</div>
+      <p>設 $P$ 是關於自然數的命題式。若</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$P(0)$ 成立（<strong>基底</strong>）；</li>
+        <li>對每個 $n$，$P(n)$ 成立則 $P(n+1)$ 成立（<strong>歸納步驟</strong>）；</li>
+      </ol>
+      <p>則對每個自然數 $n$，$P(n)$ 成立。</p>
+    </div>
+
+    {{lean:logic_peano_induction|對照：Peano 歸納公理}}
+
+    <div class="box note">
+      <div class="hd">為什麼歸納法需要公理，而不只是推理規則？</div>
+      <p>因為「對所有自然數」的語意<strong>就是</strong>歸納法原理。
+      在 Peano 的框架裡，歸納公理<strong>就是</strong> $\forall$ 在自然數上的語意。</p>
+      <p>換句話說：歸納法不是一個「聰明的技巧」，而是
+      <strong>「$\forall$ 對自然數」這件事本身的內容</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子：$1 + 2 + \dots + n = \dfrac{n(n+1)}{2}$</div>
+      <p><strong>基底</strong>：$n=0$ 時兩邊都是 $0$。$\checkmark$</p>
+      <p><strong>歸納步驟</strong>：假設 $1+2+\dots+n = \dfrac{n(n+1)}2$，則</p>
+      <div class="math-block">$$
+      1+2+\dots+n+(n+1)
+      = \frac{n(n+1)}{2} + (n+1)
+      = \frac{(n+1)(n+2)}{2}.
+      $$</div>
+      <p>這正是 $n+1$ 的情形。$\blacksquare$</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 歸納法的直覺 <span class="tag">直覺</span></h2>
+  <div class="body">
+    <p class="lead">一個無限長的證明鏈，怎麼能只用一個有限的論證說完？</p>
+
+    <div class="box ex">
+      <div class="hd">俄羅斯方塊</div>
+      <p>有一列無限長的方塊，第一個標 $0$。規則是：若第 $n$ 個已標，
+      則第 $n+1$ 個也標。於是所有方塊都被標上了。</p>
+      <p>我們的論證是：「方塊 $0$ 被標了（基底），而『$n$ 被標 ⟹ $n+1$ 被標』
+      （歸納步驟），所以每個方塊都被標了。」</p>
+      <p><strong>整個無限的結論，只用了一個有限的論證</strong>——因為規則本身是統一的。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">另一個版本的直覺</div>
+      <p>歸納步驟說的是：「證明機制是<strong>自複製</strong>的」。
+      你只需要示範一次這個機制，然後它就自動作用在所有後續項上。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">歸納法不能證明的東西</div>
+      <p>歸納法的力量很大，但它<strong>不是</strong>無所不能：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>它只能處理<strong>每個</strong>自然數都適用的性質（「對每個 $n$，$P(n)$」）。</li>
+        <li>它<strong>不能</strong>證明「存在某個 $n$ 使 $P(n)$ 不成立」——
+        那需要另一種量詞次序（$\exists$ 與 $\forall$ 互換）。</li>
+      </ul>
+      <p>第 5.1 節說過：$\forall x \exists y$ 與 $\exists y \forall x$ 完全不同。
+      歸納法只能處理前者的形式。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">更一般的版本：良基數上的歸納法</div>
+      <p>Peano 公理其實是「良基數」理論的一個特例。
+      更一般的說法是：任何集合，只要配上一個「每個非空子集都有最小元素」的結構，
+      就可以用歸納法。Well-foundedness 是計算機科學裡
+      <strong>迴圈終止性</strong>的基礎——那正是歸納法的推廣。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>Peano 公理：$0$、後继唯一、後繼不為零、歸納公理。</li>
+      <li><strong>歸納法</strong>：基底 + 歸納步驟 $\Rightarrow$ 對每個自然數成立。</li>
+      <li>歸納公理<strong>就是</strong>「$\forall$ 對自然數」的語意——它不是技巧，是定義。</li>
+      <li>直覺：一個有限的論證 + 一個自複製的機制 = 無限的結論。</li>
+      <li>限制：只能處理「每個 $n$ 都滿足」的形式，不能處理 $\exists$ 與 $\forall$ 互換的句子。</li>
+    </ul>
+  </div>
+</section>

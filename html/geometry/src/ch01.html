@@ -1,0 +1,93 @@
+<section class="sec" id="s1">
+  <h2>1.1 幾何學的兩種語言 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">幾何有兩套話：公理的話，和座標的話。</p>
+
+    <p><strong>綜合法</strong>（Euclid 的做法）從幾條直覺上顯然的公理出發，
+    用「全等三角形」、「對應角」之類的概念推論。它的優點是<strong>接近直覺</strong>；
+    缺點是每一步都要小心翼翼地處理「位置」與「方向」。</p>
+
+    <p><strong>解析法</strong>把平面變成座標，把幾何問題變成代數問題。
+    它的優點是<strong>機械化</strong>——算完就得到答案；缺點是漂亮的幾何圖形
+    會被淹沒在一堆座標運算裡。</p>
+
+    <div class="box note">
+      <div class="hd">本庫選了哪一個？</div>
+      <p>解析法。而且是<strong>最徹底</strong>的版本：連「點」都是數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 座標化的代價與收穫 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把點變成數之後，很多問題變得非常好處理。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>平面上的點就是<strong>實數對</strong>：</p>
+      <div class="math-block">$$\text{Point} := \mathbb{R}\times\mathbb{R}.$$</div>
+    </div>
+
+    {{lean:geo_point|對照：點的定義}}
+
+    <p>有了這個定義，「三點共線」、「兩向量垂直」、「三角形的外心存在」
+    全部都變成<strong>實數等式</strong>——而實數等式是可以被電腦檢查的。</p>
+
+    <div class="box ex">
+      <div class="hd">收穫的具體例子</div>
+      <p>「三點不共線 $\Rightarrow$ 存在外心」這個命題，在綜合法裡要花不少篇幅；
+    在解析法裡就是「解一個二元一次方程組」——用 Cramer 公式，然後驗證。</p>
+      <p>第 8 章會看到 Lean 裡就是這樣做的。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">代價：有些東西變難了</div>
+      <p>「旋轉」、「相似」、「曲率」這些概念在座標裡變成<strong>公式</strong>，
+      而公式往往不容易看出背後的幾何意義。</p>
+      <p>所以第 10 章會特別強調：<strong>公式背後的幾何不變性</strong>——
+      例如「旋轉不改變曲率」——這才是公式真正要說的事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 整個幾何層的結構 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">零公理，全部依賴實數。</p>
+
+    <p>本庫的 <code>Minilib/Geometry.lean</code> 建立在微積分層之上，
+    而且<strong>零公理</strong>：它只使用實數的既有性質。</p>
+
+    {{lean:geo_file_head|對照：Geometry.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">依賴關係</div>
+      <p>幾何層用到了：實數的代數（<code>Real</code>）、平方根（<code>Sqrt</code>）、
+      以及<strong>矩陣</strong>（<code>Matrix</code>，用來解方程組求外心）。</p>
+      <p>它完全不需要<strong>新</strong>的公理——這是「把幾何學在實數上基礎化」的成果。</p>
+    </div>
+
+    <pre class="mermaid">
+flowchart TD
+  REAL["實數的公理化<br/>Real"] --> SQRT["平方根<br/>Sqrt"]
+  SQRT --> GEO["平面幾何<br/>Geometry"]
+  MAT["矩陣 / Cramer 公式<br/>Matrix"] --> GEO
+  TRIG["三角函數<br/>Trig"] --> PC["平面曲線 / 曲率<br/>PlaneCurve"]
+  INT["黎曼積分<br/>Integral"] --> PC
+  PC --> CR["曲率的剛體不變性<br/>CurveRigid"]
+    </pre>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>幾何有兩套語言：<strong>綜合法</strong>（接近直覺）與<strong>解析法</strong>（可機械化）。</li>
+      <li>本庫採解析法：<strong>點 = 實數對</strong>，於是幾何命題變成實數等式。</li>
+      <li>整個幾何層<strong>零公理</strong>，只用到實數、平方根與矩陣。</li>
+      <li>座標化的代價：旋轉、相似、曲率等概念變成公式，需要額外解釋其幾何意義。</li>
+    </ul>
+  </div>
+</section>

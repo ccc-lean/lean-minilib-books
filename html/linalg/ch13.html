@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 13 章　向量微積分 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="偏導數、梯度、散度、旋度、Schwarz 定理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 13 章　向量微積分</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch13.html">第 13 章</a>
+  <a class="btn" href="ch12.html">← 上章</a>
+  <a class="btn" href="ch14.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>13.1 平面曲線的導數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">向量也可以「求導」——逐分量求導就好。</p>
+
+    <div class="box def">
+      <div class="hd">定義（曲線導數）</div>
+      <p>曲線 $\gamma:\mathbb{R}\to\text{Point}$ 在 $t$ 的速度是 $v$，
+      若兩個座標函數都在 $t$ 可導且導數是 $v_1, v_2$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：曲線導數的定義<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasCurveDeriv</span> (γ : <span class="bi">Real</span> → <span class="bi">Point</span>) (t : <span class="bi">Real</span>) (v : <span class="bi">Point</span>) : Prop :=
+  <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> s =&gt; (γ s).<span class="num">1</span>) t v.<span class="num">1</span> ∧ <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> s =&gt; (γ s).<span class="num">2</span>) t v.<span class="num">2</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：VectorCalculus.lean 的檔頭<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">VectorCalculus</span>
+
+平面向量微積分的**微分部分**。**本層零公理**。
+
+- **平面曲線** `γ : <span class="bi">Real</span> → <span class="bi">Point</span>`：逐分量求導（`<span class="bi">HasCurveDeriv</span>`），重用一維的 `<span class="bi">HasDerivAt</span>`；
+  直線、和、縮放、內積的乘積法則；**圓上的切向量垂直於半徑**（`<span class="bi">tangent_perp_radius</span>`）。
+- **偏導數** `f : <span class="bi">Point</span> → <span class="bi">Real</span>`：固定一個座標就是一維導數（`<span class="bi">HasPartialX</span>`、`<span class="bi">HasPartialY</span>`）；
+  梯度 `<span class="bi">HasGrad</span>`、散度 `<span class="bi">HasDiv</span>`、二維旋度 `<span class="bi">HasCurl</span>`。
+- **方框距離** `<span class="bi">boxDist</span>`：`<span class="bi">Point</span>` 帶有距離（`<span class="bi">DistSpace</span> <span class="bi">Point</span> <span class="bi">Real</span>`），
+  所以 `<span class="bi">Limits</span>` 的泛型 `<span class="bi">ContinuousAt</span>` 直接用於 `<span class="bi">Point</span> → <span class="bi">Real</span>`。
+- **<span class="bi">Schwarz</span> 定理**（`<span class="bi">schwarz</span>`）：混合偏導在鄰域存在且在該點連續，則 `f_xy = f_yx`；
+  推論：梯度場的旋度為零（`<span class="bi">curl_grad</span>`）。
+
+刻意的範圍（見 `doc/roadmap.md`）：只做固定維度 `ℝ²`、只做微分；
+全微分與多變數鏈式法則需要另一套 `<span class="bi">Point</span> → <span class="bi">Real</span>` 的極限，積分定理（<span class="bi">Green</span>、<span class="bi">Stokes</span>）需要積分，都不做。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Geometry</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">RealAnalysis</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>直線 $\gamma(s) = p + s\,v$ 的速度是 $v$；速度對加法與倍乘相容；</p>
+      <p>內積的乘積法則：$(\gamma\cdot\eta)' = \gamma'\cdot\eta + \gamma\cdot\eta'$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：直線的速度<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curve_line</span> (p v : <span class="bi">Point</span>) (t : <span class="bi">Real</span>) :
+    <span class="bi">HasCurveDeriv</span> (<span class="kw">fun</span> s =&gt; p + scale s v) t v := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨?_, ?_⟩
+  · <span class="kw">exact</span> deriv_eq_of (deriv_add (deriv_const p.<span class="num">1</span> t) (deriv_mul (deriv_id t) (deriv_const v.<span class="num">1</span> t)))
+      (<span class="kw">by</span> grind)
+  · <span class="kw">exact</span> deriv_eq_of (deriv_add (deriv_const p.<span class="num">2</span> t) (deriv_mul (deriv_id t) (deriv_const v.<span class="num">2</span> t)))
+      (<span class="kw">by</span> grind)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：速度對加法相容<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curve_add</span> {γ η : <span class="bi">Real</span> → <span class="bi">Point</span>} {t : <span class="bi">Real</span>} {v w : <span class="bi">Point</span>}
+    (hγ : <span class="bi">HasCurveDeriv</span> γ t v) (hη : <span class="bi">HasCurveDeriv</span> η t w) :
+    <span class="bi">HasCurveDeriv</span> (<span class="kw">fun</span> s =&gt; γ s + η s) t (v + w) :=
+  ⟨deriv_add hγ.left hη.left, deriv_add hγ.right hη.right⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：內積的乘積法則<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curve_dot</span> {γ η : <span class="bi">Real</span> → <span class="bi">Point</span>} {t : <span class="bi">Real</span>} {v w : <span class="bi">Point</span>}
+    (hγ : <span class="bi">HasCurveDeriv</span> γ t v) (hη : <span class="bi">HasCurveDeriv</span> η t w) :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> s =&gt; dot (γ s) (η s)) t (dot v (η t) + dot (γ t) w) :=
+  deriv_eq_of (deriv_add (deriv_mul hγ.left hη.left) (deriv_mul hγ.right hη.right))
+    (<span class="kw">by</span> <span class="kw">simp</span> only [dot]; grind)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（切線垂直於半徑）</div>
+      <p>若 $\gamma$ 在圓 $\|\gamma\|^2 = R$ 上，則 $\gamma(t)\cdot\gamma'(t) = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：切線垂直於半徑<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tangent_perp_radius</span> {γ : <span class="bi">Real</span> → <span class="bi">Point</span>} {t <span class="bi">R</span> : <span class="bi">Real</span>} {v : <span class="bi">Point</span>}
+    (hR : ∀ s, dot (γ s) (γ s) = <span class="bi">R</span>) (hγ : <span class="bi">HasCurveDeriv</span> γ t v) : dot (γ t) v = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hconst : (<span class="kw">fun</span> s =&gt; dot (γ s) (γ s)) = <span class="kw">fun</span> _ =&gt; <span class="bi">R</span> := funext hR
+  <span class="kw">have</span> h1 := <span class="bi">curve_dot</span> hγ hγ
+  <span class="kw">rw</span> [hconst] <span class="kw">at</span> h1
+  <span class="kw">have</span> h2 := <span class="bi">deriv_unique</span> (deriv_const <span class="bi">R</span> t) h1
+  <span class="kw">rw</span> [dot_comm v (γ t)] <span class="kw">at</span> h2
+  <span class="kw">exact</span> eq_zero_of_add_self h2.symm</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的漂亮之處</div>
+      <p>「切線垂直於半徑」是幾何直覺，但它需要<strong>微分</strong>。
+      而這裡的證明只用一個小技巧：
+      $\gamma(t)\cdot\gamma(t)$ 是<strong>常數</strong>，所以它的導數是零，
+      而由乘積法則 $(2\gamma)\cdot\gamma' = 0$。</p>
+      <p>幾何書第 5 章用「內積 = 0 表示垂直」給了同樣的結論；這裡給的是
+      <strong>微積分</strong>版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>13.2 偏導數、梯度、散度、旋度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（偏導數與梯度）</div>
+      <p>$\partial_x f(p)$ 是 $x\mapsto f(x,p_2)$ 在 $p_1$ 的導數；
+      梯度 $\nabla f(p) = (\partial_xf(p),\partial_yf(p))$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：偏導數 ∂x<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasPartialX</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (d : <span class="bi">Real</span>) : Prop :=
+  <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; f (x, p.<span class="num">2</span>)) p.<span class="num">1</span> d</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：偏導數 ∂y<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasPartialY</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (d : <span class="bi">Real</span>) : Prop :=
+  <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> y =&gt; f (p.<span class="num">1</span>, y)) p.<span class="num">2</span> d</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：梯度的定義<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasGrad</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (g : <span class="bi">Point</span>) : Prop :=
+  <span class="bi">HasPartialX</span> f p g.<span class="num">1</span> ∧ <span class="bi">HasPartialY</span> f p g.<span class="num">2</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（散度與旋度）</div>
+      <p>$$\mathrm{div}\,F = \partial_x F_1 + \partial_y F_2, \qquad
+      \mathrm{curl}\,F = \partial_x F_2 - \partial_y F_1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：散度的定義<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasDiv</span> (<span class="bi">F</span> : <span class="bi">Point</span> → <span class="bi">Point</span>) (p : <span class="bi">Point</span>) (d : <span class="bi">Real</span>) : Prop :=
+  ∃ a b, <span class="bi">HasPartialX</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">1</span>) p a ∧ <span class="bi">HasPartialY</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">2</span>) p b ∧ d = a + b</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：旋度的定義<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasCurl</span> (<span class="bi">F</span> : <span class="bi">Point</span> → <span class="bi">Point</span>) (p : <span class="bi">Point</span>) (c : <span class="bi">Real</span>) : Prop :=
+  ∃ a b, <span class="bi">HasPartialX</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">2</span>) p a ∧ <span class="bi">HasPartialY</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">1</span>) p b ∧ c = a - b</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\nabla x = (1,0), \qquad \nabla y = (0,1), \qquad
+      \nabla(f+g) = \nabla f + \nabla g, \qquad \nabla(fg) = g\nabla f + f\nabla g.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：∇x = (1,0)<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_fst</span> (p : <span class="bi">Point</span>) : <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; q.<span class="num">1</span>) p (<span class="num">1</span>, <span class="num">0</span>) :=
+  ⟨deriv_id p.<span class="num">1</span>, deriv_const p.<span class="num">1</span> p.<span class="num">2</span>⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：∇y = (0,1)<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_snd</span> (p : <span class="bi">Point</span>) : <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; q.<span class="num">2</span>) p (<span class="num">0</span>, <span class="num">1</span>) :=
+  ⟨deriv_const p.<span class="num">2</span> p.<span class="num">1</span>, deriv_id p.<span class="num">2</span>⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：梯度的加法性<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_add</span> {f g : <span class="bi">Point</span> → <span class="bi">Real</span>} {p a b : <span class="bi">Point</span>} (hf : <span class="bi">HasGrad</span> f p a) (hg : <span class="bi">HasGrad</span> g p b) :
+    <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; f q + g q) p (a + b) :=
+  ⟨deriv_add hf.left hg.left, deriv_add hf.right hg.right⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：梯度的乘積法則<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_mul</span> {f g : <span class="bi">Point</span> → <span class="bi">Real</span>} {p a b : <span class="bi">Point</span>} (hf : <span class="bi">HasGrad</span> f p a) (hg : <span class="bi">HasGrad</span> g p b) :
+    <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; f q * g q) p (scale (g p) a + scale (f p) b) :=
+  ⟨deriv_eq_of (deriv_mul hf.left hg.left) (<span class="kw">by</span> <span class="kw">show</span> _ = g (p.<span class="num">1</span>, p.<span class="num">2</span>) * a.<span class="num">1</span> + f (p.<span class="num">1</span>, p.<span class="num">2</span>) * b.<span class="num">1</span>; grind),
+    deriv_eq_of (deriv_mul hf.right hg.right) (<span class="kw">by</span> <span class="kw">show</span> _ = g (p.<span class="num">1</span>, p.<span class="num">2</span>) * a.<span class="num">2</span> + f (p.<span class="num">1</span>, p.<span class="num">2</span>) * b.<span class="num">2</span>; grind)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：∇(xy) = (y,x)<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_xy</span> (p : <span class="bi">Point</span>) : <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; q.<span class="num">1</span> * q.<span class="num">2</span>) p (p.<span class="num">2</span>, p.<span class="num">1</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">grad_mul</span> (<span class="bi">grad_fst</span> p) (<span class="bi">grad_snd</span> p)
+  <span class="kw">exact</span> ⟨deriv_eq_of h.left (<span class="kw">by</span> <span class="kw">show</span> p.<span class="num">2</span> * <span class="num">1</span> + p.<span class="num">1</span> * <span class="num">0</span> = p.<span class="num">2</span>; grind),
+    deriv_eq_of h.right (<span class="kw">by</span> <span class="kw">show</span> p.<span class="num">2</span> * <span class="num">0</span> + p.<span class="num">1</span> * <span class="num">1</span> = p.<span class="num">1</span>; grind)⟩</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>$\nabla(xy) = (y,x)$；恆等向量場的散度是 $2$；
+      旋轉向量場 $F(x,y) = (-y,x)$ 的旋度是 $2$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：恆等向量場的散度<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">div_id</span> (p : <span class="bi">Point</span>) : <span class="bi">HasDiv</span> (<span class="kw">fun</span> q =&gt; q) p (<span class="num">1</span> + <span class="num">1</span>) :=
+  ⟨<span class="num">1</span>, <span class="num">1</span>, deriv_id p.<span class="num">1</span>, deriv_id p.<span class="num">2</span>, <span class="kw">rfl</span>⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：旋轉向量場的旋度<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curl_rot</span> (p : <span class="bi">Point</span>) : <span class="bi">HasCurl</span> (<span class="kw">fun</span> q =&gt; (-q.<span class="num">2</span>, q.<span class="num">1</span>)) p (<span class="num">1</span> + <span class="num">1</span>) :=
+  ⟨<span class="num">1</span>, -<span class="num">1</span>, deriv_id p.<span class="num">1</span>, deriv_neg (deriv_id p.<span class="num">2</span>), <span class="kw">by</span> grind⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>13.3 Schwarz 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">混合偏導數的順序不影響結果。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Schwarz 定理）</div>
+      <p>若 $f_x,f_y,f_{xy},f_{yx}$ 在 $p$ 的某個鄰域存在，且 $f_{xy},f_{yx}$
+      在 $p$ 連續，則</p>
+      <div class="math-block">$$f_{xy}(p) = f_{yx}(p).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Schwarz 定理<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">schwarz</span> {f fx fy fxy fyx : <span class="bi">Point</span> → <span class="bi">Real</span>} {p : <span class="bi">Point</span>} {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r)
+    (hfx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> f q (fx q))
+    (hfy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> f q (fy q))
+    (hfxy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> fx q (fxy q))
+    (hfyx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> fy q (fyx q))
+    (hc1 : <span class="bi">ContinuousAt</span> fxy p) (hc2 : <span class="bi">ContinuousAt</span> fyx p) : fxy p = fyx p := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">eq_of_abs_sub_lt</span> <span class="kw">fun</span> ε hε =&gt; ?_
+  obtain ⟨δ1, hδ1, h1⟩ := hc1 (half ε) (half_pos hε)
+  obtain ⟨δ2, hδ2, h2⟩ := hc2 (half ε) (half_pos hε)
+  <span class="kw">have</span> hm : <span class="num">0</span> &lt; min (min δ1 δ2) r := lt_min (lt_min hδ1 hδ2) hr
+  <span class="kw">let</span> h := half (min (min δ1 δ2) r)
+  <span class="kw">have</span> hh : <span class="num">0</span> &lt; h := half_pos hm
+  <span class="kw">have</span> hlt : h &lt; min (min δ1 δ2) r := half_lt_self hm
+  <span class="kw">have</span> hhr : h &lt; r := lt_of_lt_of_le hlt (min_le_right _ _)
+  <span class="kw">have</span> hh1 : h &lt; δ1 := lt_of_lt_of_le hlt (le_trans _ _ _ (min_le_left _ _) (min_le_left _ _))
+  <span class="kw">have</span> hh2 : h &lt; δ2 := lt_of_lt_of_le hlt (le_trans _ _ _ (min_le_left _ _) (min_le_right _ _))
+  obtain ⟨ξ, η, a1, a2, a3, a4, hA⟩ := <span class="bi">secondDiff_xy</span> hh hhr hfx hfxy
+  obtain ⟨ξ', η', b1, b2, b3, b4, hB⟩ := <span class="bi">secondDiff_yx</span> hh hhr hfy hfyx
+  <span class="kw">have</span> hne : h ≠ <span class="num">0</span> := <span class="bi">Ne</span>.symm hh.right
+  <span class="kw">have</span> heq : fxy (ξ, η) = fyx (ξ', η') :=
+    mul_right_cancel hne (mul_right_cancel hne (<span class="kw">by</span> <span class="kw">rw</span> [← hA, ← hB]))
+  <span class="kw">have</span> near : ∀ x y δ, p.<span class="num">1</span> &lt; x → x &lt; p.<span class="num">1</span> + h → p.<span class="num">2</span> &lt; y → y &lt; p.<span class="num">2</span> + h → h &lt; δ →
+      <span class="bi">boxDist</span> (x, y) p &lt; δ := <span class="kw">fun</span> x y δ h1 h2 h3 h4 hδ =&gt;
+    <span class="bi">boxDist_lt</span> (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> (le_of_lt h1) (le_of_lt h2)) hδ)
+      (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> (le_of_lt h3) (le_of_lt h4)) hδ)
+  <span class="kw">have</span> ne : ∀ x y, p.<span class="num">1</span> &lt; x → ((x, y) : <span class="bi">Point</span>) ≠ p := <span class="kw">fun</span> x y hx heq =&gt;
+    hx.right (congrArg Prod.fst heq).symm
+  <span class="kw">have</span> e1 := h1 _ (ne ξ η a1) (near ξ η δ1 a1 a2 a3 a4 hh1)
+  <span class="kw">have</span> e2 := h2 _ (ne ξ' η' b1) (near ξ' η' δ2 b1 b2 b3 b4 hh2)
+  <span class="kw">have</span> hsplit : fxy p - fyx p = -(fxy (ξ, η) - fxy p) + (fyx (ξ', η') - fyx p) := <span class="kw">by</span>
+    <span class="kw">rw</span> [heq]; grind
+  <span class="kw">rw</span> [hsplit]
+  <span class="kw">refine</span> lt_of_le_of_lt (abs_triangle _ _) ?_
+  <span class="kw">rw</span> [abs_neg]
+  <span class="kw">have</span> hs := add_lt_add_of_lt_of_le e1 (le_of_lt e2)
+  rwa [half_add] <span class="kw">at</span> hs</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>考慮<strong>二階差分</strong>：</p>
+
+    <details class="lean">
+<summary>對照：二階差分<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">secondDiff</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (h : <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  f (p.<span class="num">1</span> + h, p.<span class="num">2</span> + h) - f (p.<span class="num">1</span> + h, p.<span class="num">2</span>) - (f (p.<span class="num">1</span>, p.<span class="num">2</span> + h) - f (p.<span class="num">1</span>, p.<span class="num">2</span>))</code></pre>
+</details>
+
+    <p>先對 $x$ 用均值定理、再對 $y$ 用，得到：</p>
+
+    <details class="lean">
+<summary>對照：先 x 後 y 的均值定理<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">secondDiff_xy</span> {f fx fxy : <span class="bi">Point</span> → <span class="bi">Real</span>} {p : <span class="bi">Point</span>} {r h : <span class="bi">Real</span>}
+    (hh : <span class="num">0</span> &lt; h) (hhr : h &lt; r)
+    (hfx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> f q (fx q))
+    (hfxy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> fx q (fxy q)) :
+    ∃ ξ η, p.<span class="num">1</span> &lt; ξ ∧ ξ &lt; p.<span class="num">1</span> + h ∧ p.<span class="num">2</span> &lt; η ∧ η &lt; p.<span class="num">2</span> + h ∧
+      <span class="bi">secondDiff</span> f p h = fxy (ξ, η) * h * h := <span class="kw">by</span>
+  <span class="kw">have</span> hlt : ∀ c : <span class="bi">Real</span>, c &lt; c + h := <span class="kw">fun</span> c =&gt; lt_add_of_pos hh
+  <span class="kw">have</span> box : ∀ x y, p.<span class="num">1</span> ≤ x → x ≤ p.<span class="num">1</span> + h → p.<span class="num">2</span> ≤ y → y ≤ p.<span class="num">2</span> + h → <span class="bi">boxDist</span> (x, y) p &lt; r :=
+    <span class="kw">fun</span> x y h1 h2 h3 h4 =&gt; <span class="bi">boxDist_lt</span> (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> h1 h2) hhr)
+      (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> h3 h4) hhr)
+  <span class="kw">have</span> hy0 : p.<span class="num">2</span> ≤ p.<span class="num">2</span> := le_refl _
+  <span class="kw">have</span> hyh : p.<span class="num">2</span> ≤ p.<span class="num">2</span> + h := le_of_lt (hlt p.<span class="num">2</span>)
+  <span class="cm">-- φ(s) = f(s, y+h) − f(s, y)</span>
+  obtain ⟨ξ, hξ1, hξ2, hφ⟩ := <span class="bi">mvt_mul</span> (g := <span class="kw">fun</span> s =&gt; f (s, p.<span class="num">2</span> + h) - f (s, p.<span class="num">2</span>))
+    (g' := <span class="kw">fun</span> s =&gt; fx (s, p.<span class="num">2</span> + h) - fx (s, p.<span class="num">2</span>)) (hlt p.<span class="num">1</span>)
+    (<span class="kw">fun</span> x h1 h2 =&gt; deriv_sub (hfx (x, p.<span class="num">2</span> + h) (box x _ h1 h2 hyh (le_refl _)))
+      (hfx (x, p.<span class="num">2</span>) (box x _ h1 h2 hy0 hyh)))
+  <span class="cm">-- ψ(t) = f_x(ξ, t)</span>
+  <span class="kw">have</span> hξ1' := le_of_lt hξ1
+  <span class="kw">have</span> hξ2' := le_of_lt hξ2
+  obtain ⟨η, hη1, hη2, hψ⟩ := <span class="bi">mvt_mul</span> (g := <span class="kw">fun</span> t =&gt; fx (ξ, t)) (g' := <span class="kw">fun</span> t =&gt; fxy (ξ, t))
+    (hlt p.<span class="num">2</span>) (<span class="kw">fun</span> y h1 h2 =&gt; hfxy (ξ, y) (box ξ y hξ1' hξ2' h1 h2))
+  <span class="kw">refine</span> ⟨ξ, η, hξ1, hξ2, hη1, hη2, ?_⟩
+  <span class="kw">have</span> e1 : p.<span class="num">1</span> + h - p.<span class="num">1</span> = h := <span class="kw">by</span> grind
+  <span class="kw">have</span> e2 : p.<span class="num">2</span> + h - p.<span class="num">2</span> = h := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e1] <span class="kw">at</span> hφ
+  <span class="kw">rw</span> [e2] <span class="kw">at</span> hψ
+  <span class="kw">have</span> hD : <span class="bi">secondDiff</span> f p h
+      = (f (p.<span class="num">1</span> + h, p.<span class="num">2</span> + h) - f (p.<span class="num">1</span> + h, p.<span class="num">2</span>)) - (f (p.<span class="num">1</span>, p.<span class="num">2</span> + h) - f (p.<span class="num">1</span>, p.<span class="num">2</span>)) := <span class="kw">rfl</span>
+  <span class="kw">rw</span> [hD, hφ]
+  <span class="kw">show</span> (fx (ξ, p.<span class="num">2</span> + h) - fx (ξ, p.<span class="num">2</span>)) * h = _
+  <span class="kw">rw</span> [hψ]</code></pre>
+</details>
+
+    <p>反過來（先 $y$ 後 $x$）：</p>
+
+    <details class="lean">
+<summary>對照：先 y 後 x 的均值定理<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">secondDiff_yx</span> {f fy fyx : <span class="bi">Point</span> → <span class="bi">Real</span>} {p : <span class="bi">Point</span>} {r h : <span class="bi">Real</span>}
+    (hh : <span class="num">0</span> &lt; h) (hhr : h &lt; r)
+    (hfy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> f q (fy q))
+    (hfyx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> fy q (fyx q)) :
+    ∃ ξ η, p.<span class="num">1</span> &lt; ξ ∧ ξ &lt; p.<span class="num">1</span> + h ∧ p.<span class="num">2</span> &lt; η ∧ η &lt; p.<span class="num">2</span> + h ∧
+      <span class="bi">secondDiff</span> f p h = fyx (ξ, η) * h * h := <span class="kw">by</span>
+  <span class="kw">have</span> hlt : ∀ c : <span class="bi">Real</span>, c &lt; c + h := <span class="kw">fun</span> c =&gt; lt_add_of_pos hh
+  <span class="kw">have</span> box : ∀ x y, p.<span class="num">1</span> ≤ x → x ≤ p.<span class="num">1</span> + h → p.<span class="num">2</span> ≤ y → y ≤ p.<span class="num">2</span> + h → <span class="bi">boxDist</span> (x, y) p &lt; r :=
+    <span class="kw">fun</span> x y h1 h2 h3 h4 =&gt; <span class="bi">boxDist_lt</span> (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> h1 h2) hhr)
+      (lt_of_le_of_lt (<span class="bi">abs_sub_le_of_mem</span> h3 h4) hhr)
+  <span class="kw">have</span> hx0 : p.<span class="num">1</span> ≤ p.<span class="num">1</span> := le_refl _
+  <span class="kw">have</span> hxh : p.<span class="num">1</span> ≤ p.<span class="num">1</span> + h := le_of_lt (hlt p.<span class="num">1</span>)
+  <span class="cm">-- φ(t) = f(x+h, t) − f(x, t)</span>
+  obtain ⟨η, hη1, hη2, hφ⟩ := <span class="bi">mvt_mul</span> (g := <span class="kw">fun</span> t =&gt; f (p.<span class="num">1</span> + h, t) - f (p.<span class="num">1</span>, t))
+    (g' := <span class="kw">fun</span> t =&gt; fy (p.<span class="num">1</span> + h, t) - fy (p.<span class="num">1</span>, t)) (hlt p.<span class="num">2</span>)
+    (<span class="kw">fun</span> y h1 h2 =&gt; deriv_sub (hfy (p.<span class="num">1</span> + h, y) (box _ y hxh (le_refl _) h1 h2))
+      (hfy (p.<span class="num">1</span>, y) (box _ y hx0 hxh h1 h2)))
+  <span class="cm">-- ψ(s) = f_y(s, η)</span>
+  <span class="kw">have</span> hη1' := le_of_lt hη1
+  <span class="kw">have</span> hη2' := le_of_lt hη2
+  obtain ⟨ξ, hξ1, hξ2, hψ⟩ := <span class="bi">mvt_mul</span> (g := <span class="kw">fun</span> s =&gt; fy (s, η)) (g' := <span class="kw">fun</span> s =&gt; fyx (s, η))
+    (hlt p.<span class="num">1</span>) (<span class="kw">fun</span> x h1 h2 =&gt; hfyx (x, η) (box x η h1 h2 hη1' hη2'))
+  <span class="kw">refine</span> ⟨ξ, η, hξ1, hξ2, hη1, hη2, ?_⟩
+  <span class="kw">have</span> e1 : p.<span class="num">1</span> + h - p.<span class="num">1</span> = h := <span class="kw">by</span> grind
+  <span class="kw">have</span> e2 : p.<span class="num">2</span> + h - p.<span class="num">2</span> = h := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e2] <span class="kw">at</span> hφ
+  <span class="kw">rw</span> [e1] <span class="kw">at</span> hψ
+  <span class="kw">have</span> hD : <span class="bi">secondDiff</span> f p h
+      = (f (p.<span class="num">1</span> + h, p.<span class="num">2</span> + h) - f (p.<span class="num">1</span>, p.<span class="num">2</span> + h)) - (f (p.<span class="num">1</span> + h, p.<span class="num">2</span>) - f (p.<span class="num">1</span>, p.<span class="num">2</span>)) := <span class="kw">by</span>
+    unfold <span class="bi">secondDiff</span>; grind
+  <span class="kw">rw</span> [hD, hφ]
+  <span class="kw">show</span> (fy (p.<span class="num">1</span> + h, η) - fy (p.<span class="num">1</span>, η)) * h = _
+  <span class="kw">rw</span> [hψ]</code></pre>
+</details>
+
+    <p>兩個式子左邊<strong>完全相同</strong>，所以
+    $f_{xy}(\xi,\eta)h^2 = f_{yx}(\xi',\eta')h^2$。
+    令 $h\to 0$，用連續性得 $f_{xy}(p) = f_{yx}(p)$。</p>
+
+    <div class="box thm">
+      <div class="hd">推論（梯度場的旋度為零）</div>
+      <p>若 $F = \nabla f$，則 $\mathrm{curl}\,F = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：梯度場的旋度為零<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curl_grad</span> {f fx fy fxy fyx : <span class="bi">Point</span> → <span class="bi">Real</span>} {p : <span class="bi">Point</span>} {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r)
+    (hfx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> f q (fx q))
+    (hfy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> f q (fy q))
+    (hfxy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> fx q (fxy q))
+    (hfyx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> fy q (fyx q))
+    (hc1 : <span class="bi">ContinuousAt</span> fxy p) (hc2 : <span class="bi">ContinuousAt</span> fyx p) :
+    <span class="bi">HasCurl</span> (<span class="kw">fun</span> q =&gt; (fx q, fy q)) p <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hp : <span class="bi">boxDist</span> p p &lt; r := <span class="bi">boxDist_lt</span> (abs_sub_self_lt hr) (abs_sub_self_lt hr)
+  <span class="kw">refine</span> ⟨fyx p, fxy p, hfyx p hp, hfxy p hp, ?_⟩
+  <span class="kw">rw</span> [<span class="bi">schwarz</span> hr hfx hfy hfxy hfyx hc1 hc2, sub_self]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「方框距離」的用途</div>
+      <p>證明需要「在鄰域內存在」這個條件。
+      本庫在平面上用的是<strong>方框距離</strong> $\max(|\Delta x|,|\Delta y|)$：
+      它產生的鄰域就是方形，方便處理「$x$ 方向與 $y$ 方向分開」的技巧。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：方框距離<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">boxDist</span> (p q : <span class="bi">Point</span>) : <span class="bi">Real</span> := max (abs (p.<span class="num">1</span> - q.<span class="num">1</span>)) (abs (p.<span class="num">2</span> - q.<span class="num">2</span>))</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>13.4 為什麼在線性代數書裡談向量微積分 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">因為它展示的是同一個方法</div>
+      <p>向量微積分裡的每一件事，都是「把多變數的函數<strong>逐座標</strong>拆開，
+      然後用一維的定理」的結果。</p>
+      <p>這和矩陣定理的「<strong>逐項</strong>驗證」是<strong>完全相同</strong>的策略：
+      用一個好的座標表示，把結構性問題變成可計算的。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫刻意不做的部分</div>
+      <p><code>VectorCalculus.lean</code> 的檔頭說得很清楚：
+      只做固定維度 $\mathbb{R}^2$、只做微分。
+      全微分、多變數鏈式法則、積分定理（Green、Stokes）都不做。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>13.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>曲線導數 = <strong>逐座標</strong>求導；內積有乘積法則。</li>
+      <li><strong>切線垂直於半徑</strong>：$\gamma\cdot\gamma' = 0$。</li>
+      <li><strong>梯度、散度、旋度</strong>的定義與線性／乘積法則。</li>
+      <li><strong>Schwarz 定理</strong>：$f_{xy}=f_{yx}$——用二階差分 + 均值定理。</li>
+      <li>推論：<strong>梯度場的旋度為零</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch12.html"><span class="lbl">← 第 12 章</span>Cayley–Hamilton 定理與特徵值</a>
+<a class="next" href="ch14.html"><span class="lbl">第 14 章 →</span>結語：線性代數的地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html" class="active"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

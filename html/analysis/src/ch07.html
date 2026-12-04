@@ -1,0 +1,172 @@
+<section class="sec" id="s1">
+  <h2>7.1 開集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「每個點附近都有一個球整個落在裡面」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（開集）</div>
+      <p>$U\subseteq X$ 是<strong>開集</strong>，若每個 $x\in U$ 都有一個 $\delta>0$ 使得
+      $B(x,\delta)\subseteq U$。</p>
+    </div>
+
+    {{lean:tp_isopen|對照：開集的定義}}
+
+    {{lean:tp_file_head|對照：Topology.lean 的檔頭}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>全空間與空集是開集；兩個開集的<strong>交集</strong>是開集；
+      任意多個開集的<strong>聯集</strong>是開集。</p>
+    </div>
+
+    {{lean:tp_isopen_univ|對照：全空間是開集}}
+
+    {{lean:tp_isopen_empty|對照：空集是開集}}
+
+    {{lean:tp_isopen_inter|對照：兩個開集的交是開集}}
+
+    {{lean:tp_isopen_iunion|對照：任意聯集是開集}}
+
+    {{lean:tp_isopen_ball|對照：開球是開集}}
+
+    <div class="box note">
+      <div class="hd">注意「有限交」與「任意聯」的不對稱</div>
+      <p>開集對<strong>有限</strong>交封閉，對<strong>任意</strong>聯封閉。</p>
+      <p>這是刻意的：任意個開集的交<strong>不</strong>一般是開的
+      （$(-1/n,1/n)$ 的交是 $\{0\}$，不開）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 閉集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（閉集）</div>
+      <p>$S\subseteq X$ 是<strong>閉集</strong>，若 $S^c$ 是開集。</p>
+    </div>
+
+    {{lean:tp_isclosed|對照：閉集的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>閉區間 $[a,b]$ 是閉集。</p>
+    </div>
+
+    {{lean:tp_isclosed_icc|對照：閉區間是閉集}}
+
+    <div class="box thm">
+      <div class="hd">定理（閉集包含數列的極限）</div>
+      <p>若 $(u_n)$ 全在閉集 $S$ 裡且 $u_n\to L$，則 $L\in S$。</p>
+    </div>
+
+    {{lean:tp_mem_of_tendsto|對照：閉集包含數列的極限}}
+
+    <div class="box note">
+      <div class="hd">這條定理正是「閉」的意義</div>
+      <p>「閉」= 「不會有東西從外面跑進來」。
+      極限是「從內部逼近」，所以極限必須留在集合裡。</p>
+      <p>這條性質在第 8 章的 Heine–Borel 定理中是主角。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 連續的拓撲刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$f$ 在每一點連續 $\iff$ 對每個開集 $V$，$f^{-1}(V)$ 是開集。</p>
+    </div>
+
+    {{lean:tp_continuous_iff|對照：連續 ⇔ 開集的原像開}}
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它給了「連續」一個<strong>不需要極限</strong>的刻劃——
+      從而讓我們能談<strong>一般拓撲空間</strong>上的連續性（第 7.4 節）。</p>
+      <p>而且它把「連續」和「像」聯繫起來：
+      <strong>連續映射把開集映成開集</strong>（在 $f$ 是雙射時）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的兩套開集定義</div>
+      <p><code>Topology.lean</code> 裡的 <code>IsOpen</code> 是<strong>度量</strong>的定義
+      （每點有球）；<code>GenTopology.lean</code> 裡的 <code>TopSpace</code> 是
+      <strong>抽象</strong>的定義（開集族含全集、對有限交與任意聯封閉）。</p>
+      <p>兩者的關係由 <code>metricTop</code> 建立：給度量空間配上它的開集。</p>
+    </div>
+
+    {{lean:gt_metrictop|對照：度量空間的拓樸}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 一般拓撲空間 <span class="tag">進階</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（拓撲空間）</div>
+      <p>$(X,T)$ 是拓撲空間，若 $T$ 是一族開集，含全空間與空集，
+      對有限交與任意聯封閉。</p>
+    </div>
+
+    {{lean:gt_topspace|對照：拓撲空間的結構}}
+
+    {{lean:gt_open_empty|對照：空集是開集}}
+
+    {{lean:gt_open_union|對照：兩個開集的並是開集}}
+
+    {{lean:gt_isclosed|對照：閉集的定義}}
+
+    {{lean:gt_file_head|對照：GenTopology.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（緊緻）</div>
+      <p>$K$ 是<strong>緊緻</strong>的，若每個開覆蓋都有<strong>有限</strong>子覆蓋。</p>
+    </div>
+
+    {{lean:gt_iscompact|對照：緊緻性的定義}}
+
+    <div class="box def">
+      <div class="hd">定義（Hausdorff / $T_2$）</div>
+      <p>任意兩點 $x\ne y$ 可以被<strong>互不相交</strong>的開集分開。</p>
+    </div>
+
+    {{lean:gt_ishausdorff|對照：Hausdorff 空間}}
+
+    <div class="box def">
+      <div class="hd">定義（連續映射）</div>
+      <p>$f:\alpha\to\beta$ 連續，若開集的原像是開集。</p>
+    </div>
+
+    {{lean:gt_continuous|對照：連續映射的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>連續映射的合成仍連續；連續映射把緊緻集映成緊緻集。</p>
+    </div>
+
+    {{lean:gt_continuous_comp|對照：連續映射的合成}}
+
+    {{lean:gt_compact_image|對照：緊緻集的連續像是緊緻的}}
+
+    <div class="box note">
+      <div class="hd">緊緻集的連續像是緊緻</div>
+      <p>證明很簡單：給 $f(K)$ 的一個開覆蓋，每個集合的原像（開）覆蓋 $K$，
+      取有限子覆蓋再映回去。</p>
+      <p>這條定理是「緊緻性是分析中最重要的概念」的第一個證據。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>開集</strong>：每點有球；對有限交、任意聯封閉。</li>
+      <li><strong>閉集</strong> = 補集開；<strong>閉集包含數列的極限</strong>。</li>
+      <li><strong>連續 $\iff$ 開集的原像是開集</strong>——不需要極限的刻劃。</li>
+      <li><strong>一般拓撲</strong>：緊緻、Hausdorff、連續映射；連續像保持緊緻。</li>
+    </ul>
+  </div>
+</section>

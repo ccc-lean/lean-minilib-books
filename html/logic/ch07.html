@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　Russell 悖論 — 邏輯：從命題到形式化</title>
+<meta name="description" content="集合論的危機、理解公理與 ZF 的修補">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">邏輯：從命題到形式化</a></h1>
+  <span class="sub">第 7 章　Russell 悖論</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 一個看起來沒問題的規則 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「任何性質都定義一個集合」——這句話直覺上很自然，卻會讓整個數學垮掉。</p>
+
+    <p>考慮這樣的規則：</p>
+    <div class="box warn">
+      <div class="hd">理解公理（naive comprehension）</div>
+      <p>對任何性質 $\varphi(x)$，存在一個集合 $S = \{x \mid \varphi(x)\}$。</p>
+    </div>
+
+    <p>配合另一條顯得很无辜的規則：</p>
+    <div class="box warn">
+      <div class="hd">外延公理（extensionality）</div>
+      <p>兩個集合若含有完全相同的元素，就相等：$S = T \iff \forall x,\; x \in S \leftrightarrow x \in T$。</p>
+    </div>
+
+    <p>這兩條規則合起來，會導出一個矛盾。而矛盾意味著<strong>整個系統什麼都能證明</strong>
+    （爆炸原理）——所以那不是「多了一個怪東西」，而是「整個數學沒了」。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 理髮師悖論 <span class="tag">直覺</span></h2>
+  <div class="body">
+    <p class="lead">先看一個好記的版本。</p>
+
+    <div class="box ex">
+      <div class="hd">村莊裡的理髮師</div>
+      <p>村裡有個理髮師，規則是：<strong>他給那些不給自己刮鬍子的男人刮鬍子，
+      而且只給那些男人刮。</strong></p>
+      <p>問題：他給自己刮鬍子嗎？</p>
+      <ul style="margin:.3rem 0 0">
+        <li>如果他給自己刮，那麼他屬於「被刮的人」，依規則他就不該給自己刮——矛盾。</li>
+        <li>如果他不給自己刮，那麼他屬於「不被刮的人」，依規則他就該給自己刮——矛盾。</li>
+      </ul>
+    </div>
+
+    <p>關鍵在於：規則要求「給且只給那些不給自己刮的人」，
+    而「自己」也在村莊裡。這個自我指涉就是矛盾的源頭。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這是集合論的問題？</div>
+      <p>把「男人」換成「集合的元素」，把「理髮師」換成「集合 $S$」，
+      把「刮鬍子」換成「屬於」，規則就變成：</p>
+      <div class="math-block">$$x \in S \;\leftrightarrow\; x \notin S \qquad\text{（對所有 } x \text{）}.$$</div>
+      <p>而理解公理正好保證這樣的 $S$ <strong>存在</strong>——於是矛盾。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 Russell 悖論的一般形式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">不需要真的構造出那個集合，就能證明它不可能存在。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Russell 悖論）</div>
+      <p>對任何二元關係 $r$，不存在 $s$ 使得</p>
+      <div class="math-block">$$\forall x,\quad r\,x\,s \;\leftrightarrow\; \neg r\,x\,x.$$</div>
+    </div>
+
+    <p>把 $r$ 想成「$x$ 與 $s$ 有關係」，這正是理髮師悖論的一般化：
+    $s$ 與 $x$ 有關係 $\iff$ $x$ 與自己沒有關係。</p>
+
+    <h3>證明的 idea</h3>
+    <p>反設存在這樣的 $s$。取 $x = s$ 代入，得到</p>
+    <div class="math-block">$$r\,s\,s \;\leftrightarrow\; \neg r\,s\,s.$$</div>
+    <p>這不可能：若 $r\,s\,s$ 為真，右邊說它為假；若 $r\,s\,s$ 為假，
+    右邊說它為真。兩邊都矛盾。$\blacksquare$</p>
+
+    <div class="box note">
+      <div class="hd">注意：這個證明<strong>不需要</strong>排中律</div>
+      <p>因為它用的是「$p \leftrightarrow \neg p$ 不可能」，
+      而這在直覺主義裡也成立（$p \to \neg\neg p \to p \to \bot$）。</p>
+      <p>換句話說：<strong>矛盾不在「真值怎麼算」，而在「能不能造出這個東西」。</strong></p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Russell 悖論<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">russell</span> {α : Type} (r : α → α → Prop) : ¬ ∃ s, ∀ x, r x s ↔ ¬ r x x := <span class="kw">by</span>
+  <span class="kw">intro</span> ⟨s, hs⟩
+  <span class="kw">have</span> h := hs s
+  <span class="kw">have</span> hn : ¬ r s s := <span class="kw">fun</span> hr =&gt; h.mp hr hr
+  <span class="kw">exact</span> hn (h.mpr hn)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">Lean 的版本為什麼「沒有集合」？</div>
+      <p>因為 Lean 的命題是<strong>類型</strong>。若 <code>r x s ↔ ¬ r x x</code>
+      對某個 <code>s</code> 成立，把它代回自己就得到矛盾——
+      這在型別系統裡<strong>根本無法被構造</strong>。</p>
+      <p>Lean 裡 <code>Prop</code> 沒有遞迴性：不能定義「以自己為成員」的命題。
+      這個限制是<strong>免費</strong>的，因為它是整個系統的一部分。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 錯在哪裡：怎麼修 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">與其消滅理解公理，不如把它<strong>限制</strong>一下。</p>
+
+    <div class="box thm">
+      <div class="hd">ZF 的分離公理（separation）</div>
+      <p>對任何集合 $A$ 和任何性質 $\varphi$，
+      存在集合 $S \subseteq A$ 使 $x \in S \leftrightarrow (x \in A \wedge \varphi(x))$。</p>
+    </div>
+
+    <p>差別只有一個字：<strong>「任何集合的子集」</strong>，而不是「任何集合」。</p>
+    <p>Russell 的集合 $\{x \mid x \notin x\}$ 是<strong>全宇宙</strong>的子集，
+    而「全宇宙」不是一個集合——所以這個構造被明確地擋掉了。</p>
+
+    <div class="box note">
+      <div class="hd">ZF 的另一道保險：基礎公理（foundation）</div>
+      <p>基礎公理說：每個非空集合有一個元素 $x$ 使得 $x$ 不屬於任何含 $x$ 的集合。
+      Russell 集合 $R = \{x \mid x \notin x\}$ 會有 $R \in R$，
+      違反基礎公理。</p>
+      <p>所以 ZF 有<strong>兩道</strong>保險：分離公理擋掉構造，基礎公理擋掉存在。</p>
+    </div>
+
+    <h3>集合論在 Lean 裡怎麼樣</h3>
+    <p>本庫的 <code>Set.lean</code> 用的是最直接的做法：<strong>集合就是謂詞</strong>。</p>
+
+    <details class="lean">
+<summary>對照：Lean 的集合定義<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">instance</span> : <span class="bi">Membership</span> α (<span class="bi">Set</span> α) <span class="kw">where</span></code></pre>
+</details>
+
+    <p>於是外延公理變成下面這條定理：</p>
+
+    <details class="lean">
+<summary>對照：外延公理<span class="src">Minilib/Set.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ext</span> {s t : <span class="bi">Set</span> α} (h : ∀ a, a ∈ s ↔ a ∈ t) : s = t := <span class="kw">by</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">關鍵：沒有理解公理</div>
+      <p><code>Set.lean</code> 裡<strong>沒有</strong>「對任何 $\varphi$ 存在 $\{x \mid \varphi(x)\}$」
+      這條規則。集合永遠是「某個型別 $\alpha$ 上的謂詞」——
+      元素來自 $\alpha$，而不是來自「所有東西」。</p>
+      <p>所以 Russell 的集合<strong>連表達都做不到</strong>：
+      要定義它，你得先有一個包含「所有集合」的型別 $\alpha$，
+      而那個型別不存在。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 邏輯的極限 <span class="tag">觀點</span></h2>
+  <div class="body">
+    <p class="lead">能證明的東西，比想像中少一點——但仍然多到驚人。</p>
+
+    <p>邏輯學的歷史上有兩個「大發現」，都告訴我們：形式的證明方法有極限。</p>
+
+    <div class="box ex">
+      <div class="hd">發現一：Gödel 不完全定理（1931）</div>
+      <p>任何足夠強的、一致的公理系統（例如 Peano 算術），
+      都有<strong>無法被證明</strong>的句子——不是「還沒證明」，而是「永遠不可能證明」。</p>
+      <p>而且更強：這樣的句子<strong>既不可證也不可否證</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">發現二：丘奇爾－圖靈不可判定性（1936）</div>
+      <p>不存在一個<strong>通用演算法</strong>，能判定任意命題式是否為真值句。
+      邏輯的有效性是<strong>半可判定</strong>的：
+      如果一個命題式為真，我們<em>終究</em>會找到證明；
+      但如果它是假的，我們可能永遠找下去。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這對「形式化數學」意味著什麼？</div>
+      <p>意味著形式化<strong>不能窮盡</strong>數學。但它能保證：
+      凡是<strong>被形式化</strong>的部分，就是完全可靠的。</p>
+      <p>這是一種非常實際的分工：<strong>把會出錯的部分（複雜的推理）交給機器，
+      剩下的小心翼翼的部分（把它翻譯成形式）交給人。</strong></p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">一個實務上的提醒</div>
+      <p>Lean 的核心裡有幾個著名的公理（選擇公理、經典邏輯、Quotient  soundness），
+      它們<strong>不是</strong>被證明的，而是被<strong>假設</strong>的。
+      所以「在 Lean 裡證明了」嚴格來說是「在這些假設下證明了」。</p>
+      <p>看清楚自己站在哪些假設上，是數學素养的一部分。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>7.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>理解公理（任何性質定義一個集合）+ 外延公理 $\Rightarrow$ <strong>矛盾</strong>。</li>
+      <li>理髮師悖論是它的直覺版本；Russell 的一般形式：
+      $\neg\exists s\,\forall x,\; r\,x\,s \leftrightarrow \neg r\,x\,x$。</li>
+      <li>這個矛盾<strong>不需要排中律</strong>——問題在「能不能造出那個東西」。</li>
+      <li>ZF 的修法：<strong>分離公理</strong>（只能取既有集合的子集）+ <strong>基礎公理</strong>。</li>
+      <li>Lean 的修法：集合是「某個型別上的謂詞」，且沒有理解公理——問題連表達都做不到。</li>
+      <li>Gödel 不完全定理與不可判定性：形式的證明方法有<strong>極限</strong>，
+      但對已形式化的部分保證完全可靠。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>自然數與歸納法</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>結語：幾張地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>命題與邏輯語言</a>
+<a href="ch02.html"><span class="n">02</span>否定與反證法</a>
+<a href="ch03.html"><span class="n">03</span>蘊含</a>
+<a href="ch04.html"><span class="n">04</span>合取與析取</a>
+<a href="ch05.html"><span class="n">05</span>量詞</a>
+<a href="ch06.html"><span class="n">06</span>自然數與歸納法</a>
+<a href="ch07.html" class="active"><span class="n">07</span>Russell 悖論</a>
+<a href="ch08.html"><span class="n">08</span>結語：幾張地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

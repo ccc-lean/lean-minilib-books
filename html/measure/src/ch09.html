@@ -1,0 +1,97 @@
+<section class="sec" id="s1">
+  <h2>9.1 有限覆蓋的長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「要蓋住長度 $q-p$ 的區間，總長至少要 $q-p$」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（有限覆蓋不等式）</div>
+      <p>若 $[p,q]$ 被 $N$ 個開區間 $(a_n,b_n)$ 覆蓋，則</p>
+      <div class="math-block">$$q-p\le\sum_{n&lt;N}(b_n-a_n).$$</div>
+    </div>
+
+    {{lean:il_finite_cover_length|對照：有限覆蓋不等式}}
+
+    {{lean:il_file_head|對照：IntervalLength.lean 的檔頭}}
+
+    <h3>證明的 idea：對 $N$ 歸納</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取含 $q$ 的那個區間 $(a_k,b_k)$；</li>
+      <li>若 $a_k\ge p$，則 $[p,a_k]$ 被其餘 $N-1$ 個區間覆蓋，對 $N-1$ 用歸納假設；
+      再加上 $(a_k,b_k)$ 的長度，得到 $q-p \le \sum(b_n-a_n)$；</li>
+      <li>關鍵技術：<strong>拿掉第 $k$ 項後重新編號</strong>。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「拿掉一項」的技術</div>
+      <p>要對 $N-1$ 個區間用歸納假設，得把它們<strong>重新編號</strong>成 $0,\dots,N-2$。
+      這就是 <code>removeAt</code> 做的事。</p>
+    </div>
+
+    {{lean:il_removeat|對照：拿掉一項後重新編號}}
+
+    {{lean:il_partialsum_removeat|對照：部分和的重新編號公式}}
+
+    <div class="box note">
+      <div class="hd">為什麼需要 Heine–Borel</div>
+      <p>「$N$ 個開區間覆蓋閉集，必有有限子覆蓋」——這是 <strong>Heine–Borel 定理</strong>
+      在 $\mathbb{R}$ 上的形式。</p>
+      <p>本庫把它放在 <code>HeineBorelCover.lean</code>，本章用到它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 區間的外測度等於長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（閉區間）</div>
+      <p>$$[p,q] = \{x : p\le x\le q\}.$$</p>
+    </div>
+
+    {{lean:il_icc|對照：閉區間的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $0\le p\le q\le 1$，則</p>
+      <div class="math-block">$$\lambda^*([p,q]) = q-p.$$</div>
+    </div>
+
+    {{lean:il_lebouter_icc|對照：λ*([p,q]) = q − p}}
+
+    <h3>證明的 idea</h3>
+    <p><strong>（$\le$ 方向）</strong>用單一區間 $(p-\delta,\,q+\delta)$ 覆蓋：
+    總長是 $q-p+2\delta$，令 $\delta\to0$。</p>
+
+    {{lean:il_single_cover|對照：單一區間的覆蓋}}
+
+    {{lean:il_le_of_forall_pos_le|對照：ε-引理}}
+
+    <p><strong>（$\ge$ 方向）</strong>：取任一覆蓋，用 Heine–Borel 抽出有限子覆蓋，
+    再用第 9.1 節的有限覆蓋不等式。</p>
+
+    <div class="box note">
+      <div class="hd">這個定理的重要性</div>
+      <p>它是整個 Lebesgue 理論的<strong>錨點</strong>：
+      外測度在區間上恰好是「長度」，這就意味著 Lebesgue 測度
+      <strong>推廣</strong>了初等幾何的長度概念，而不是另起爐灶。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼限制 $0\le p\le q\le 1$</div>
+      <p>因為本庫的 Lebesgue 外測度只定義在 $[0,1]$ 上
+      （<code>Covers</code> 只要求覆蓋 $A\cap[0,1]$）。
+      這是刻意的簡化：避免處理「無窮區間的長度是 $+\infty$」的情況。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>有限覆蓋不等式</strong>：$q-p\le\sum(b_n-a_n)$——對 $N$ 歸納 + 重新編號。</li>
+      <li>$\lambda^*([p,q])=q-p$（$0\le p\le q\le1$）：上界用單一區間，下界用有限子覆蓋。</li>
+      <li>Lebesgue 外測度在區間上<strong>就是</strong>初等的長度。</li>
+    </ul>
+  </div>
+</section>

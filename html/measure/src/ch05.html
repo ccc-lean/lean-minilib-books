@@ -1,0 +1,88 @@
+<section class="sec" id="s1">
+  <h2>5.1 外測度的想法 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">先給<strong>所有</strong>集合一個「上界」，再問哪些集合的值是確定的。</p>
+
+    <p>問題在於：我們一開始<strong>不知道</strong>哪些集合該有「大小」。
+    如果先規定哪些集合可測，再定義測度，就會陷入循環。</p>
+
+    <div class="box note">
+      <div class="hd">Lebesgue 的想法（1918）</div>
+      <ol style="margin:.2rem 0 0">
+        <li>先對<strong>所有</strong>集合定義一個「外測度」$\mu^*$——
+        它只要求是個上界，不要求精確。</li>
+        <li>然後定義「可測」：$\mu^*$ 對這個集合的切分是<strong>精確</strong>的。</li>
+        <li>最後證明：可測的集合構成 σ-代數，而且 $\mu^*$ 在上面真的是測度。</li>
+      </ol>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（外測度）</div>
+      <p>$\mu^* : \mathcal{P}(X)\to\mathbb{R}$ 是<strong>外測度</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\mu^*(\varnothing)=0$；</li>
+        <li><strong>單調</strong>：$A\subseteq B\Rightarrow\mu^*(A)\le\mu^*(B)$；</li>
+        <li><strong>可數次可加</strong>：若 $\sum_n\mu^*(A_n)=S$，則 $\mu^*(\bigcup_n A_n)\le S$。</li>
+      </ol>
+    </div>
+
+    {{lean:om_outermeasure|對照：外測度的結構}}
+
+    {{lean:om_file_head|對照：OuterMeasure.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">注意：外測度沒有「等號」</div>
+      <p>可數可加在測度那裡是<strong>等式</strong>（因為不交），
+      在外測度這裡只有<strong>不等式</strong>。</p>
+      <p>因為對一般的集合$A_n$，它們可能互相重疊——
+      此時 $\mu^*(\bigcup A_n)$ 顯然小於等號右邊。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 外測度的推論 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mu^*(A)\ge 0, \qquad \mu^*(A\cup B)\le\mu^*(A)+\mu^*(B).$$</p>
+    </div>
+
+    {{lean:om_nonneg|對照：外測度非負}}
+
+    {{lean:om_union_le|對照：外測度的有限次可加}}
+
+    <h3>證明的 idea</h3>
+    <p>非負性：$\varnothing\subseteq A$，所以 $0=\mu^*(\varnothing)\le\mu^*(A)$。</p>
+
+    <p>有限次可加：把可數次可加套用在序列 $(A,B,\varnothing,\varnothing,\dots)$ 上——
+    又是 <code>pairSeq</code> 的老把戲。</p>
+
+    <div class="box note">
+      <div class="hd">「測度 ⇒ 外測度」</div>
+      <p>如果一個測度定義在<strong>所有</strong>集合上（$\mathcal{M}=\mathcal{P}(X)$），
+      那麼它自動是外測度。</p>
+    </div>
+
+    {{lean:om_toouter|對照：全集上的測度是外測度}}
+
+    <div class="box note">
+      <div class="hd">這個方向的意義</div>
+      <p>它說明「測度」是「外測度」的特例。</p>
+      <p>但注意：<strong>單調性</strong>是外測度最重要的性質之一——
+      它讓我們能把「下界」翻轉成「上界」，這在第 8 章的 Lebesgue 外測度中是關鍵。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>外測度</strong>定義在<strong>所有</strong>集合上：零空集、單調、可數次可加（不等式）。</li>
+      <li>推論：非負、有限次可加。</li>
+      <li>定義在全集上的測度自動是外測度。</li>
+      <li>策略：先給上界（外測度），再問哪些集合的切分是精確的。</li>
+    </ul>
+  </div>
+</section>

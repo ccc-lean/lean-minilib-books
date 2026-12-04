@@ -1,0 +1,109 @@
+<section class="sec" id="s1">
+  <h2>8.1 可數的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「能排成一列」——用單射來表達。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可數）</div>
+      <p>類型 $\alpha$ 是 <strong>可數</strong>的，若存在單射 $f:\alpha\to\mathbb{N}$。</p>
+    </div>
+
+    {{lean:sth_countable|對照：可數的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼用「單射」而不是「雙射」</div>
+      <p>因為 $\mathbb{N}$ 本身就是「可數」的原型。
+      若 $\alpha$ 能單射進 $\mathbb{N}$，就說它「不比 $\mathbb{N}$ 大」。</p>
+      <p>而「可數」（countable）這個詞在有些文獻裡指「<strong>有限或</strong>可數無窮」——
+      本庫用 <code>Countable</code> 指「可數無窮」這個比較精確的意思。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\mathbb{N}$ 與 $\mathbb{Z}$ 都是可數的。</p>
+    </div>
+
+    {{lean:sth_countable_nat|對照：N 可數}}
+
+    {{lean:sth_countable_int|對照：Z 可數}}
+
+    <div class="box def">
+      <div class="hd">定義（「之字形」編號）</div>
+      <p>$$\mathrm{zigzag}(n) = \begin{cases}2n &amp; n\ge0,\\ -2n-1 &amp; n&lt;0.\end{cases}$$</div>
+    </div>
+
+    {{lean:sth_zigzag|對照：「之字形」編號}}
+
+    {{lean:sth_zigzag_bijective|對照：Z ≅ N}}
+
+    <div class="box note">
+      <div class="hd">「之字形」編號</div>
+      <p>把整數排成 $0,-1,1,-2,2,-3,3,\dots$，
+    再編號為 $0,1,2,3,4,5,\dots$。</p>
+      <p>這說明「$+\infty$ 個」和「$\aleph_0$ 個」是<strong>同一個</strong>大小——
+    這是初等直覺最反直覺的地方。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 可數性的運算 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（乘積可數）</div>
+      <p>若 $\alpha$ 與 $\beta$ 可數，則 $\alpha\times\beta$ 可數。</p>
+    </div>
+
+    {{lean:sth_countable_prod|對照：可數集的乘積可數}}
+
+    <div class="box note">
+      <div class="hd">證明需要 Cantor 配對函數</div>
+      <p>若 $f:\alpha\to\mathbb{N}$ 與 $g:\beta\to\mathbb{N}$ 是單射，
+      則 $(x,y)\mapsto \mathrm{pair}(f(x),g(y))$ 是 $\alpha\times\beta\to\mathbb{N}$ 的單射。</p>
+      <p>這裡 $\mathrm{pair}$ 就是下一章的主題。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（可數集）</div>
+      <p>集合 $s\subseteq\alpha$ 是<strong>可數</strong>的，若存在 $f:\alpha\to\mathbb{N}$
+      在 $s$ 上是單射。</p>
+    </div>
+
+    {{lean:sth_countableset|對照：可數集的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（可數個可數集的併仍可數）</div>
+      <p>若 $(S_i)_{i\in\mathbb{N}}$ 每個都可數，則 $\bigcup_i S_i$ 可數。</p>
+    </div>
+
+    {{lean:sth_countable_iunion|對照：可數個可數集的併仍可數}}
+
+    <div class="box note">
+      <div class="hd">這個定理用了<strong>選擇公理</strong></div>
+      <p>證明要對每個 $i$ <strong>挑出</strong>一個單射 $f_i$，
+      並對每個 $x$ 挑出它所屬的那個 $i$。</p>
+      <p>這正是「選擇公理」的用法——
+      它說：有一族非空集合時，可以<strong>同時</strong>從每個裡挑一個元素。</p>
+      <p>在 ZF（不含選擇公理）裡這個定理<strong>不成立</strong>。
+      Lean 的核心庫<strong>包含</strong>選擇公理（作為 `Classical.choice`）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>把 $x$ 編號為 $\mathrm{pair}(\text{它屬於哪個 } S_i,\ \text{它在 } S_i \text{ 裡的編號})$。</p>
+      <p>這個「兩層編號」的想法正是下一章 Cantor 配對函數的應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可數</strong> = 存在到 $\mathbb{N}$ 的<strong>單射</strong>。</li>
+      <li>$\mathbb{N}$、$\mathbb{Z}$ 可數（「之字形」編號）。</li>
+      <li><strong>乘積可數</strong>（用 Cantor 配對）。</li>
+      <li><strong>可數個可數集的併仍可數</strong>——需要<strong>選擇公理</strong>。</li>
+    </ul>
+  </div>
+</section>

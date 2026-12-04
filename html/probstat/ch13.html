@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 13 章　結語：機率論的地圖 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="三條貫穿的線索、依賴關係總表、極限與下一步">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 13 章　結語：機率論的地圖</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch13.html">第 13 章</a>
+  <a class="btn" href="ch12.html">← 上章</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>13.1 三條貫穿的線索 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">回頭看整本書，你會發現三件事反覆出現。</p>
+
+    <ol style="margin:.3rem 0">
+      <li><strong>公理 → 定理</strong>：<code>Prob</code> 給出五條公理，
+      其餘所有的機率定理都是從它們推出來的。
+      這意味著第 2～4 章的每個公式，在<strong>任何</strong>機率空間上都成立。</li>
+
+      <li><strong>零公理層</strong>：<code>Stats</code>（平均與變異數）、
+      <code>Binomial</code>（二項式定理）、<code>Measure</code>（測度的代數性質）
+      都<strong>沒有公理</strong>——它們只是實數與集合論的推論。</li>
+
+      <li><strong>放寬事件 → 得到上界</strong>：Boole 不等式（第 2 章）、
+      Markov（第 8 章）、Chebyshev（第 8 章）、四階 Markov（第 11 章）
+      都是同一個技巧的不同版本。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">「放寬」這個詞值得停下來想</div>
+      <p>要證明 $P(A)\le b$，最直接的路徑是精確計算 $P(A)$——
+      但那通常不可能。</p>
+      <p>替代策略是找一個<strong>更大的</strong>事件 $A'\supseteq A$，
+      證明 $P(A')\le b$。因為單調性，$P(A)\le P(A')\le b$。</p>
+      <p>Chebyshev 就是這樣做的：$|X-\mu|\ge t$ 不好算，
+      但 $(X-\mu)^2\ge t^2$ 的機率可以用期望值算出來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>13.2 依賴關係總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <table class="vt">
+      <thead><tr><th>模組</th><th>內容</th><th>公理</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Prob</td><td>機率公理、補集、容斥、條件機率、Bayes、獨立性</td><td>5</td></tr>
+        <tr><td class="mono">Stats</td><td>總和、平均、變異數、Var = E[X²] − E[X]²</td><td>0</td></tr>
+        <tr><td class="mono">Measure</td><td>有限測度、可數可加、單調、次可加</td><td>0</td></tr>
+        <tr><td class="mono">Binomial</td><td>二項式係數、二項式定理、吸收恆等式</td><td>0</td></tr>
+        <tr><td class="mono">DiscreteProb</td><td>均勻模型、期望值、Markov、Chebyshev、二項分布、弱大數法則</td><td>0</td></tr>
+        <tr><td class="mono">BernoulliProc</td><td>Bernoulli 過程、成功數、二項分布</td><td>0</td></tr>
+        <tr><td class="mono">BernoulliMoments</td><td>離散期望、動差、四階界</td><td>0</td></tr>
+        <tr><td class="mono">BernoulliMarkov</td><td>四階 Markov 不等式</td><td>0</td></tr>
+        <tr><td class="mono">CLTPrep / CLT</td><td>標準常態密度、局部極限定理、中央極限定理</td><td>0</td></tr>
+        <tr><td class="mono">RandomWalk</td><td>隨機漫步、鞅、離散 Itô 公式</td><td>0</td></tr>
+        <tr><td class="mono">LebesgueMeasure</td><td>Lebesgue 測度與其機率正規化</td><td>0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">只有一個層有公理</div>
+      <p>整個機率統計層<strong>只有 <code>Prob</code> 這一層有公理</strong>（五條）。
+      其餘全部是推論。</p>
+      <p>這意味著：<strong>整個現代機率論與統計學的主體部分，
+      都可以從實數與集合論推導出來</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>13.3 這本書的極限與下一步 <span class="tag">反思</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">本庫<strong>沒有</strong>的部分</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>隨機變數的完整理論</strong>（測度空間上的函數、隨機變數的定義、
+        幾乎 surely 等價）——本庫用<strong>有限樣本空間</strong>代替。</li>
+        <li><strong>條件期望</strong>（$\mathbb{E}[X\mid Y]$ 的抽象定義）——
+        本庫只有條件<strong>機率</strong>。</li>
+        <li><strong>弱收斂的其他模式</strong>（幾乎 sure、$L^p$）——
+        本庫只有 $L^1$ 意義的序號趨近。</li>
+        <li><strong>假設檢定、區間估計、回歸分析</strong>——統計的應用面。</li>
+        <li><strong>連續分布</strong>的細節（除 Lebesgue 測度外）。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/Prob.lean</code>、<code>Stats.lean</code>、
+      <code>Measure.lean</code>、<code>DiscreteProb.lean</code>、
+      <code>Binomial.lean</code>、<code>BernoulliProc.lean</code>、
+      <code>BernoulliMoments.lean</code>、<code>BernoulliMarkov.lean</code>、
+      <code>CLTPrep.lean</code>、<code>CLT.lean</code>、
+      <code>RandomWalk.lean</code>、<code>LebesgueMeasure.lean</code>。</p>
+      <p>每個 <code>theorem</code> 都可以用 <code>#print axioms</code> 檢查——
+      你會看到除了 <code>ProbSpace</code> 的欄位之外，
+      其餘全部都只依賴實數的公理、選擇公理與古典邏輯。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">其他三本書</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../calculus/index.html">微積分</a>——CLT 用到的黎曼積分與級數。</li>
+        <li><a href="../algebra/index.html">代數學</a>——二項式定理所在的代數層。</li>
+        <li><a href="../logic/index.html">邏輯</a>——為什麼「公理」可以被機器檢查。</li>
+        <li><a href="../geometry/index.html">幾何學</a>——本庫另一個「用代數取代幾何語言」的案例。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>13.4 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>機率是<strong>公理化的函數</strong>：非負、正規化、不相交可加。</li>
+      <li>所有運算律都是<strong>推出來的</strong>：補集、單調、容斥、次可加。</li>
+      <li><strong>Bayes 定理</strong>與<strong>獨立性</strong>是兩把主力工具。</li>
+      <li><strong>期望值</strong>是線性的；<strong>變異數</strong>滿足 Var = E[X²] − E[X]²。</li>
+      <li><strong>Markov / Chebyshev</strong> 用「放寬事件」給出上界。</li>
+      <li><strong>二項分布</strong> $E=np$、$\mathrm{Var}=np(1-p)$；<strong>弱大數法則</strong>說比例收斂。</li>
+      <li><strong>中央極限定理</strong>說標準化後趨近常態——全書的高潮。</li>
+      <li>整個機率統計層<strong>只有五條公理</strong>，其餘全是推論。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch12.html"><span class="lbl">← 第 12 章</span>隨機漫步與 Lebesgue 測度</a>
+<a class="next" href="index.html"><span class="lbl">讀完了 →</span>回到本書目錄</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html" class="active"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

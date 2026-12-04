@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　測度的連續性 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="由下連續、由上連續、可數次可加">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 3 章　測度的連續性</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 從下連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一點一點加起來的集合」，它的測度是加起來的極限。</p>
+
+    <details class="lean">
+<summary>對照：MeasureCont.lean 的檔頭<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">MeasureCont</span>
+
+**測度的連續性**與**可數次可加**。**本層零公理**（用到完備性：級數），依賴 `<span class="bi">Measure</span>`。
+
+- `<span class="bi">disjointed</span> <span class="bi">A</span>`：`<span class="bi">D</span>₀ = <span class="bi">A</span>₀`、`<span class="bi">D</span>ₙ₊₁ = <span class="bi">A</span>ₙ₊₁ \\ <span class="bi">A</span>ₙ`；遞增列時兩兩不交、聯集不變，`Σ_{k≤n} μ(<span class="bi">D</span>ₖ) = μ(<span class="bi">A</span>ₙ)`。
+- **`<span class="bi">tendsTo_mono</span>`**（由下連續）：`<span class="bi">A</span>ₙ` 遞增 ⇒ `μ(<span class="bi">A</span>ₙ) → μ(⋃ <span class="bi">A</span>ₙ)`。
+- **`<span class="bi">tendsTo_anti</span>`**（由上連續）：`<span class="bi">A</span>ₙ` 遞減 ⇒ `μ(<span class="bi">A</span>ₙ) → μ(⋂ <span class="bi">A</span>ₙ)`（取補集）。
+- **`<span class="bi">iUnion_le</span>`**（可數次可加）：`Σ μ(<span class="bi">A</span>ₙ) = <span class="bi">S</span>` ⇒ `μ(⋃ <span class="bi">A</span>ₙ) ≤ <span class="bi">S</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Measure</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（由下連續 / continuity from below）</div>
+      <p>若 $(A_n)$ 可測且遞增（$A_n\subseteq A_{n+1}$），則</p>
+      <div class="math-block">$$\mu(A_n)\longrightarrow\mu\Bigl(\bigcup_n A_n\Bigr).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：由下連續<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_mono</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) (h : ∀ n, <span class="bi">A</span> n ⊆ <span class="bi">A</span> (n + <span class="num">1</span>)) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">A</span> n)) (m.μ (iUnion <span class="bi">A</span>)) := <span class="kw">by</span>
+  <span class="kw">have</span> hs := m.countable_add _ (<span class="bi">disjointed_meas</span> hA) (<span class="bi">pairwise_disjointed</span> h)
+  <span class="kw">rw</span> [<span class="bi">iUnion_disjointed</span> h] <span class="kw">at</span> hs
+  <span class="kw">intro</span> ε hε
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hs ε hε
+  <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := hN (n + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>); <span class="kw">rw</span> [m.<span class="bi">partialSum_disjointed</span> hA h n] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>⟩</code></pre>
+</details>
+
+    <h3>證明的 idea：把遞增列「分層」</h3>
+    <p>定義<strong>層</strong> $D_0 = A_0$、$D_{n+1} = A_{n+1}\setminus A_n$：</p>
+
+    <details class="lean">
+<summary>對照：分層（遞增列的增量）<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">disjointed</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : Nat → <span class="bi">Set</span> α
+  | <span class="num">0</span> =&gt; <span class="bi">A</span> <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">A</span> (n + <span class="num">1</span>) \ <span class="bi">A</span> n</code></pre>
+</details>
+
+    <p>這三個性質是關鍵：</p>
+
+    <div class="box thm">
+      <div class="hd">引理</div>
+      <p>若 $(A_n)$ 遞增，則 $(D_n)$ <strong>兩兩不交</strong>，
+      且 $\bigcup_n D_n = \bigcup_n A_n$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：各層兩兩不交<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pairwise_disjointed</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (h : ∀ n, <span class="bi">A</span> n ⊆ <span class="bi">A</span> (n + <span class="num">1</span>)) : <span class="bi">Pairwise</span> (<span class="bi">disjointed</span> <span class="bi">A</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> key : ∀ i j, i &lt; j → ∀ a, a ∈ <span class="bi">disjointed</span> <span class="bi">A</span> i → a ∈ <span class="bi">disjointed</span> <span class="bi">A</span> j → False := <span class="kw">fun</span> i j hij a hi hj =&gt; <span class="kw">by</span>
+    obtain ⟨k, <span class="kw">rfl</span>⟩ : ∃ k, j = k + <span class="num">1</span> := ⟨j - <span class="num">1</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+    <span class="kw">exact</span> hj.<span class="num">2</span> (<span class="bi">mono_of_succ</span> h (<span class="kw">by</span> <span class="kw">omega</span> : i ≤ k) (<span class="bi">disjointed_subset</span> <span class="bi">A</span> i hi))
+  <span class="kw">intro</span> i j hij a hi hj
+  rcases Nat.lt_or_ge i j <span class="kw">with</span> h' | h'
+  · <span class="kw">exact</span> key i j h' a hi hj
+  · <span class="kw">exact</span> key j i (<span class="kw">by</span> <span class="kw">omega</span>) a hj hi</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：分層不改變聯集<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">iUnion_disjointed</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (_h : ∀ n, <span class="bi">A</span> n ⊆ <span class="bi">A</span> (n + <span class="num">1</span>)) :
+    iUnion (<span class="bi">disjointed</span> <span class="bi">A</span>) = iUnion <span class="bi">A</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · rintro ⟨n, hn⟩; <span class="kw">exact</span> ⟨n, <span class="bi">disjointed_subset</span> <span class="bi">A</span> n hn⟩
+  · rintro ⟨n, hn⟩
+    <span class="cm">-- 取最小的 `k` 使 `a ∈ A k`</span>
+    <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> ⟨<span class="num">0</span>, hn⟩
+    | succ n ih =&gt; <span class="kw">exact</span> <span class="kw">if</span> h' : a ∈ <span class="bi">A</span> n <span class="kw">then</span> ih h' <span class="kw">else</span> ⟨n + <span class="num">1</span>, hn, h'⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：每一層含於對應的集合<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">disjointed_subset</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) (n : Nat) : <span class="bi">disjointed</span> <span class="bi">A</span> n ⊆ <span class="bi">A</span> n := <span class="kw">by</span>
+  <span class="kw">cases</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> subset_refl _
+  | succ n =&gt; <span class="kw">exact</span> diff_subset _ _</code></pre>
+</details>
+
+    <p>而由可數可加與差集公式，得到<strong>部分和恆等式</strong>：</p>
+
+    <details class="lean">
+<summary>對照：部分和等於 μ(Aₙ)<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_disjointed</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) (h : ∀ n, <span class="bi">A</span> n ⊆ <span class="bi">A</span> (n + <span class="num">1</span>)) :
+    ∀ n, partialSum (<span class="kw">fun</span> k =&gt; m.μ (<span class="bi">disjointed</span> <span class="bi">A</span> k)) (n + <span class="num">1</span>) = m.μ (<span class="bi">A</span> n)
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + m.μ (<span class="bi">A</span> <span class="num">0</span>) = m.μ (<span class="bi">A</span> <span class="num">0</span>); <span class="kw">rw</span> [zero_add]
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> partialSum (<span class="kw">fun</span> k =&gt; m.μ (<span class="bi">disjointed</span> <span class="bi">A</span> k)) (n + <span class="num">1</span>) + m.μ (<span class="bi">A</span> (n + <span class="num">1</span>) \ <span class="bi">A</span> n) = m.μ (<span class="bi">A</span> (n + <span class="num">1</span>))
+    <span class="kw">rw</span> [<span class="bi">partialSum_disjointed</span> hA h n, m.measure_diff (hA n) (hA (n + <span class="num">1</span>)) (h n)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個證明的結構</div>
+      <p>「遞增列」$\to$「兩兩不交的層」$\to$「部分和 = $\mu(A_n)$」$\to$「取極限」。</p>
+      <p><strong>分層</strong>是測度論的基本技巧：任何遞增列都可以拆成互不相交的增量，
+      而測度恰好對增量可加。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：各層可測<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">disjointed_meas</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) (n : Nat) : <span class="bi">M</span>.meas (<span class="bi">disjointed</span> <span class="bi">A</span> n) := <span class="kw">by</span>
+  <span class="kw">cases</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> hA <span class="num">0</span>
+  | succ n =&gt; <span class="kw">exact</span> <span class="bi">M</span>.diff_meas (hA (n + <span class="num">1</span>)) (hA n)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：遞增列的單調性<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mono_of_succ</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (h : ∀ n, <span class="bi">A</span> n ⊆ <span class="bi">A</span> (n + <span class="num">1</span>)) {i j : Nat} (hij : i ≤ j) : <span class="bi">A</span> i ⊆ <span class="bi">A</span> j := <span class="kw">by</span>
+  <span class="kw">induction</span> j <span class="kw">with</span>
+  | zero =&gt; <span class="kw">rw</span> [<span class="kw">show</span> i = <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> subset_refl _
+  | succ j ih =&gt;
+    rcases Nat.lt_or_ge i (j + <span class="num">1</span>) <span class="kw">with</span> h' | h'
+    · <span class="kw">exact</span> subset_trans (ih (<span class="kw">by</span> <span class="kw">omega</span>)) (h j)
+    · <span class="kw">rw</span> [<span class="kw">show</span> i = j + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> subset_refl _</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 從上連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（由上連續 / continuity from above）</div>
+      <p>若 $(A_n)$ 可測且遞減（$A_{n+1}\subseteq A_n$），則</p>
+      <div class="math-block">$$\mu(A_n)\longrightarrow\mu\Bigl(\bigcap_n A_n\Bigr).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：由上連續<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_anti</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) (h : ∀ n, <span class="bi">A</span> (n + <span class="num">1</span>) ⊆ <span class="bi">A</span> n) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">A</span> n)) (m.μ (iInter <span class="bi">A</span>)) := <span class="kw">by</span>
+  <span class="kw">have</span> hc := m.<span class="bi">tendsTo_mono</span> (<span class="bi">A</span> := <span class="kw">fun</span> n =&gt; compl (<span class="bi">A</span> n)) (<span class="kw">fun</span> n =&gt; <span class="bi">M</span>.compl_meas _ (hA n))
+    (<span class="kw">fun</span> n a ha ha' =&gt; ha (h n ha'))
+  <span class="kw">rw</span> [← <span class="bi">compl_iInter</span>, m.<span class="bi">measure_compl</span> (<span class="bi">M</span>.iInter_meas <span class="bi">A</span> hA)] <span class="kw">at</span> hc
+  <span class="kw">have</span> h2 := seq_add (seq_const (m.μ univ)) (seq_neg hc)
+  <span class="kw">have</span> e : (<span class="kw">fun</span> n =&gt; m.μ univ + -m.μ (compl (<span class="bi">A</span> n))) = <span class="kw">fun</span> n =&gt; m.μ (<span class="bi">A</span> n) := funext <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [m.<span class="bi">measure_compl</span> (hA n)]; grind
+  <span class="kw">rw</span> [e, <span class="kw">show</span> m.μ univ + -(m.μ univ - m.μ (iInter <span class="bi">A</span>)) = m.μ (iInter <span class="bi">A</span>) <span class="kw">by</span> grind] <span class="kw">at</span> h2
+  <span class="kw">exact</span> h2</code></pre>
+</details>
+
+    <h3>證明的 idea：取補集</h3>
+    <p>遞減的 $(A_n)$ 的補集 $(A_n^c)$ 是<strong>遞增</strong>的。
+    於是對 $(A_n^c)$ 用由下連續，再用補集公式換算回來。</p>
+
+    <details class="lean">
+<summary>對照：De Morgan 律（可數版）<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_iInter</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : compl (iInter <span class="bi">A</span>) = iUnion (<span class="kw">fun</span> n =&gt; compl (<span class="bi">A</span> n)) :=
+  <span class="bi">Set</span>.ext <span class="kw">fun</span> _ =&gt; ⟨<span class="kw">fun</span> h =&gt; <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; h <span class="kw">fun</span> n =&gt;
+    <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hn =&gt; h' ⟨n, hn⟩, <span class="kw">fun</span> ⟨n, hn⟩ h' =&gt; hn (h' n)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：補集公式<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">measure_compl</span> {s : <span class="bi">Set</span> α} (hs : <span class="bi">M</span>.meas s) : m.μ (compl s) = m.μ univ - m.μ s := <span class="kw">by</span>
+  <span class="kw">have</span> e : univ \ s = compl s := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; ⟨<span class="kw">fun</span> h =&gt; h.<span class="num">2</span>, <span class="kw">fun</span> h =&gt; ⟨mem_univ a, h⟩⟩
+  <span class="kw">rw</span> [← e, m.measure_diff hs <span class="bi">M</span>.univ_meas (<span class="kw">fun</span> a _ =&gt; mem_univ a)]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">補集公式</div>
+      <p>$$\mu(A^c) = \mu(X) - \mu(A).$$</p>
+      <p>這是「機率的補集公式」的推廣——當 $\mu(X)=1$ 時就變成 $P(A^c)=1-P(A)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 可數次可加 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可數次可加）</div>
+      <p>若 $\sum_n\mu(A_n) = S$，則</p>
+      <div class="math-block">$$\mu\Bigl(\bigcup_n A_n\Bigr)\le S.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數次可加性<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">iUnion_le</span> {<span class="bi">A</span> : Nat → <span class="bi">Set</span> α} (hA : ∀ n, <span class="bi">M</span>.meas (<span class="bi">A</span> n)) {<span class="bi">S</span> : <span class="bi">Real</span>}
+    (hS : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">A</span> n)) <span class="bi">S</span>) : m.μ (iUnion <span class="bi">A</span>) ≤ <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hB : ∀ n, <span class="bi">M</span>.meas (<span class="bi">accum</span> <span class="bi">A</span> n) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> hA <span class="num">0</span>
+    | succ n ih =&gt; <span class="kw">exact</span> <span class="bi">M</span>.union_meas ih (hA (n + <span class="num">1</span>))
+  <span class="kw">have</span> hmono : ∀ n, <span class="bi">accum</span> <span class="bi">A</span> n ⊆ <span class="bi">accum</span> <span class="bi">A</span> (n + <span class="num">1</span>) := <span class="kw">fun</span> n =&gt; subset_union_left _ _
+  <span class="kw">have</span> hU : iUnion (<span class="bi">accum</span> <span class="bi">A</span>) = iUnion <span class="bi">A</span> := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+    <span class="kw">constructor</span>
+    · rintro ⟨n, hn⟩
+      <span class="kw">induction</span> n <span class="kw">with</span>
+      | zero =&gt; <span class="kw">exact</span> ⟨<span class="num">0</span>, hn⟩
+      | succ n ih =&gt; <span class="kw">exact</span> hn.elim ih (<span class="kw">fun</span> h =&gt; ⟨n + <span class="num">1</span>, h⟩)
+    · rintro ⟨n, hn⟩
+      <span class="kw">cases</span> n <span class="kw">with</span>
+      | zero =&gt; <span class="kw">exact</span> ⟨<span class="num">0</span>, hn⟩
+      | succ n =&gt; <span class="kw">exact</span> ⟨n + <span class="num">1</span>, <span class="bi">Or</span>.inr hn⟩
+  <span class="kw">have</span> h0 : ∀ n, <span class="num">0</span> ≤ m.μ (<span class="bi">A</span> n) := <span class="kw">fun</span> n =&gt; m.nonneg _ (hA n)
+  <span class="kw">have</span> hle : ∀ n, m.μ (<span class="bi">accum</span> <span class="bi">A</span> n) ≤ <span class="bi">S</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hb : m.μ (<span class="bi">accum</span> <span class="bi">A</span> n) ≤ partialSum (<span class="kw">fun</span> k =&gt; m.μ (<span class="bi">A</span> k)) (n + <span class="num">1</span>) := <span class="kw">by</span>
+      <span class="kw">induction</span> n <span class="kw">with</span>
+      | zero =&gt; <span class="kw">show</span> m.μ (<span class="bi">A</span> <span class="num">0</span>) ≤ <span class="num">0</span> + m.μ (<span class="bi">A</span> <span class="num">0</span>); <span class="kw">rw</span> [zero_add]; <span class="kw">exact</span> le_refl _
+      | succ n ih =&gt;
+        <span class="kw">have</span> := m.union_le (hB n) (hA (n + <span class="num">1</span>))
+        <span class="kw">show</span> m.μ (<span class="bi">accum</span> <span class="bi">A</span> n ∪ <span class="bi">A</span> (n + <span class="num">1</span>)) ≤ partialSum (<span class="kw">fun</span> k =&gt; m.μ (<span class="bi">A</span> k)) (n + <span class="num">1</span>) + m.μ (<span class="bi">A</span> (n + <span class="num">1</span>))
+        grind
+    <span class="kw">exact</span> le_trans _ _ _ hb (le_lim_of_mono (partialSum_mono h0) hS (n + <span class="num">1</span>))
+  <span class="kw">have</span> := lim_le_of_le hle (m.<span class="bi">tendsTo_mono</span> hB hmono)
+  rwa [hU] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>取<strong>有限部分聯集</strong> $B_n = A_0\cup\cdots\cup A_n$：</p>
+
+    <details class="lean">
+<summary>對照：有限部分聯集<span class="src">Minilib/MeasureCont.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">accum</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) : Nat → <span class="bi">Set</span> α
+  | <span class="num">0</span> =&gt; <span class="bi">A</span> <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">accum</span> <span class="bi">A</span> n ∪ <span class="bi">A</span> (n + <span class="num">1</span>)</code></pre>
+</details>
+
+    <p>$(B_n)$ 是遞增的，而且 $\bigcup_n B_n = \bigcup_n A_n$。
+    由有限可加，$\mu(B_n)\le\sum_{k\le n}\mu(A_k)$；
+    再用由下連續取極限，就得到結論。</p>
+
+    <div class="box note">
+      <div class="hd">「次可加」與「可加」的差別</div>
+      <p>可數可加要求集合<strong>兩兩不交</strong>；
+      次可加則對<strong>任意</strong>集合成立，但方向是 $\le$。</p>
+      <p>兩者都是常用的估計工具：想證明某個聯集的測度不大，
+      就用次可加把它拆開。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>由下連續</strong>：遞增列 $\mu(A_n)\to\mu(\bigcup A_n)$——用「分層」證。</li>
+      <li><strong>由上連續</strong>：遞減列 $\mu(A_n)\to\mu(\bigcap A_n)$——取補集。</li>
+      <li><strong>可數次可加</strong>：$\mu(\bigcup A_n)\le\sum\mu(A_n)$——用有限部分聯集 + 由下連續。</li>
+      <li>「分層」是測度論的基本技巧。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>測度</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>測度的例子</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html" class="active"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

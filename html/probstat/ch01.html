@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 章　機率是什麼：公理化 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="樣本空間與事件、Kolmogorov 三公理、整層的地圖">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 1 章　機率是什麼：公理化</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch01.html">第 1 章</a>
+  <a class="btn" href="ch02.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>1.1 機率是什麼 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「擲一枚硬幣，正面朝上的機率是 $1/2$」——這句話到底是什麼意思？</p>
+
+    <p>初學者通常以為它描述的是<strong>物理過程</strong>：硬幣轉得多高、多久落地、
+    有沒有作弊。但現代機率論不這樣看。它說的是一個更抽象、也更強的東西：</p>
+
+    <div class="box def">
+      <div class="hd">公理化的觀點</div>
+      <p>機率是<strong>一個定義在「事件集合」上的函數</strong>，它滿足幾條簡單的規則。
+      這幾條規則保證了它的行為「像機率」；至於它是否來自真實世界的擲硬幣，
+      是<strong>物理</strong>的問題，不是數學的問題。</p>
+    </div>
+
+    <p>這種看法的好處是：你可以在沒有任何隨機裝置的情況下談機率。
+    例如「從一副洗好的 52 張牌中抽一張，拿到紅桃的機率」——這件事不需要真的去抽。</p>
+
+    <div class="box note">
+      <div class="hd">Kolmogorov 的三條公理（1933）</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>非負性</strong>：任何事件的機率 $\ge 0$。</li>
+        <li><strong>正規化</strong>：整個樣本空間的機率 $= 1$。</li>
+        <li><strong>可加性</strong>：若 $A, B$ 不相交，則 $P(A \cup B) = P(A) + P(B)$。</li>
+      </ol>
+      <p>本庫的 <code>ProbSpace</code> 類別，就是把這三條寫成 Lean 的<strong>欄位</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 樣本空間與事件 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">機率的「原料」是集合論。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p><strong>樣本空間</strong> $\Omega$ 是所有可能結果的集合。
+      一個<strong>事件</strong> $A$ 是 $\Omega$ 的子集（$A \subseteq \Omega$）。
+      機率 $P$ 把事件送到實數。</p>
+    </div>
+
+    <p>「事件」用集合表示，這是整個理論的<strong>第一個關鍵選擇</strong>。
+    它讓「$A$ 發生<em>而且</em> $B$ 發生」變成 $A \cap B$，
+    「$A$ 或 $B$ 發生」變成 $A \cup B$，
+    「$A$ 發生但 $B$ 不發生」變成 $A \setminus B$。</p>
+
+    <div class="box def">
+      <div class="hd">定義（不相交）</div>
+      <p>兩個集合 $s, t$ <strong>不相交</strong>，若沒有元素同時屬於兩者。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：不相交的定義<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Set</span>.<span class="bi">Disjoint</span> {α : Type} (s t : <span class="bi">Set</span> α) : Prop := ∀ a, ¬ (a ∈ s ∧ a ∈ t)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要區分「不相交」？</div>
+      <p>因為<strong>可加性只在不相交時成立</strong>。</p>
+      <p>如果允許重疊，那麼 $P(A \cup A) = 2P(A)$ 會逼出 $P(A) = 0$——
+      所有機率都變成零，毫無用處。所以「不相交」這個限制是必要的，
+      而「把重疊的部分扣掉一次」則是第 2 章的容斥公式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 機率空間的公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">三條公理，全部寫成 Lean 的欄位。</p>
+
+    <p>在 Lean 裡，一個「公理化的結構」寫成 <code>class</code>——
+    它的每個欄位就是一條公理。於是「$P$ 是機率」這句話，
+    在 Lean 裡就是「存在一個 <code>ProbSpace Ω</code> 的實例」。</p>
+
+    <details class="lean">
+<summary>對照：機率空間的公理（ProbSpace）<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">ProbSpace</span> (Ω : Type) <span class="kw">where</span>
+  <span class="bi">P</span> : <span class="bi">Set</span> Ω → <span class="bi">Real</span>
+  <span class="bi">p_nonneg</span> : ∀ s : <span class="bi">Set</span> Ω, <span class="num">0</span> ≤ <span class="bi">P</span> s
+  <span class="bi">p_empty</span> : <span class="bi">P</span> ∅ = <span class="num">0</span>
+  <span class="bi">p_full</span> : <span class="bi">P</span> <span class="bi">Set</span>.univ = <span class="num">1</span>
+  <span class="bi">p_add</span> : ∀ s t : <span class="bi">Set</span> Ω, <span class="bi">Set</span>.<span class="bi">Disjoint</span> s t → <span class="bi">P</span> s + <span class="bi">P</span> t = <span class="bi">P</span> (s ∪ t)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">讀法</div>
+      <ul style="margin:.2rem 0 0">
+        <li><code>P : Set Ω → Real</code>——機率是「事件的函數」。</li>
+        <li><code>p_nonneg</code>——公理一：非負。</li>
+        <li><code>p_empty</code>、<code>p_full</code>——公理二（拆成兩半寫）。</li>
+        <li><code>p_add</code>——公理三：不相交可加。</li>
+      </ul>
+      <p>用 <code>class</code>（而不是 <code>structure</code>）的好處是：
+      所有定理都<strong>對任何</strong>機率空間自動成立，不需要每次重新證。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的機率層<strong>有公理</strong></div>
+      <p>這和幾何層、代數層不同。那兩層是<strong>零公理</strong>——
+      所有結論都是實數代數的推論。</p>
+      <p>機率層必須有公理：沒有辦法從實數推出「機率」是什麼。
+      但公理<strong>只有這五條</strong>，而且第 7 章會給出一個具體的模型，
+      證明它們<strong>不是矛盾的</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 整個機率統計層的地圖 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">三條線索，交匯成一張網。</p>
+
+    <details class="lean">
+<summary>對照：Prob.lean 的檔頭<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Prob</span>
+
+機率空間的公理化（類別 `<span class="bi">ProbSpace</span>`）與由公理推出的定理。
+
+## 公理清單（類別 `<span class="bi">ProbSpace</span>` 欄位）
+- `<span class="bi">P</span>`：機率測度 `<span class="bi">Set</span> Ω → <span class="bi">Real</span>`。
+- `<span class="bi">p_nonneg</span>`：`<span class="num">0</span> ≤ <span class="bi">P</span> s`。
+- `<span class="bi">p_empty</span>`：`<span class="bi">P</span> ∅ = <span class="num">0</span>`。
+- `<span class="bi">p_full</span>`：`<span class="bi">P</span> univ = <span class="num">1</span>`。
+- `<span class="bi">p_add</span>`：不相交可加。
+
+定理：補集公式、單調性、容斥、<span class="bi">Boole</span> 不等式、條件機率、**<span class="bi">Bayes</span> 定理**、全機率公式（二分割）、
+獨立性。具體模型（均勻分佈）與 n-ary 全機率公式在 `<span class="bi">DiscreteProb</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Set</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Prob.lean 的檔頭<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Prob</span>
+
+機率空間的公理化（類別 `<span class="bi">ProbSpace</span>`）與由公理推出的定理。
+
+## 公理清單（類別 `<span class="bi">ProbSpace</span>` 欄位）
+- `<span class="bi">P</span>`：機率測度 `<span class="bi">Set</span> Ω → <span class="bi">Real</span>`。
+- `<span class="bi">p_nonneg</span>`：`<span class="num">0</span> ≤ <span class="bi">P</span> s`。
+- `<span class="bi">p_empty</span>`：`<span class="bi">P</span> ∅ = <span class="num">0</span>`。
+- `<span class="bi">p_full</span>`：`<span class="bi">P</span> univ = <span class="num">1</span>`。
+- `<span class="bi">p_add</span>`：不相交可加。
+
+定理：補集公式、單調性、容斥、<span class="bi">Boole</span> 不等式、條件機率、**<span class="bi">Bayes</span> 定理**、全機率公式（二分割）、
+獨立性。具體模型（均勻分佈）與 n-ary 全機率公式在 `<span class="bi">DiscreteProb</span>`。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Set</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span></code></pre>
+</details>
+
+    <pre class="mermaid">
+flowchart TD
+  REAL["實數<br/>Real"] --> STATS["有限統計<br/>Stats<br/>總和・平均・變異數"]
+  SET["集合論<br/>Set"] --> PROB["機率公理<br/>Prob<br/>ProbSpace"]
+  STATS --> DP["離散機率<br/>DiscreteProb<br/>均勻模型・期望值・Markov・Chebyshev"]
+  PROB --> DP
+  ALG["代數<br/>Algebra"] --> BIN["二項式定理<br/>Binomial"]
+  BIN --> DP
+  SERIES["級數・σ-代數<br/>Series"] --> MEAS["測度<br/>Measure"]
+  MEAS --> LEB["Lebesgue 測度<br/>LebesgueMeasure"]
+  MEAS --> BP["Bernoulli 過程<br/>BernoulliProc"]
+  DP --> BIN2["二項分布<br/>binomPmf"]
+  BP --> BM["動差<br/>BernoulliMoments"]
+  BM --> B4["四階 Markov<br/>BernoulliMarkov"]
+  B4 --> CLT["中央極限定理<br/>CLT"]
+  BM --> RW["隨機漫步・鞅<br/>RandomWalk"]
+    </pre>
+
+    <div class="box note">
+      <div class="hd">三條貫穿的線索</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>公理 → 定理</strong>：<code>Prob</code> 給出公理，
+        <code>DiscreteProb</code>、<code>BernoulliMoments</code> 從公理推出所有定理。</li>
+        <li><strong>零公理層</strong>：<code>Stats</code>、<code>Binomial</code>、
+        <code>Measure</code> 都是零公理——它們只是實數與集合論的推論。</li>
+        <li><strong>有限 → 無限</strong>：可數可加性（第 6 章）
+        是從「有限」走向「無限」的樞紐。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>機率是<strong>定義在事件集合上的函數</strong>，不是物理過程。</li>
+      <li>樣本空間 $\Omega$、事件 $A\subseteq\Omega$；事件運算就是集合運算。</li>
+      <li>Kolmogorov 三公理：非負、正規化、<strong>不相交</strong>可加。</li>
+      <li>Lean 用 <code>class ProbSpace</code> 把公理寫成欄位。</li>
+      <li>機率層<strong>有公理</strong>（五個欄位）；其餘層多為零公理。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="index.html"><span class="lbl">← 回到</span>本書目錄</a>
+<a class="next" href="ch02.html"><span class="lbl">第 2 章 →</span>機率的運算律</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html" class="active"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

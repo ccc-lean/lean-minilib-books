@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　內積空間 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="Cauchy–Schwarz、平行四邊形律、Bessel 不等式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 9 章　內積空間</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 內積空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「長度」與「角度」放進向量空間。</p>
+
+    <details class="lean">
+<summary>對照：InnerProduct.lean 的檔頭<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">InnerProduct</span>
+
+**內積空間**（<span class="bi">Hilbert</span> 空間入門）。**本層零公理**，依賴 `<span class="bi">NormedSpace</span>`。
+
+- `<span class="bi">InnerVS</span> <span class="bi">V</span>`：實向量空間＋內積（對稱、對第一個變數線性、正定）。
+- **<span class="bi">Cauchy</span>–<span class="bi">Schwarz</span>** `⟨u,v⟩² ≤ ⟨u,u⟩⟨v,v⟩`（判別式，不用除法）。
+- **平行四邊形律** `‖u+v‖² + ‖u−v‖² = <span class="num">2</span>‖u‖² + <span class="num">2</span>‖v‖²`；**<span class="bi">Pythagoras</span>**（`⟨u,v⟩ = <span class="num">0</span>`）。
+- **<span class="bi">Bessel</span> 不等式**：標準正交族 `e₀, …, eₙ₋₁` 滿足 `Σ ⟨u, eᵢ⟩² ≤ ‖u‖²`。
+- `ℝ`（`⟨a, b⟩ = ab`）是內積空間。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">NormedSpace</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">DoubleSeries</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（內積空間）</div>
+      <p>一個實向量空間 $V$ 加上一個函數 $\langle\cdot,\cdot\rangle : V\times V\to\mathbb{R}$，
+      滿足：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>對稱</strong>：$\langle u,v\rangle = \langle v,u\rangle$；</li>
+        <li><strong>線性</strong>：$\langle u, v+w\rangle = \langle u,v\rangle+\langle u,w\rangle$、
+        $\langle u, cv\rangle = c\langle u,v\rangle$；</li>
+        <li><strong>正定</strong>：$0\le \langle u,u\rangle$。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照：內積空間的公理<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">InnerVS</span> (<span class="bi">V</span> : Type) <span class="kw">where</span>
+  <span class="bi">add</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">zero</span> : <span class="bi">V</span>
+  <span class="bi">smul</span> : <span class="bi">Real</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">inner</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">Real</span>
+  <span class="bi">add_assoc</span> : ∀ u v w, <span class="bi">add</span> (<span class="bi">add</span> u v) w = <span class="bi">add</span> u (<span class="bi">add</span> v w)
+  <span class="bi">add_comm</span> : ∀ u v, <span class="bi">add</span> u v = <span class="bi">add</span> v u
+  <span class="bi">add_zero</span> : ∀ u, <span class="bi">add</span> u <span class="bi">zero</span> = u
+  <span class="bi">inner_comm</span> : ∀ u v, <span class="bi">inner</span> u v = <span class="bi">inner</span> v u
+  <span class="bi">inner_add_left</span> : ∀ u v w, <span class="bi">inner</span> (<span class="bi">add</span> u v) w = <span class="bi">inner</span> u w + <span class="bi">inner</span> v w
+  <span class="bi">inner_smul_left</span> : ∀ (c : <span class="bi">Real</span>) u v, <span class="bi">inner</span> (<span class="bi">smul</span> c u) v = c * <span class="bi">inner</span> u v
+  <span class="bi">inner_self_nonneg</span> : ∀ u, <span class="num">0</span> ≤ <span class="bi">inner</span> u u</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">對稱 + 第一變數線性 ⇒ 第二變數也線性</div>
+      <p>這是白送的一半：$\langle u, v+w\rangle = \langle v+w, u\rangle
+      = \langle v,u\rangle+\langle w,u\rangle = \langle u,v\rangle+\langle u,w\rangle$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：內積對第二變數的線性<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inner_add_right</span> (u v w : <span class="bi">V</span>) : <span class="bi">inner</span> u (<span class="bi">add</span> v w) = <span class="bi">inner</span> u v + <span class="bi">inner</span> u w := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">inner_comm</span>, <span class="bi">inner_add_left</span>, <span class="bi">inner_comm</span> v, <span class="bi">inner_comm</span> w]</code></pre>
+</details>
+
+    <p>而 $\mathbb{R}$ 本身是內積空間，內積就是乘法：</p>
+
+    <details class="lean">
+<summary>對照：ℝ 是內積空間<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">realInner</span> : <span class="bi">InnerVS</span> <span class="bi">Real</span> <span class="kw">where</span>
+  <span class="bi">add</span> := <span class="kw">fun</span> a b =&gt; a + b
+  <span class="bi">zero</span> := <span class="num">0</span>
+  <span class="bi">smul</span> := <span class="kw">fun</span> c a =&gt; c * a
+  <span class="bi">inner</span> := <span class="kw">fun</span> a b =&gt; a * b
+  <span class="bi">add_assoc</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_zero</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_add_left</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_smul_left</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_self_nonneg</span> := <span class="kw">fun</span> u =&gt; sq_nonneg u</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">和幾何書的關係</div>
+      <p>第 5 章的<strong>幾何層</strong>用內積表示垂直，用外積表示共線；
+      這裡的內積空間是它的<strong>推廣</strong>——不再限於二維，
+      而且是抽象的向量空間。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 展開式與平行四邊形律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（展開式）</div>
+      <p>$$\langle su+tv,\; su+tv\rangle = s^2\langle u,u\rangle + 2st\langle u,v\rangle + t^2\langle v,v\rangle.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：內積的展開式<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inner_expand</span> (u v : <span class="bi">V</span>) (s t : <span class="bi">Real</span>) :
+    <span class="bi">inner</span> (<span class="bi">add</span> (<span class="bi">smul</span> s u) (<span class="bi">smul</span> t v)) (<span class="bi">add</span> (<span class="bi">smul</span> s u) (<span class="bi">smul</span> t v))
+      = s * s * <span class="bi">inner</span> u u + (s * t + s * t) * <span class="bi">inner</span> u v + t * t * <span class="bi">inner</span> v v := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_left</span>,
+    <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_right</span>, <span class="bi">inner_smul_right</span>, <span class="bi">inner_smul_right</span>, <span class="bi">inner_smul_right</span>, <span class="bi">inner_comm</span> v u]
+  grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（平行四邊形律）</div>
+      <p>$$\langle u+v,u+v\rangle + \langle u-v,u-v\rangle = 2\langle u,u\rangle + 2\langle v,v\rangle.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：平行四邊形律<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">parallelogram</span> (u v : <span class="bi">V</span>) :
+    <span class="bi">inner</span> (<span class="bi">add</span> u v) (<span class="bi">add</span> u v) + <span class="bi">inner</span> (<span class="bi">add</span> u (<span class="bi">smul</span> (-<span class="num">1</span>) v)) (<span class="bi">add</span> u (<span class="bi">smul</span> (-<span class="num">1</span>) v))
+      = (<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">inner</span> u u + (<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">inner</span> v v := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_right</span>, <span class="bi">inner_comm</span> v u]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">平行四邊形律的意義</div>
+      <p>它是幾何書第 5 章的平行四邊形定理的<strong>內積版本</strong>，
+      而且不假設垂直。</p>
+      <p>它是一個<strong>中點公式</strong>：平行四邊形的兩條對角線平方和，
+      等於兩邊平方和的兩倍。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理）</div>
+      <p>若 $\langle u,v\rangle = 0$，則</p>
+      <div class="math-block">$$\langle u+v,u+v\rangle = \langle u,u\rangle + \langle v,v\rangle.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：畢氏定理（內積版）<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pythagoras</span> {u v : <span class="bi">V</span>} (h : <span class="bi">inner</span> u v = <span class="num">0</span>) : <span class="bi">inner</span> (<span class="bi">add</span> u v) (<span class="bi">add</span> u v) = <span class="bi">inner</span> u u + <span class="bi">inner</span> v v := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_comm</span> v u, h]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 Cauchy–Schwarz 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Cauchy–Schwarz）</div>
+      <p>$$\langle u,v\rangle^2 \le \langle u,u\rangle\,\langle v,v\rangle.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cauchy–Schwarz 不等式<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cauchy_schwarz</span> (u v : <span class="bi">V</span>) : <span class="bi">inner</span> u v * <span class="bi">inner</span> u v ≤ <span class="bi">inner</span> u u * <span class="bi">inner</span> v v := <span class="kw">by</span>
+  <span class="kw">have</span> <span class="bi">Q</span> : ∀ s t : <span class="bi">Real</span>, <span class="num">0</span> ≤ s * s * <span class="bi">inner</span> u u + (s * t + s * t) * <span class="bi">inner</span> u v + t * t * <span class="bi">inner</span> v v :=
+    <span class="kw">fun</span> s t =&gt; <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">inner_expand</span>]; <span class="kw">exact</span> <span class="bi">inner_self_nonneg</span> _
+  <span class="kw">have</span> hA := <span class="bi">inner_self_nonneg</span> u; <span class="kw">have</span> hC := <span class="bi">inner_self_nonneg</span> v
+  generalize <span class="bi">inner</span> u u = <span class="bi">A</span> <span class="kw">at</span> *
+  generalize <span class="bi">inner</span> u v = <span class="bi">Bv</span> <span class="kw">at</span> *
+  generalize <span class="bi">inner</span> v v = <span class="bi">C</span> <span class="kw">at</span> *
+  <span class="kw">have</span> q1 := <span class="bi">Q</span> <span class="bi">C</span> (-<span class="bi">Bv</span>); <span class="kw">have</span> q2 := <span class="bi">Q</span> <span class="bi">Bv</span> (-<span class="bi">A</span>); <span class="kw">have</span> q3 := <span class="bi">Q</span> <span class="num">1</span> <span class="num">1</span>; <span class="kw">have</span> q4 := <span class="bi">Q</span> <span class="num">1</span> (-<span class="num">1</span>)
+  <span class="kw">have</span> nz : ∀ {c x : <span class="bi">Real</span>}, <span class="num">0</span> &lt; c → <span class="num">0</span> ≤ c * x → <span class="num">0</span> ≤ x := <span class="kw">fun</span> {c x} hc h =&gt; <span class="kw">by</span>
+    by_cases hx : x &lt; <span class="num">0</span>
+    · <span class="kw">have</span> := <span class="bi">LinearOrderedField</span>.mul_lt_mul_left hx hc; grind
+    · grind
+  by_cases hCp : <span class="num">0</span> &lt; <span class="bi">C</span>
+  · <span class="kw">have</span> := nz hCp (x := <span class="bi">A</span> * <span class="bi">C</span> - <span class="bi">Bv</span> * <span class="bi">Bv</span>) (<span class="kw">by</span> grind); grind
+  · by_cases hAp : <span class="num">0</span> &lt; <span class="bi">A</span>
+    · <span class="kw">have</span> := nz hAp (x := <span class="bi">A</span> * <span class="bi">C</span> - <span class="bi">Bv</span> * <span class="bi">Bv</span>) (<span class="kw">by</span> grind); grind
+    · <span class="kw">have</span> : <span class="bi">Bv</span> = <span class="num">0</span> := <span class="kw">by</span> grind
+      <span class="kw">subst</span> <span class="kw">this</span>; grind</code></pre>
+</details>
+
+    <h3>證明的 idea：判別式法</h3>
+    <p>考慮關於 $t$ 的二次式</p>
+    <div class="math-block">$$f(t) = \langle u + tv,\; u+tv\rangle = \langle u,u\rangle + 2t\langle u,v\rangle + t^2\langle v,v\rangle.$$</div>
+    <p>由正定性，$f(t)\ge 0$ 對所有 $t$ 成立，所以這是個<strong>非負的二次式</strong>，
+    它的判別式 $\le 0$：</p>
+    <div class="math-block">$$4\langle u,v\rangle^2 - 4\langle u,u\rangle\langle v,v\rangle \le 0.$$</div>
+    <p>這就是所求的不等式。</p>
+
+    <div class="box note">
+      <div class="hd">「判別式法」的威力</div>
+      <p>這個方法<strong>完全不需要除法</strong>——所以它在任意交換環上都能用，
+      而不只是域。</p>
+      <p>本庫的證明用四個點的值（$t=0,1,-1$ 之類）把判別式「算出來」，
+      避免了引進分式的麻煩。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">等號條件</div>
+      <p>等號成立 $\iff$ $u$ 與 $v$ <strong>相依</strong>（其中一個是另一個的倍數）。</p>
+      <p>這正是幾何上的「兩向量平行」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 Bessel 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「投影到正交族上的能量」不會超過全部能量。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Bessel 不等式）</div>
+      <p>若 $e_0,\dots,e_{n-1}$ 是<strong>標準正交族</strong>
+      （$\langle e_i,e_j\rangle = \delta_{ij}$），則</p>
+      <div class="math-block">$$\sum_{i&lt;n}\langle u,e_i\rangle^2 \le \langle u,u\rangle.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Bessel 不等式<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bessel</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, <span class="bi">inner</span> (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) (n : Nat) :
+    partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n ≤ <span class="bi">inner</span> u u := <span class="kw">by</span>
+  obtain ⟨p, hp⟩ : ∃ p, p = <span class="bi">lsum</span> (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i)) e n := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="cm">-- `⟨p, eᵢ⟩ = ⟨u, eᵢ⟩`（`i &lt; n`）</span>
+  <span class="kw">have</span> hpe : ∀ i, i &lt; n → <span class="bi">inner</span> p (e i) = <span class="bi">inner</span> u (e i) := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">have</span> : (<span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * <span class="bi">inner</span> (e j) (e i)) = <span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) := <span class="kw">by</span>
+      funext j; <span class="kw">rw</span> [horth]; by_cases h : j = i
+      · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h.symm]
+      · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="kw">fun</span> e =&gt; h e.symm)]
+    <span class="kw">rw</span> [<span class="kw">this</span>, <span class="bi">kronecker_sum</span>, ite_eq_left hi]
+  <span class="kw">have</span> hup : <span class="bi">inner</span> u p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">inner_comm</span>, hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">inner_comm</span>]
+  <span class="kw">have</span> hpp : <span class="bi">inner</span> p p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    conv =&gt; lhs; <span class="kw">rw</span> [hp]
+    <span class="kw">rw</span> [<span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span> <span class="kw">rw</span> [← hp, <span class="bi">inner_comm</span> (e i), hpe i hi]
+  <span class="kw">have</span> h0 := <span class="bi">inner_self_nonneg</span> (<span class="bi">add</span> u (<span class="bi">smul</span> (-<span class="num">1</span>) p))
+  <span class="kw">rw</span> [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_right</span>,
+    <span class="bi">inner_smul_right</span>, <span class="bi">inner_comm</span> p u, hup, hpp] <span class="kw">at</span> h0
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>令 $p = \sum_{i&lt;n}\langle u,e_i\rangle e_i$（$u$ 在正交族上的「投影」）。
+    考慮 $u-p$：</p>
+    <div class="math-block">$$
+  0 \le \langle u-p,u-p\rangle
+  = \langle u,u\rangle - \sum_i\langle u,e_i\rangle^2.
+  $$</div>
+    <p>（用標準正交性 $\langle e_i,e_j\rangle=\delta_{ij}$ 展開，中間項全消。）</p>
+
+    <div class="box note">
+      <div class="hd">有限線性組合的內積</div>
+      <p>證明需要「內積對有限和的線性性」：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限線性組合<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">lsum</span> (c : Nat → <span class="bi">Real</span>) (e : Nat → <span class="bi">V</span>) : Nat → <span class="bi">V</span>
+  | <span class="num">0</span> =&gt; <span class="bi">zero</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">add</span> (<span class="bi">lsum</span> c e n) (<span class="bi">smul</span> (c n) (e n))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Kronecker delta 的求和<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">kronecker_sum</span> (c : Nat → <span class="bi">Real</span>) (i : Nat) :
+    ∀ n, partialSum (<span class="kw">fun</span> j =&gt; c j * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) n = <span class="kw">if</span> i &lt; n <span class="kw">then</span> c i <span class="kw">else</span> <span class="num">0</span>
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = <span class="kw">if</span> i &lt; <span class="num">0</span> <span class="kw">then</span> c i <span class="kw">else</span> <span class="num">0</span>; <span class="kw">rw</span> [ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>)]
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> partialSum _ n + c n * (<span class="kw">if</span> i = n <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) = _
+    <span class="kw">rw</span> [<span class="bi">kronecker_sum</span> c i n]
+    by_cases h1 : i &lt; n
+    · <span class="kw">rw</span> [ite_eq_left h1, ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span> : ¬ i = n), ite_eq_left (<span class="kw">by</span> <span class="kw">omega</span>)]; grind
+    · by_cases h2 : i = n
+      · <span class="kw">rw</span> [ite_eq_right h1, ite_eq_left h2, ite_eq_left (<span class="kw">by</span> <span class="kw">omega</span>), h2]; grind
+      · <span class="kw">rw</span> [ite_eq_right h1, ite_eq_right h2, ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>)]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">Bessel 不等式的意義</div>
+      <p>它說明：把 $u$ 投影到一組正交方向上，<strong>得到的那部分的長度不會超過 $u$ 本身</strong>。</p>
+      <p>當正交族是<strong>完备</strong>時（張成整個空間），等號成立——
+      那時 $u$ 就完全由它的「座標」決定。這是傅立葉分析的入口。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>內積空間</strong>：對稱、線性、正定。</li>
+      <li><strong>展開式</strong>、<strong>平行四邊形律</strong>、<strong>畢氏定理</strong>。</li>
+      <li><strong>Cauchy–Schwarz</strong> $\langle u,v\rangle^2\le\langle u,u\rangle\langle v,v\rangle$——用判別式法，不用除法。</li>
+      <li><strong>Bessel 不等式</strong>：$\sum_i\langle u,e_i\rangle^2\le\langle u,u\rangle$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>逆矩陣與 Cramer 法則</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>歐氏範數</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html" class="active"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

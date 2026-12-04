@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　期望值與不等式 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="期望值的線性性、Markov 不等式、Chebyshev 不等式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 8 章　期望值與不等式</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 期望值 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「長期平均會落在哪裡」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（期望值）</div>
+      <p>在均勻模型上，隨機變數 $f$ 的期望值是</p>
+      <div class="math-block">$$E[f] = \frac{1}{n}\sum_{i=1}^{n} f(x_i).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：期望值的定義<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">expectation</span> (xs : List α) (f : α → <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  mean (xs.map f)</code></pre>
+</details>
+
+    <p>注意：期望值<strong>就是</strong>第 5 章的平均數——
+    差別只在於現在 $f$ 是一個<strong>函數</strong>（隨機變數）。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（線性性）</div>
+      <p>$$E[f+g] = E[f]+E[g], \qquad E[c\cdot f] = c\cdot E[f].$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：期望值的加法線性性<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">expectation_add</span> (xs : List α) (f g : α → <span class="bi">Real</span>) :
+    <span class="bi">expectation</span> xs (<span class="kw">fun</span> x =&gt; f x + g x) = <span class="bi">expectation</span> xs f + <span class="bi">expectation</span> xs g := <span class="kw">by</span>
+  <span class="kw">show</span> listSum (xs.map <span class="kw">fun</span> x =&gt; f x + g x) * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; f x + g x).length)
+    = listSum (xs.map f) * inv (natCast (xs.map f).length)
+      + listSum (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [List.length_map, List.length_map, List.length_map, <span class="bi">listSum_map_add</span>, <span class="bi">Ring</span>.right_distrib]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：期望值的齊次線性性<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">expectation_const_mul</span> (xs : List α) (c : <span class="bi">Real</span>) (f : α → <span class="bi">Real</span>) :
+    <span class="bi">expectation</span> xs (<span class="kw">fun</span> x =&gt; c * f x) = c * <span class="bi">expectation</span> xs f := <span class="kw">by</span>
+  <span class="kw">show</span> listSum (xs.map <span class="kw">fun</span> x =&gt; c * f x) * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; c * f x).length)
+    = c * (listSum (xs.map f) * inv (natCast (xs.map f).length))
+  <span class="kw">rw</span> [List.length_map, List.length_map, <span class="bi">listSum_map_const_mul</span>, <span class="bi">Ring</span>.mul_assoc]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">線性性是期望值最重要的性質</div>
+      <p>它意味著：你可以把一個複雜的期望值<strong>拆開</strong>算，
+      每一項單獨算，最後加起來。</p>
+      <p>而且——這是關鍵——<strong>線性性不需要獨立性</strong>！
+      這是初學者最常搞錯的地方：$E[XY] = E[X]E[Y]$ <strong>需要</strong>獨立，
+      但 $E[X+Y] = E[X]+E[Y]$ <strong>永遠</strong>成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 平均數與變異數的平移、縮放 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{mean}(X+c) = \mathrm{mean}(X)+c, \qquad
+      \mathrm{Var}(X+c) = \mathrm{Var}(X),$$</p>
+      <p>$$\mathrm{Var}(cX) = c^2\,\mathrm{Var}(X).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：平均數的平移<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mean_add_const</span> {xs : List <span class="bi">Real</span>} (hne : xs ≠ []) (c : <span class="bi">Real</span>) :
+    mean (xs.map <span class="kw">fun</span> x =&gt; x + c) = mean xs + c := <span class="kw">by</span>
+  <span class="kw">have</span> hexp : ∀ ys : List <span class="bi">Real</span>, ys ≠ [] →
+      mean ys = listSum ys * inv (natCast ys.length : <span class="bi">Real</span>) := <span class="kw">by</span>
+    <span class="kw">intro</span> ys _
+    <span class="kw">show</span> listSum ys / natCast ys.length
+        = listSum ys * inv (natCast ys.length : <span class="bi">Real</span>)
+    <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv]
+  <span class="kw">have</span> hne' : (xs.map <span class="kw">fun</span> x =&gt; x + c) ≠ [] := <span class="kw">by</span>
+    <span class="kw">cases</span> xs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> absurd <span class="kw">rfl</span> hne
+    | cons x xs =&gt; <span class="kw">exact</span> List.cons_ne_nil _ _
+  <span class="kw">rw</span> [hexp _ hne', hexp xs hne, listSum_add_map, listSum_map_id, listSum_map_const]
+  <span class="kw">simp</span> only [List.length_map]
+  <span class="kw">rw</span> [right_distrib, mul_comm (natCast xs.length) c, mul_assoc,
+    mul_inv_cancel (natCast xs.length)
+      (<span class="bi">Ne</span>.symm (natCast_pos _ (list_length_pos hne)).right), mul_one]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：變異數的平移不變性<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">variance_add_const</span> {xs : List <span class="bi">Real</span>} (hne : xs ≠ []) (c : <span class="bi">Real</span>) :
+    variance (xs.map <span class="kw">fun</span> x =&gt; x + c) = variance xs := <span class="kw">by</span>
+  <span class="kw">show</span> mean ((xs.map <span class="kw">fun</span> x =&gt; x + c).map <span class="kw">fun</span> y =&gt; <span class="bi">Ring</span>.sq (y - mean (xs.map <span class="kw">fun</span> x =&gt; x + c)))
+    = mean (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - mean xs))
+  <span class="kw">rw</span> [<span class="bi">mean_add_const</span> hne, List.map_map]
+  <span class="kw">apply</span> mean_congr hne
+  <span class="kw">intro</span> x _
+  <span class="kw">show</span> <span class="bi">Ring</span>.sq (x + c - (mean xs + c)) = <span class="bi">Ring</span>.sq (x - mean xs)
+  congr <span class="num">1</span>; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：變異數的縮放<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">variance_const_mul</span> (xs : List <span class="bi">Real</span>) (c : <span class="bi">Real</span>) :
+    variance (xs.map <span class="kw">fun</span> x =&gt; c * x) = c * c * variance xs := <span class="kw">by</span>
+  <span class="kw">show</span> mean ((xs.map <span class="kw">fun</span> x =&gt; c * x).map <span class="kw">fun</span> y =&gt; <span class="bi">Ring</span>.sq (y - mean (xs.map <span class="kw">fun</span> x =&gt; c * x)))
+    = c * c * mean (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - mean xs))
+  <span class="kw">rw</span> [<span class="bi">mean_const_mul</span>, List.map_map, ← <span class="bi">mean_map_mul</span>]
+  congr <span class="num">1</span>
+  <span class="kw">apply</span> List.map_congr_left
+  <span class="kw">intro</span> x _
+  <span class="kw">show</span> <span class="bi">Ring</span>.sq (c * x - c * mean xs) = c * c * <span class="bi">Ring</span>.sq (x - mean xs)
+  unfold <span class="bi">Ring</span>.sq; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">兩個直覺</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>平移不改變散度</strong>：把所有資料都加上 $c$，只是整體平移，形狀不變。</li>
+        <li><strong>縮放平方變異數</strong>：把所有資料乘上 $c$，距離乘 $c$，平方後乘 $c^2$。</li>
+      </ul>
+      <p>這兩條在第 11 章很有用：中央極限定理要處理「標準化」後的變數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Markov 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「機率很小，但值可能很大」——用期望值控制它。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Markov 不等式）</div>
+      <p>若 $f\ge 0$ 且 $c>0$，則</p>
+      <div class="math-block">$$P(f\ge c)\le \frac{E[f]}{c}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Markov 不等式<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">markov</span> (xs : List α) (hne : xs ≠ []) (f : α → <span class="bi">Real</span>)
+    (hpos : ∀ x ∈ xs, <span class="num">0</span> ≤ f x) (c : <span class="bi">Real</span>) (hc : <span class="num">0</span> &lt; c) :
+    <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ f x) ≤ <span class="bi">expectation</span> xs f / c := <span class="kw">by</span>
+  <span class="kw">have</span> hexp : <span class="bi">expectation</span> xs f
+      = listSum (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>) := <span class="kw">by</span>
+    <span class="kw">show</span> listSum (xs.map f) / natCast (xs.map f).length
+        = listSum (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>)
+    <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv, List.length_map]
+  <span class="kw">rw</span> [<span class="bi">le_div_iff_mul_le</span> hc]
+  <span class="kw">have</span> huniform : <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ f x)
+      = natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length
+        * inv (natCast xs.length : <span class="bi">Real</span>) := <span class="kw">rfl</span>
+  <span class="kw">have</span> h1 : natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length
+        * inv (natCast xs.length) * c
+      = natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length * c
+        * inv (natCast xs.length) := <span class="kw">by</span>
+    <span class="kw">rw</span> [mul_assoc, <span class="bi">CommRing</span>.mul_comm (inv (natCast xs.length)) c, ← mul_assoc]
+  <span class="kw">have</span> hcount : natCast ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f).length * c
+      ≤ listSum ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">listSum_ge_mul_const</span> c <span class="kw">fun</span> x hx =&gt; ?_
+    <span class="kw">have</span> hx2 := List.mem_map.mp hx
+    <span class="kw">cases</span> hx2 <span class="kw">with</span>
+    | <span class="kw">intro</span> z hz =&gt;
+      <span class="kw">rw</span> [← hz.right]
+      <span class="kw">exact</span> (<span class="bi">mem_setFilter_iff</span> hz.left).right
+  <span class="kw">rw</span> [List.length_map] <span class="kw">at</span> hcount
+  <span class="kw">have</span> hall : listSum ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f)
+      ≤ listSum (xs.map f) :=
+    <span class="bi">listSum_filter_le</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs f hpos
+  <span class="kw">rw</span> [huniform, h1]
+  <span class="kw">refine</span> le_trans _ _ _ (mul_le_mul_right hcount
+    (le_of_lt (inv_pos (natCast_pos _ (list_length_pos hne))))) ?_
+  <span class="kw">refine</span> le_trans _ _ _ (mul_le_mul_right hall
+    (le_of_lt (inv_pos (natCast_pos _ (list_length_pos hne))))) ?_
+  <span class="kw">rw</span> [← hexp.symm]
+  <span class="kw">exact</span> le_refl (listSum (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>))</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>在事件 $f\ge c$ 上，$f\ge c$；在事件外，$f\ge 0$。
+    所以<strong>處處</strong>有 $f \ge c\cdot\mathbb{1}_{f\ge c}$。
+    取期望值：</p>
+    <div class="math-block">$$
+  E[f] \ge c\cdot P(f\ge c).
+  $$</div>
+    <p>兩邊除以 $c$ 即得。</p>
+
+    <div class="box note">
+      <div class="hd">這個「指標函數」技巧</div>
+      <p>$\mathbb{1}_{A}$ 是<strong>指標函數</strong>：在 $A$ 上是 $1$，在 $A$ 外是 $0$。
+      它的妙用是：任何「關於事件 $A$ 的不等式」都可以寫成
+      「一個函數 $\ge c\cdot\mathbb{1}_A$」，然後取期望值。</p>
+      <p>這是整個機率論最常用的<strong>一擊</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>若 $X\ge 0$ 且 $E[X]=1$，則 $P(X\ge 10)\le 1/10$。</p>
+      <p>所以「期望值是 1」的變數，很少會大到 10 以上。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 Chebyshev 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 Markov 不等式用在「偏差的平方」上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Chebyshev 不等式）</div>
+      <p>若 $c>0$，則</p>
+      <div class="math-block">$$P\bigl((X-\mathrm{mean}(X))^2\ge c\bigr)\le \frac{\mathrm{Var}(X)}{c}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Chebyshev 不等式<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">chebyshev</span> (xs : List <span class="bi">Real</span>) (hne : xs ≠ []) (c : <span class="bi">Real</span>) (hc : <span class="num">0</span> &lt; c) :
+    <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ <span class="bi">Ring</span>.sq (x - mean xs)) ≤ variance xs / c :=
+  <span class="bi">markov</span> xs hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - mean xs))
+    (<span class="kw">fun</span> x (_ : x ∈ xs) =&gt; sq_nonneg (x - mean xs)) c hc</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>對 $g = (X-\mathrm{mean})^2$（非負）套用 Markov 不等式，並用
+    $E[g] = \mathrm{Var}(X)$（第 5 章的公式）。</p>
+
+    <div class="box note">
+      <div class="hd">等價的「距離」版本</div>
+      <p>把 $c$ 換成 $t^2$，用 $a^2\ge b^2 \iff a\ge b$（$a,b\ge0$）：</p>
+      <div class="math-block">$$P\bigl(|X-\mathrm{mean}(X)|\ge t\bigr)\le \frac{\mathrm{Var}(X)}{t^2}.$$</div>
+      <p>這才是教科書上的常見寫法。它的意義是：
+      <strong>變異數越小，變數就越集中在平均數附近</strong>。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>若 $\mathrm{Var}(X)=1$，則 $P(|X-\mathrm{mean}(X)|\ge 10)\le 1/100$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>期望值</strong> = 隨機變數的平均；<strong>線性性</strong>永遠成立（不需要獨立）。</li>
+      <li>平移不改變變異數；縮放 $c$ 使變異數變成 $c^2$ 倍。</li>
+      <li><strong>Markov 不等式</strong>：$P(f\ge c)\le E[f]/c$（$f\ge0$）。</li>
+      <li><strong>Chebyshev 不等式</strong>：$P(|X-\mu|\ge t)\le \mathrm{Var}(X)/t^2$。</li>
+      <li>兩者都是「放寬事件 → 得到上界」的同一個技巧。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>均勻模型</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>二項式定理與二項分布</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html" class="active"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

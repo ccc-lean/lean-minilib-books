@@ -1,0 +1,120 @@
+<section class="sec" id="s1">
+  <h2>7.1 縮放 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">把所有座標乘上一個數——這就是「相似變換」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（縮放）</div>
+      <p>$$\mathrm{scale}(c, u) = (c\,u_1,\; c\,u_2).$$</p>
+    </div>
+
+    {{lean:geo_scale|對照：縮放的定義}}
+
+    <p>縮放是<strong>線性</strong>的：</p>
+    <div class="math-block">$$\mathrm{scale}(c,\; u+v) = \mathrm{scale}(c,u) + \mathrm{scale}(c,v).$$</div>
+
+    <div class="box note">
+      <div class="hd">$c=1$ 是恆等、$c=0$ 是塌縮</div>
+      <p>縮放 $c=1$ 什麼都不做；$c=0$ 把所有點送到原點。
+      $c=-1$ 是<strong>中心對稱</strong>（把圖形翻轉 $180^\circ$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 縮放怎樣影響內積與距離 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">長度乘上 $|c|$，角度不變。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{scale}(c,u)\cdot\mathrm{scale}(c,v) = c^2\,(u\cdot v), \qquad
+      \mathrm{distSq}(\mathrm{scale}(c,p),\mathrm{scale}(c,q)) = c^2\,\mathrm{distSq}(p,q).$$</p>
+    </div>
+
+    {{lean:geo_dot_scale_left|對照：縮放對內積的影響}}
+
+    {{lean:geo_distSq_scale|對照：縮放對距離平方的影響}}
+
+    <div class="box note">
+      <div class="hd">這就是「相似」的定義</div>
+      <p>兩個圖形<strong>相似</strong>，若其中一個是另一個的縮放（加上平移與旋轉）。</p>
+      <p>關鍵性質：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>長度</strong>乘上 $|c|$（因為 $\mathrm{dist}^2$ 乘 $c^2$）；</li>
+        <li><strong>角度</strong>不變（因為內積與兩個長度<em>同時</em>乘上 $c^2$，比值不變）。</li>
+      </ul>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：相似三角形的面積比</div>
+      <p>相似比為 $c$ 的兩個三角形，長度比是 $c$，面積比就是 $c^2$。</p>
+      <p>在本庫的座標法裡，這可以直接從<strong>外積</strong>得到：
+      外積是「有向面積」，而 $\mathrm{scale}(c,u)\times\mathrm{scale}(c,v) = c^2(u\times v)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 縮放保持共線 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $p,q,r$ 共線，則 $\mathrm{scale}(c,p),\mathrm{scale}(c,q),\mathrm{scale}(c,r)$ 也共線。</p>
+    </div>
+
+    {{lean:geo_collinear_scale|對照：縮放保持共線}}
+
+    <div class="box note">
+      <div class="hd">這個定理的用處</div>
+      <p>它讓我們可以<strong>不失一般性地</strong>做正規化——
+      例如把某個點縮放到原點、或把某條線段的長度縮放到 $1$。</p>
+      <p>這是幾何論證中最常用的技巧之一：「我們先假設三角形是等腰的
+      （不失一般性，因為可以縮放）」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 縮放的組合 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">平移、縮放、旋轉——三種基本變換。</p>
+
+    <table class="vt">
+      <thead><tr><th>變換</th><th>公式</th><th>保持什麼</th></tr></thead>
+      <tbody>
+        <tr><td>平移</td><td class="mono">$u \mapsto u + t$</td><td>長度、角度、共線</td></tr>
+        <tr><td>縮放</td><td class="mono">$u \mapsto c\,u$</td><td>角度、共線（長度乘 $|c|$）</td></tr>
+        <tr><td>旋轉</td><td class="mono">$u \mapsto (c\,u_1 - s\,u_2,\; s\,u_1 + c\,u_2)$，$c^2+s^2=1$</td><td>長度、角度、共線</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">平移與縮放都保持「共線」；旋轉也保持</div>
+      <p>第 10 章會證明更強的結論：<strong>旋轉保持曲率</strong>——
+      也就是說，這些變換不只保持形狀，還保持「彎的程度」。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">為什麼旋轉要用 $(c,s)$ 且 $c^2+s^2=1$？</div>
+      <p>因為那正是「旋轉矩陣」：把 $(1,0)$ 轉成 $(c,s)$，
+      而 $c^2+s^2=1$ 保證<strong>長度不變</strong>（圓周上的點）。</p>
+      <p>第 10 章會看到，這個條件同時保證<strong>曲率不變</strong>——
+      因為曲率的分母（速度的三次方）與分子會同時變化。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>縮放 $u \mapsto c\,u$ 是線性變換；$c=1$ 恆等、$c=-1$ 中心對稱。</li>
+      <li>$\mathrm{scale}(c,u)\cdot\mathrm{scale}(c,v) = c^2(u\cdot v)$；
+      距離平方也乘 $c^2$。</li>
+      <li>所以：<strong>長度乘 $|c|$、角度不變</strong>——這就是「相似」。</li>
+      <li>縮放保持共線 ⇒ 可以「不失一般性」做正規化。</li>
+      <li>基本變換：平移、縮放、旋轉；後面會證明旋轉連曲率都保持。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,753 @@
+@@@p_skel
+<span class="cm">/-- 兩集合不相交。 -/</span>
+<span class="kw">def</span> <span class="bi">Set</span>.⟦p0-Disjoint⟧ {α : Type} (⟦p0-s⟧ ⟦p0-t⟧ : <span class="bi">Set</span> α) : Prop := ∀ a, ¬ (a ∈ s ∧ a ∈ t)
+
+<span class="cm">/-- 有限可加機率空間。 -/</span>
+<span class="kw">class</span> ⟦p0-ProbSpace⟧ (⟦p0-Ω⟧ : Type) <span class="kw">where</span>
+  ⟦p0-P⟧ : <span class="bi">Set</span> Ω → <span class="bi">Real</span>
+  ⟦p0-nonneg⟧ : ∀ s : <span class="bi">Set</span> Ω, <span class="num">0</span> ≤ <span class="bi">P</span> s
+  ⟦p0-empty⟧ : <span class="bi">P</span> ∅ = <span class="num">0</span>
+  ⟦p0-full⟧ : <span class="bi">P</span> <span class="bi">Set</span>.univ = <span class="num">1</span>
+  ⟦p0-add⟧ : ∀ s t : <span class="bi">Set</span> Ω, <span class="bi">Set</span>.<span class="bi">Disjoint</span> s t → <span class="bi">P</span> s + <span class="bi">P</span> t = <span class="bi">P</span> (s ∪ t)
+@@@p_compl
+<span class="cm">/-- 全集分解：`P s + P sᶜ = 1`。 -/</span>
+<span class="kw">theorem</span> ⟦p1-theorem⟧ (⟦p1-s⟧ : <span class="bi">Set</span> Ω) : <span class="bi">P</span> s + <span class="bi">P</span> (compl s) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p1-hd⟧ : <span class="bi">Disjoint</span> s (compl s) := <span class="kw">by</span>
+    <span class="kw">intro</span> ⟦p1-a⟧ ⟦p1-hpair⟧
+    <span class="kw">exact</span> hpair.right hpair.left
+  <span class="kw">rw</span> [<span class="bi">p_add</span> s (compl s) hd, union_compl, <span class="bi">p_full</span>]
+
+<span class="cm">/-- 補集公式：`P sᶜ = 1 − P s`。 -/</span>
+<span class="kw">theorem</span> ⟦p1-theorem2⟧ (⟦p1-s2⟧ : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (compl s) = <span class="num">1</span> - <span class="bi">P</span> s := <span class="kw">by</span>
+  <span class="kw">calc</span> <span class="bi">P</span> (⟦p1-compl⟧ s) = <span class="num">0</span> + <span class="bi">P</span> (compl s) := (zero_add _).symm
+    _ = (-(<span class="bi">P</span> s) + <span class="bi">P</span> s) + <span class="bi">P</span> (compl s) := <span class="kw">by</span> <span class="kw">rw</span> [add_left_neg (<span class="bi">P</span> s)]
+    _ = -(<span class="bi">P</span> s) + (<span class="bi">P</span> s + <span class="bi">P</span> (compl s)) := add_assoc _ _ _
+    _ = -(<span class="bi">P</span> s) + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [⟦p1-ref⟧]
+    _ = <span class="num">1</span> - <span class="bi">P</span> s := <span class="kw">by</span> <span class="kw">rw</span> [sub_eq_add_neg, add_comm]
+@@@p_mono
+<span class="cm">/-- 機率不超過一。 -/</span>
+<span class="kw">theorem</span> ⟦p2-theorem⟧ (⟦p2-s⟧ : <span class="bi">Set</span> Ω) : <span class="bi">P</span> s ≤ <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p2-h1⟧ : <span class="bi">P</span> s ≤ <span class="bi">P</span> s + <span class="bi">P</span> (compl s) := le_add_of_nonneg_right (<span class="bi">p_nonneg</span> _)
+  <span class="kw">rw</span> [<span class="bi">p_add_compl</span>] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 單調性：子事件的機率不超過父事件。 -/</span>
+<span class="kw">theorem</span> ⟦p2-theorem2⟧ {⟦p2-s2⟧ ⟦p2-t⟧ : <span class="bi">Set</span> Ω} (⟦p2-hsub⟧ : s ⊆ t) : <span class="bi">P</span> s ≤ <span class="bi">P</span> t := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p2-hsplit⟧ : t = s ∪ (t \ s) := <span class="bi">Set</span>.eq_union_diff hsub
+  <span class="kw">have</span> ⟦p2-hdisj⟧ : <span class="bi">Set</span>.<span class="bi">Disjoint</span> s (t \ s) := <span class="kw">by</span>
+    <span class="kw">intro</span> ⟦p2-a⟧ ⟦p2-hpair⟧
+    <span class="kw">have</span> ⟦p2-hp⟧ : a ∈ t ∧ ¬ a ∈ s := hpair.right
+    <span class="kw">exact</span> hp.right hpair.left
+  <span class="kw">have</span> ⟦p2-h1b⟧ := <span class="bi">p_add</span> s (t \ s) hdisj
+  <span class="kw">rw</span> [← hsplit] <span class="kw">at</span> h1
+  <span class="kw">have</span> ⟦p2-h2⟧ : <span class="bi">P</span> s ≤ <span class="bi">P</span> s + <span class="bi">P</span> (t \ s) := le_add_of_nonneg_right (<span class="bi">p_nonneg</span> (t \ s))
+  rwa [h1] <span class="kw">at</span> h2
+@@@p_union
+<span class="cm">/-- 容斥公式：`P (s ∪ t) = P s + P t − P (s ∩ t)`。 -/</span>
+<span class="kw">theorem</span> ⟦p3-theorem⟧ (⟦p3-s⟧ ⟦p3-t⟧ : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s ∪ t) = <span class="bi">P</span> s + <span class="bi">P</span> t - <span class="bi">P</span> (s ∩ t) := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p3-hsplit⟧ : s ∪ t = s ∪ (t \ s) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> ⟦p3-a⟧ =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+      | inr ht =&gt;
+        <span class="kw">cases</span> ⟦p3-em⟧ (a ∈ s) <span class="kw">with</span>
+        | inl ⟦p3-hs⟧ =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+        | inr ⟦p3-hns⟧ =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨ht, hns⟩
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl hs
+      | inr hd =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr hd.left
+  <span class="kw">have</span> ⟦p3-hdisj1⟧ : <span class="bi">Set</span>.<span class="bi">Disjoint</span> s (t \ s) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> hp : a ∈ t ∧ ¬ a ∈ s := hpair.right
+    <span class="kw">exact</span> hp.right hpair.left
+  <span class="kw">have</span> ⟦p3-h1⟧ : <span class="bi">P</span> (s ∪ t) = <span class="bi">P</span> s + <span class="bi">P</span> (t \ s) := <span class="kw">by</span>
+    <span class="kw">rw</span> [hsplit]
+    <span class="kw">exact</span> (<span class="bi">p_add</span> s (t \ s) hdisj1).symm
+  <span class="kw">have</span> ⟦p3-hsplit2⟧ : t = (s ∩ t) ∪ (t \ s) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> em (a ∈ s) <span class="kw">with</span>
+      | inl hs =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨hs, h⟩
+      | inr hns =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨h, hns⟩
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | inl hst =&gt; <span class="kw">exact</span> hst.right
+      | inr hd =&gt; <span class="kw">exact</span> hd.left
+  <span class="kw">have</span> ⟦p3-hdisj2⟧ : <span class="bi">Set</span>.<span class="bi">Disjoint</span> (s ∩ t) (t \ s) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> hp1 : a ∈ s ∧ a ∈ t := hpair.left
+    <span class="kw">have</span> hp2 : a ∈ t ∧ ¬ a ∈ s := hpair.right
+    <span class="kw">exact</span> hp2.right hp1.left
+  <span class="kw">have</span> ⟦p3-h2⟧ : <span class="bi">P</span> t = <span class="bi">P</span> (s ∩ t) + <span class="bi">P</span> (t \ s) := <span class="kw">by</span>
+    <span class="kw">have</span> hp := (<span class="bi">p_add</span> (s ∩ t) (t \ s) hdisj2).symm
+    <span class="kw">rw</span> [← hsplit2] <span class="kw">at</span> hp
+    <span class="kw">exact</span> hp
+  <span class="kw">have</span> ⟦p3-h3⟧ : <span class="bi">P</span> (t \ s) = <span class="bi">P</span> t - <span class="bi">P</span> (s ∩ t) := eq_sub_of_add_eq h2.symm
+  <span class="kw">rw</span> [h1, h3, sub_eq_add_neg, ← add_assoc, ← sub_eq_add_neg]
+@@@p_cond
+<span class="cm">/-- 條件機率 `P(s | t) = P (s ∩ t) / P t`（`P t ≠ 0` 時才有意義）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p4-cond⟧ (⟦p4-s⟧ ⟦p4-t⟧ : <span class="bi">Set</span> Ω) (⟦p4-ht⟧ : <span class="bi">P</span> t ≠ <span class="num">0</span>) : <span class="bi">Real</span> :=
+  ⟦p4-P⟧ (s ∩ t) / <span class="bi">P</span> t
+
+<span class="cm">/-- 條件機率不超過一。 -/</span>
+<span class="kw">theorem</span> ⟦p4-theorem⟧ (s t : <span class="bi">Set</span> Ω) (⟦p4-ht2⟧ : <span class="bi">P</span> t ≠ <span class="num">0</span>) : <span class="bi">p_cond</span> s t ht ≤ <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) ≤ <span class="num">1</span>
+  <span class="kw">have</span> ⟦p4-hpt⟧ : <span class="num">0</span> &lt; <span class="bi">P</span> t := ⟨<span class="bi">p_nonneg</span> t, <span class="bi">Ne</span>.symm ht⟩
+  <span class="kw">have</span> ⟦p4-h1⟧ : <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) ≤ <span class="bi">P</span> t * inv (<span class="bi">P</span> t) :=
+    mul_le_mul_right (<span class="bi">p_inter_le_right</span> s t) (le_of_lt (inv_pos hpt))
+  <span class="kw">rw</span> [⟦p4-mic⟧ (<span class="bi">P</span> t) ht] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 自身條件機率為一。 -/</span>
+<span class="kw">theorem</span> ⟦p4-theorem2⟧ (s : <span class="bi">Set</span> Ω) (⟦p4-hs⟧ : <span class="bi">P</span> s ≠ <span class="num">0</span>) : <span class="bi">p_cond</span> s s hs = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ s) / <span class="bi">P</span> s = <span class="num">1</span>
+  <span class="kw">rw</span> [inter_self]
+  <span class="kw">exact</span> div_self (<span class="bi">P</span> s) hs
+
+<span class="cm">/-- Bayes 定理：`P(s | t) = P(t | s) · P(s) / P(t)`。 -/</span>
+<span class="kw">theorem</span> ⟦p4-theorem3⟧ (s t : <span class="bi">Set</span> Ω) (⟦p4-hs2⟧ : <span class="bi">P</span> s ≠ <span class="num">0</span>) (⟦p4-ht3⟧ : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">p_cond</span> s t ht = <span class="bi">p_cond</span> t s hs * <span class="bi">P</span> s / <span class="bi">P</span> t := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) = (<span class="bi">P</span> (t ∩ s) * inv (<span class="bi">P</span> s)) * <span class="bi">P</span> s * inv (<span class="bi">P</span> t)
+  <span class="kw">rw</span> [⟦p4-ic⟧ s t, <span class="bi">Ring</span>.mul_assoc (<span class="bi">P</span> (t ∩ s)) (inv (<span class="bi">P</span> s)) (<span class="bi">P</span> s),
+    inv_mul_cancel (<span class="bi">P</span> s) hs, <span class="bi">Ring</span>.mul_one]
+@@@p_total
+<span class="cm">/-- 全機率公式（二分割）：`t₁ ∪ t₂ = univ` 且不相交時</span>
+    `<span class="bi">P</span> s = <span class="bi">P</span> (s ∩ t₁) + <span class="bi">P</span> (s ∩ t₂)`。 -/
+<span class="kw">theorem</span> ⟦p5-theorem⟧ (⟦p5-s⟧ ⟦p5-t1⟧ ⟦p5-t2⟧ : <span class="bi">Set</span> Ω) (⟦p5-hcov⟧ : t₁ ∪ t₂ = univ) (⟦p5-hdisj⟧ : <span class="bi">Disjoint</span> t₁ t₂) :
+    <span class="bi">P</span> s = <span class="bi">P</span> (s ∩ t₁) + <span class="bi">P</span> (s ∩ t₂) := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p5-hsplit⟧ : s = s ∩ t₁ ∪ s ∩ t₂ := <span class="kw">by</span>
+    <span class="kw">rw</span> [← inter_distrib_left, hcov, inter_univ]
+  <span class="kw">have</span> ⟦p5-hd⟧ : <span class="bi">Disjoint</span> (s ∩ t₁) (s ∩ t₂) := <span class="kw">by</span>
+    <span class="kw">intro</span> ⟦p5-a⟧ ⟦p5-hpair⟧
+    <span class="kw">have</span> ⟦p5-h1⟧ : a ∈ s ∧ a ∈ t₁ := hpair.left
+    <span class="kw">have</span> ⟦p5-h2⟧ : a ∈ s ∧ a ∈ t₂ := hpair.right
+    <span class="kw">exact</span> hdisj a ⟨h1.right, h2.right⟩
+  conv =&gt;
+    lhs
+    <span class="kw">rw</span> [hsplit]
+  <span class="kw">exact</span> (<span class="bi">p_add</span> (s ∩ t₁) (s ∩ t₂) hd).symm
+
+<span class="cm">/-- 條件機率的可加性：`s₁ ∩ s₂ = ∅` 時</span>
+    `<span class="bi">P</span>(s₁∪s₂ | t) = <span class="bi">P</span>(s₁|t) + <span class="bi">P</span>(s₂|t)`。 -/
+<span class="kw">theorem</span> ⟦p5-theorem2⟧ (⟦p5-s1⟧ ⟦p5-s2⟧ t : <span class="bi">Set</span> Ω) (⟦p5-h⟧ : <span class="bi">Disjoint</span> s₁ s₂) (ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">p_cond</span> (s₁ ∪ s₂) t ht = <span class="bi">p_cond</span> s₁ t ht + <span class="bi">p_cond</span> s₂ t ht := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> ((s₁ ∪ s₂) ∩ t) / <span class="bi">P</span> t = <span class="bi">P</span> (s₁ ∩ t) / <span class="bi">P</span> t + <span class="bi">P</span> (s₂ ∩ t) / <span class="bi">P</span> t
+  <span class="kw">rw</span> [← <span class="bi">Field</span>.div_add_distrib (<span class="bi">P</span> (s₁ ∩ t)) (<span class="bi">P</span> (s₂ ∩ t)) (<span class="bi">P</span> t)]
+  <span class="kw">have</span> ⟦p5-hsplit2⟧ : (s₁ ∪ s₂) ∩ t = (s₁ ∩ t) ∪ (s₂ ∩ t) := inter_distrib_right t s₁ s₂
+  <span class="kw">have</span> ⟦p5-hd2⟧ : <span class="bi">Disjoint</span> (s₁ ∩ t) (s₂ ∩ t) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> h1 : a ∈ s₁ ∧ a ∈ t := hpair.left
+    <span class="kw">have</span> h2 : a ∈ s₂ ∧ a ∈ t := hpair.right
+    <span class="kw">exact</span> h a ⟨h1.left, h2.left⟩
+  <span class="kw">rw</span> [hsplit, <span class="bi">p_add</span> (s₁ ∩ t) (s₂ ∩ t) hd]
+@@@p_diff
+<span class="cm">/-- 差集公式：`P (s \ t) = P s − P (s ∩ t)`。 -/</span>
+<span class="kw">theorem</span> ⟦p6-theorem⟧ (⟦p6-s⟧ ⟦p6-t⟧ : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s \ t) = <span class="bi">P</span> s - <span class="bi">P</span> (s ∩ t) := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p6-hsplit⟧ : s = (s ∩ t) ∪ (s \ t) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> ⟦p6-a⟧ =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> em (a ∈ t) <span class="kw">with</span>
+      | inl ht =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨h, ht⟩
+      | inr hnt =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨h, hnt⟩
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | inl hst =&gt; <span class="kw">exact</span> hst.left
+      | inr hd =&gt; <span class="kw">exact</span> hd.left
+  <span class="kw">have</span> ⟦p6-hdisj⟧ : <span class="bi">Set</span>.<span class="bi">Disjoint</span> (s ∩ t) (s \ t) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> hp1 : a ∈ s ∧ a ∈ t := hpair.left
+    <span class="kw">have</span> hp2 : a ∈ s ∧ ¬ a ∈ t := hpair.right
+    <span class="kw">exact</span> hp2.right hp1.right
+  <span class="kw">have</span> ⟦p6-hp⟧ := <span class="bi">p_add</span> (s ∩ t) (s \ t) hdisj
+  <span class="kw">rw</span> [← hsplit] <span class="kw">at</span> hp
+  <span class="kw">exact</span> eq_sub_of_add_eq hp
+@@@p_uniform
+<span class="cm">/-- 依集合過濾列表（用古典可判定性，故 `noncomputable`）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p7-setFilter⟧ (⟦p7-s⟧ : <span class="bi">Set</span> α) : List α → List α
+  | [] =&gt; []
+  | ⟦p7-x⟧ :: ⟦p7-xs⟧ =&gt; <span class="kw">if</span> s x <span class="kw">then</span> x :: <span class="bi">setFilter</span> s xs <span class="kw">else</span> <span class="bi">setFilter</span> s xs
+
+<span class="kw">theorem</span> <span class="bi">setFilter_cons</span> (s : <span class="bi">Set</span> α) (x : α) (xs : List α) :
+    <span class="bi">setFilter</span> s (x :: xs) = <span class="kw">if</span> s x <span class="kw">then</span> x :: <span class="bi">setFilter</span> s xs <span class="kw">else</span> <span class="bi">setFilter</span> s xs :=
+  <span class="kw">rfl</span>
+
+<span class="cm">/-- 過濾空集：什麼都留不下。 -/</span>
+<span class="kw">theorem</span> ⟦p7-theorem⟧ (xs : List α) : <span class="bi">setFilter</span> ∅ xs = [] := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    by_cases h : (∅ : <span class="bi">Set</span> α) x
+    · <span class="kw">exact</span> absurd h id
+    · <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_right h, ih]
+
+<span class="cm">/-- 過濾全集：原列表不變。 -/</span>
+<span class="kw">theorem</span> ⟦p7-theorem2⟧ (⟦p7-xs2⟧ : List α) :
+    (<span class="bi">setFilter</span> <span class="bi">Set</span>.univ xs).length = xs.length := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_left (<span class="kw">show</span> <span class="bi">Set</span>.univ x <span class="kw">from</span> trivial)]
+    <span class="kw">simp</span> only [List.length_cons, ih]
+
+<span class="cm">/-- 過濾不相交聯集：計數可加。 -/</span>
+<span class="kw">theorem</span> ⟦p7-theorem3⟧ {⟦p7-s2⟧ ⟦p7-t⟧ : <span class="bi">Set</span> α} (⟦p7-hd⟧ : <span class="bi">Set</span>.<span class="bi">Disjoint</span> s t) (xs : List α) :
+    (<span class="bi">setFilter</span> (s ∪ t) xs).length
+      = (<span class="bi">setFilter</span> s xs).length + (<span class="bi">setFilter</span> t xs).length := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, <span class="bi">setFilter_cons</span>, <span class="bi">setFilter_cons</span>,
+      <span class="kw">show</span> (s ∪ t) x = (s x ∨ t x) <span class="kw">from</span> <span class="kw">rfl</span>]
+    by_cases ⟦p7-hs⟧ : s x
+    · <span class="kw">have</span> ⟦p7-htn⟧ : ¬ t x := <span class="kw">fun</span> ht =&gt; hd x ⟨hs, ht⟩
+      <span class="kw">rw</span> [ite_eq_left (<span class="bi">Or</span>.inl hs), ite_eq_left hs, ite_eq_right htn]
+      <span class="kw">simp</span> only [List.length_cons, ih]
+      <span class="kw">omega</span>
+    · by_cases ⟦p7-ht⟧ : t x
+      · <span class="kw">rw</span> [ite_eq_left (<span class="bi">Or</span>.inr ht), ite_eq_right hs, ite_eq_left ht]
+        <span class="kw">simp</span> only [List.length_cons, ih]
+        <span class="kw">omega</span>
+      · <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> hst =&gt; hst.elim hs ht), ite_eq_right hs, ite_eq_right ht, ih]
+
+<span class="cm">/-- 非空列表長度為正。 -/</span>
+<span class="kw">theorem</span> ⟦p7-theorem4⟧ {xs : List α} (h : xs ≠ []) : <span class="num">0</span> &lt; xs.length := <span class="kw">by</span>
+  <span class="kw">cases</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> absurd <span class="kw">rfl</span> h
+  | cons x xs =&gt; <span class="kw">exact</span> Nat.succ_pos _
+
+<span class="cm">/-- 非空列表上的均勻分佈：`P s = #{x ∈ xs | s x} / xs.length`。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p7-uniform⟧ (⟦p7-xs3⟧ : List α) (s : <span class="bi">Set</span> α) : <span class="bi">Real</span> :=
+  natCast (<span class="bi">setFilter</span> s xs).length / natCast xs.length
+
+<span class="kw">theorem</span> ⟦p7-theorem5⟧ (xs : List α) : <span class="bi">uniform</span> xs ∅ = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="bi">setFilter</span> ∅ xs).length / natCast xs.length = <span class="num">0</span>
+  <span class="kw">rw</span> [<span class="bi">setFilter_empty</span>]
+  <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) / natCast xs.length = <span class="num">0</span>
+  <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]
+
+<span class="kw">theorem</span> ⟦p7-theorem6⟧ (xs : List α) (⟦p7-hne⟧ : xs ≠ []) :
+    <span class="bi">uniform</span> xs <span class="bi">Set</span>.univ = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="bi">setFilter</span> <span class="bi">Set</span>.univ xs).length / natCast xs.length = <span class="num">1</span>
+  <span class="kw">rw</span> [<span class="bi">length_setFilter_univ</span>]
+  <span class="kw">have</span> ⟦p7-hpos⟧ : <span class="num">0</span> &lt; natCast xs.length := natCast_pos _ (<span class="bi">list_length_pos</span> hne)
+  <span class="kw">exact</span> mul_inv_cancel (natCast xs.length) (<span class="bi">Ne</span>.symm hpos.right)
+@@@p_model
+<span class="cm">/-- 支撐引理：`s` 命中列表中的元素，則過濾結果非空。 -/</span>
+<span class="kw">theorem</span> ⟦p8-theorem⟧ {s : <span class="bi">Set</span> α} {xs : List α}
+    (⟦p8-h⟧ : ∃ x, x ∈ xs ∧ s x) : <span class="bi">setFilter</span> s xs ≠ [] := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">intro</span> x hx =&gt; <span class="kw">cases</span> hx.left
+  | cons y ys ih =&gt;
+    <span class="kw">intro</span> hnil
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">intro</span> x hx =&gt;
+      <span class="kw">cases</span> hx.left <span class="kw">with</span>
+      | head =&gt;
+        <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_left hx.right] <span class="kw">at</span> hnil
+        <span class="kw">exact</span> List.cons_ne_nil _ _ hnil
+      | tail _ hy' =&gt;
+        <span class="kw">cases</span> em (s y) <span class="kw">with</span>
+        | inl hsy =&gt;
+          <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_left hsy] <span class="kw">at</span> hnil
+          <span class="kw">exact</span> List.cons_ne_nil _ _ hnil
+        | inr hnsy =&gt;
+          <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_right hnsy] <span class="kw">at</span> hnil
+          <span class="kw">exact</span> ih ⟨x, hy', hx.right⟩ hnil
+
+<span class="cm">/-- 均勻分佈：事件命中樣本點則機率嚴格為正。 -/</span>
+<span class="kw">theorem</span> ⟦p8-theorem2⟧ {xs : List α} (⟦p8-hne⟧ : xs ≠ []) {⟦p8-s⟧ : <span class="bi">Set</span> α}
+    (⟦p8-h2⟧ : ∃ x, x ∈ xs ∧ s x) : <span class="num">0</span> &lt; <span class="bi">uniform</span> xs s := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> &lt; natCast (<span class="bi">setFilter</span> s xs).length * inv (natCast xs.length)
+  <span class="kw">have</span> ⟦p8-h1⟧ : <span class="num">0</span> &lt; natCast (<span class="bi">setFilter</span> s xs).length :=
+    natCast_pos _ (<span class="bi">list_length_pos</span> (<span class="bi">setFilter_ne_nil_of_mem</span> h))
+  <span class="kw">have</span> ⟦p8-h2b⟧ : <span class="num">0</span> &lt; natCast xs.length := natCast_pos _ (<span class="bi">list_length_pos</span> hne)
+  <span class="kw">exact</span> mul_pos h1 (inv_pos h2)
+
+set_option warn.classDefReducibility false <span class="kw">in</span>
+<span class="cm">/-- **`ProbSpace` 公理的具體模型**：非空列表上的均勻分佈。</span>
+    這證明五條公理至少是相對一致的。 -/
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p8-model⟧ (⟦p8-xs⟧ : List α) (⟦p8-hne2⟧ : xs ≠ []) :
+    <span class="bi">ProbSpace</span> α <span class="kw">where</span>
+  ⟦p8-P⟧ := <span class="bi">uniform</span> xs
+  ⟦p8-nonneg⟧ := <span class="kw">by</span>
+    <span class="kw">intro</span> s
+    <span class="kw">refine</span> mul_nonneg (natCast_nonneg _) ?_
+    <span class="kw">exact</span> le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne)))
+  ⟦p8-empty⟧ := <span class="bi">uniform_empty</span> xs
+  ⟦p8-full⟧ := <span class="bi">uniform_full</span> xs hne
+  ⟦p8-add⟧ := <span class="kw">by</span>
+    <span class="kw">intro</span> ⟦p8-s2⟧ ⟦p8-t⟧ ⟦p8-hd⟧
+    <span class="kw">show</span> natCast (<span class="bi">setFilter</span> s xs).length * inv (natCast xs.length)
+        + natCast (<span class="bi">setFilter</span> t xs).length * inv (natCast xs.length)
+      = natCast (<span class="bi">setFilter</span> (s ∪ t) xs).length * inv (natCast xs.length)
+    <span class="kw">rw</span> [<span class="bi">length_setFilter_union</span> hd, natCast_add, <span class="bi">Ring</span>.right_distrib]
+@@@p_indep
+<span class="cm">/-- 兩事件獨立：`P (s ∩ t) = P s · P t`。 -/</span>
+<span class="kw">def</span> ⟦p9-Independent⟧ (⟦p9-s⟧ ⟦p9-t⟧ : <span class="bi">Set</span> Ω) : Prop := <span class="bi">P</span> (s ∩ t) = <span class="bi">P</span> s * <span class="bi">P</span> t
+
+<span class="cm">/-- 獨立性對稱。 -/</span>
+<span class="kw">theorem</span> ⟦p9-theorem⟧ {s t : <span class="bi">Set</span> Ω} (⟦p9-h⟧ : <span class="bi">Independent</span> s t) : <span class="bi">Independent</span> t s := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (t ∩ s) = <span class="bi">P</span> t * <span class="bi">P</span> s
+  <span class="kw">rw</span> [inter_comm t s, h, mul_comm]
+
+<span class="cm">/-- 與補集事件獨立（左側）。 -/</span>
+<span class="kw">theorem</span> ⟦p9-theorem2⟧ {s t : <span class="bi">Set</span> Ω} (⟦p9-h2⟧ : <span class="bi">Independent</span> s t) :
+    <span class="bi">Independent</span> (compl s) t := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (compl s ∩ t) = <span class="bi">P</span> (compl s) * <span class="bi">P</span> t
+  <span class="kw">have</span> ⟦p9-h1⟧ : compl s ∩ t = t \ s := <span class="kw">by</span>
+    <span class="kw">refine</span> ext <span class="kw">fun</span> a =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> hh; <span class="kw">exact</span> ⟨hh.right, hh.left⟩
+    · <span class="kw">intro</span> hh; <span class="kw">exact</span> ⟨hh.right, hh.left⟩
+  <span class="kw">rw</span> [h1, ⟦p9-pdiff⟧ t s, inter_comm t s, h, <span class="bi">p_compl</span> s,
+    sub_eq_add_neg (<span class="num">1</span>) (<span class="bi">P</span> s), right_distrib, one_mul, neg_mul,
+    sub_eq_add_neg (<span class="bi">P</span> t) (<span class="bi">P</span> s * <span class="bi">P</span> t)]
+
+<span class="cm">/-- 與補集事件獨立（右側）。 -/</span>
+<span class="kw">theorem</span> ⟦p9-theorem3⟧ {s t : <span class="bi">Set</span> Ω} (h : <span class="bi">Independent</span> s t) :
+    <span class="bi">Independent</span> s (compl t) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s \ t) = <span class="bi">P</span> s * <span class="bi">P</span> (compl t)
+  <span class="kw">rw</span> [⟦p9-pdiff2⟧ s t, h, <span class="bi">p_compl</span> t, sub_eq_add_neg (<span class="num">1</span>) (<span class="bi">P</span> t), left_distrib, mul_one,
+    mul_neg, sub_eq_add_neg (<span class="bi">P</span> s) (<span class="bi">P</span> s * <span class="bi">P</span> t)]
+
+<span class="cm">/-- 獨立性與條件機率的等價。 -/</span>
+<span class="kw">theorem</span> ⟦p9-theorem4⟧ (s t : <span class="bi">Set</span> Ω) (⟦p9-ht⟧ : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">Independent</span> s t ↔ <span class="bi">p_cond</span> s t ht = <span class="bi">P</span> s := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) = <span class="bi">P</span> s * <span class="bi">P</span> t ↔ <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) = <span class="bi">P</span> s
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> ⟦p9-h3⟧
+    <span class="kw">rw</span> [h, mul_comm (<span class="bi">P</span> s) (<span class="bi">P</span> t), mul_assoc (<span class="bi">P</span> t) (<span class="bi">P</span> s) (inv (<span class="bi">P</span> t)),
+      mul_comm (<span class="bi">P</span> s) (inv (<span class="bi">P</span> t)), ← mul_assoc (<span class="bi">P</span> t) (inv (<span class="bi">P</span> t)) (<span class="bi">P</span> s),
+      mul_inv_cancel (<span class="bi">P</span> t) ht, one_mul]
+  · <span class="kw">intro</span> ⟦p9-h4⟧
+    <span class="kw">have</span> ⟦p9-h1b⟧ : <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) * <span class="bi">P</span> t = <span class="bi">P</span> s * <span class="bi">P</span> t := <span class="kw">by</span> <span class="kw">rw</span> [h]
+    <span class="kw">rw</span> [mul_assoc, inv_mul_cancel (<span class="bi">P</span> t) ht, mul_one] <span class="kw">at</span> h1
+    <span class="kw">exact</span> h1
+@@@p_listsum
+<span class="cm">/-- 列表的總和。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p10-listSum⟧ : List <span class="bi">Real</span> → <span class="bi">Real</span>
+  | [] =&gt; <span class="num">0</span>
+  | ⟦p10-x⟧ :: ⟦p10-xs⟧ =&gt; x + <span class="bi">listSum</span> xs
+
+<span class="cm">/-- 總和對串接可拆。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem⟧ (⟦p10-xs2⟧ ⟦p10-ys⟧ : List <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs ++ ys) = <span class="bi">listSum</span> xs + <span class="bi">listSum</span> ys := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">show</span> <span class="bi">listSum</span> ys = (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="bi">listSum</span> ys
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.zero_add]
+  | cons x xs ih =&gt;
+    <span class="kw">rw</span> [List.cons_append, <span class="bi">listSum</span>, <span class="bi">listSum</span>, ih, add_assoc]
+
+<span class="cm">/-- 全非負的列表，總和非負。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem2⟧ {xs : List <span class="bi">Real</span>} (⟦p10-h⟧ : ∀ x ∈ xs, <span class="num">0</span> ≤ x) : <span class="num">0</span> ≤ <span class="bi">listSum</span> xs := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons x xs ih =&gt;
+    <span class="kw">exact</span> add_nonneg (h x (List.<span class="bi">Mem</span>.head xs)) (ih <span class="kw">fun</span> y hy =&gt; h y (List.<span class="bi">Mem</span>.tail _ hy))
+
+<span class="cm">/-- 恆等映射不變總和。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem3⟧ (xs : List <span class="bi">Real</span>) : <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; x) = <span class="bi">listSum</span> xs := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> x + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; x) = x + <span class="bi">listSum</span> xs
+    <span class="kw">rw</span> [ih]
+
+<span class="cm">/-- 逐點相等的函數，總和相等。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem4⟧ {xs : List <span class="bi">Real</span>} {⟦p10-f⟧ ⟦p10-g⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (⟦p10-h2⟧ : ∀ x ∈ xs, f x = g x) : <span class="bi">listSum</span> (xs.map f) = <span class="bi">listSum</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> f x + <span class="bi">listSum</span> (xs.map f) = g x + <span class="bi">listSum</span> (xs.map g)
+    <span class="kw">rw</span> [h x (List.<span class="bi">Mem</span>.head xs), ih <span class="kw">fun</span> y hy =&gt; h y (List.<span class="bi">Mem</span>.tail _ hy)]
+
+<span class="cm">/-- 總和對逐點加法分配。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem5⟧ (xs : List <span class="bi">Real</span>) (⟦p10-f2⟧ ⟦p10-g2⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+      = <span class="bi">listSum</span> (xs.map f) + <span class="bi">listSum</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">0</span>; <span class="kw">rw</span> [<span class="bi">Ring</span>.add_zero]
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> f x + g x + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+        = (f x + <span class="bi">listSum</span> (xs.map f)) + (g x + <span class="bi">listSum</span> (xs.map g))
+    <span class="kw">rw</span> [ih, <span class="bi">CommRing</span>.add_add_swap]
+
+<span class="cm">/-- 逐點右乘常數的總和。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem6⟧ (xs : List <span class="bi">Real</span>) (⟦p10-c⟧ : <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; x * c) = <span class="bi">listSum</span> xs * c := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) * c; <span class="kw">exact</span> (<span class="bi">Ring</span>.zero_mul c).symm
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> x * c + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; x * c) = (x + <span class="bi">listSum</span> xs) * c
+    <span class="kw">rw</span> [ih, <span class="bi">Ring</span>.right_distrib]
+
+<span class="cm">/-- 逐點左乘取負的總和。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem7⟧ (xs : List <span class="bi">Real</span>) (c : <span class="bi">Real</span>) (f : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(c * f x)) = -(c * <span class="bi">listSum</span> (xs.map f)) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = -(c * (<span class="num">0</span> : <span class="bi">Real</span>)); <span class="kw">rw</span> [<span class="bi">Ring</span>.mul_zero, <span class="bi">Ring</span>.neg_zero]
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> -(c * f x) + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(c * f x))
+        = -(c * (f x + <span class="bi">listSum</span> (xs.map f)))
+    <span class="kw">rw</span> [ih, ← <span class="bi">Ring</span>.neg_add, ← <span class="bi">Ring</span>.left_distrib]
+
+<span class="cm">/-- 逐點右乘取負的總和。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem8⟧ (xs : List <span class="bi">Real</span>) (c : <span class="bi">Real</span>) (f : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x * c)) = -(<span class="bi">listSum</span> (xs.map f) * c) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = -((<span class="num">0</span> : <span class="bi">Real</span>) * c); <span class="kw">rw</span> [<span class="bi">Ring</span>.zero_mul, <span class="bi">Ring</span>.neg_zero]
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> -(f x * c) + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x * c))
+        = -((f x + <span class="bi">listSum</span> (xs.map f)) * c)
+    <span class="kw">rw</span> [ih, ← <span class="bi">Ring</span>.neg_add, ← <span class="bi">Ring</span>.right_distrib]
+
+<span class="kw">theorem</span> ⟦p10-theorem9⟧ {xs : List <span class="bi">Real</span>} {f g : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (h : ∀ x ∈ xs, f x ≤ g x) : <span class="bi">listSum</span> (xs.map f) ≤ <span class="bi">listSum</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> f x + <span class="bi">listSum</span> (xs.map f) ≤ g x + <span class="bi">listSum</span> (xs.map g)
+    <span class="kw">exact</span> add_le_add (h x (List.<span class="bi">Mem</span>.head xs))
+      (ih <span class="kw">fun</span> y hy =&gt; h y (List.<span class="bi">Mem</span>.tail _ hy))
+
+<span class="cm">/-- 全非負且總和為零，則每項為零。 -/</span>
+<span class="kw">theorem</span> ⟦p10-theorem10⟧ {xs : List <span class="bi">Real</span>} (⟦p10-h3⟧ : ∀ x ∈ xs, <span class="num">0</span> ≤ x)
+    (⟦p10-hz⟧ : <span class="bi">listSum</span> xs = <span class="num">0</span>) : ∀ x ∈ xs, x = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">intro</span> x hx; <span class="kw">cases</span> hx
+  | cons x xs ih =&gt;
+    <span class="kw">intro</span> y hy
+    <span class="kw">have</span> hn : <span class="num">0</span> ≤ <span class="bi">listSum</span> xs := <span class="bi">listSum_nonneg</span> <span class="kw">fun</span> z hz' =&gt; h z (List.<span class="bi">Mem</span>.tail _ hz')
+    <span class="kw">have</span> heq : x + <span class="bi">listSum</span> xs = (<span class="num">0</span> : <span class="bi">Real</span>) := hz
+    <span class="kw">have</span> hsplit := add_eq_zero_of_nonneg (h x (List.<span class="bi">Mem</span>.head xs)) hn heq
+    <span class="kw">cases</span> hy <span class="kw">with</span>
+    | head =&gt; <span class="kw">exact</span> hsplit.left
+    | tail _ hm =&gt;
+      <span class="kw">exact</span> ih (<span class="kw">fun</span> z hz2 =&gt; h z (List.<span class="bi">Mem</span>.tail _ hz2)) hsplit.right y hm
+@@@p_mean
+<span class="cm">/-- 平均數（總和除以長度；空列表定為 0）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p11-mean⟧ (⟦p11-xs⟧ : List <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">listSum</span> xs / natCast xs.length
+
+<span class="cm">/-- 非負資料的平均數非負。 -/</span>
+<span class="kw">theorem</span> ⟦p11-theorem⟧ {xs : List <span class="bi">Real</span>} (⟦p11-hne⟧ : xs ≠ []) (⟦p11-h⟧ : ∀ x ∈ xs, <span class="num">0</span> ≤ x) :
+    <span class="num">0</span> ≤ <span class="bi">mean</span> xs := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> ≤ <span class="bi">listSum</span> xs * inv (natCast xs.length)
+  <span class="kw">exact</span> mul_nonneg (<span class="bi">listSum_nonneg</span> h)
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))
+
+<span class="cm">/-- 逐點不超過則平均數不超過（非空）。 -/</span>
+<span class="kw">theorem</span> ⟦p11-theorem2⟧ {xs : List <span class="bi">Real</span>} (⟦p11-hne2⟧ : xs ≠ []) {⟦p11-f⟧ ⟦p11-g⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (⟦p11-h2⟧ : ∀ x ∈ xs, f x ≤ g x) : <span class="bi">mean</span> (xs.map f) ≤ <span class="bi">mean</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length)
+      ≤ <span class="bi">listSum</span> (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [List.length_map, List.length_map]
+  <span class="kw">exact</span> mul_le_mul_right (<span class="bi">listSum_mono</span> h)
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))
+@@@p_var
+<span class="cm">/-- 變異數：偏差平方的平均。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p12-variance⟧ (⟦p12-xs⟧ : List <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+
+<span class="cm">/-- 常數列表的總和＝長度 × 常數。 -/</span>
+<span class="kw">theorem</span> ⟦p12-theorem⟧ (xs : List <span class="bi">Real</span>) (⟦p12-c⟧ : <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> _ =&gt; c) = natCast xs.length * c := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) * c; <span class="kw">exact</span> (<span class="bi">Ring</span>.zero_mul c).symm
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> c + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> _ =&gt; c) = natCast (xs.length + <span class="num">1</span>) * c
+    <span class="kw">rw</span> [ih, <span class="kw">show</span> natCast (xs.length + <span class="num">1</span>) = natCast xs.length + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>,
+      <span class="bi">Ring</span>.right_distrib, <span class="bi">Ring</span>.one_mul, <span class="bi">Ring</span>.add_comm]
+
+<span class="cm">/-- 非空常數列表的平均數就是該常數。 -/</span>
+<span class="kw">theorem</span> ⟦p12-theorem2⟧ {xs : List <span class="bi">Real</span>} (⟦p12-hne⟧ : xs ≠ []) (⟦p12-c2⟧ : <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> _ =&gt; c) = c := <span class="kw">by</span>
+  <span class="kw">have</span> hne0 : natCast xs.length ≠ <span class="num">0</span> :=
+    <span class="bi">Ne</span>.symm (natCast_pos _ (<span class="bi">list_length_pos</span> hne)).right
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> _ =&gt; c) * inv (natCast (xs.map <span class="kw">fun</span> _ =&gt; c).length) = c
+  <span class="kw">rw</span> [<span class="bi">listSum_map_const</span>, List.length_map, <span class="bi">Ring</span>.mul_assoc,
+    ← <span class="bi">CommRing</span>.mul_left_comm c (natCast xs.length) (inv (natCast xs.length)),
+    mul_inv_cancel (natCast xs.length) hne0, <span class="bi">Ring</span>.mul_one]
+
+<span class="cm">/-- 變異數非負。 -/</span>
+<span class="kw">theorem</span> ⟦p12-theorem3⟧ (⟦p12-xs2⟧ : List <span class="bi">Real</span>) : <span class="num">0</span> ≤ <span class="bi">variance</span> xs := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> ≤ ⟦p12-mean⟧ (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+  <span class="kw">cases</span> xs <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">have</span> hmap : ([] : List <span class="bi">Real</span>).map
+        (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> ([] : List <span class="bi">Real</span>))) = [] := <span class="kw">rfl</span>
+    <span class="kw">have</span> h0 : <span class="bi">mean</span> ([] : List <span class="bi">Real</span>) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">show</span> <span class="bi">listSum</span> ([] : List <span class="bi">Real</span>) * inv (natCast ([] : List <span class="bi">Real</span>).length) = <span class="num">0</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">listSum</span> ([] : List <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">Ring</span>.zero_mul]
+    <span class="kw">rw</span> [hmap, h0]
+    <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons ⟦p12-x⟧ ⟦p12-xs3⟧ =&gt;
+    <span class="kw">refine</span> <span class="bi">mean_nonneg</span> (<span class="kw">by</span> <span class="kw">rw</span> [List.map_cons]; <span class="kw">exact</span> List.cons_ne_nil _ _) ?_
+    <span class="kw">intro</span> y hy
+    <span class="kw">have</span> ⟨z, _hz, hyz⟩ := List.mem_map.mp hy
+    <span class="kw">rw</span> [← hyz]
+    <span class="kw">exact</span> sq_nonneg _
+@@@p_varcalc
+<span class="cm">/-- 逐點相等的函數，平均數相等。 -/</span>
+<span class="kw">theorem</span> ⟦p13-theorem⟧ {xs : List <span class="bi">Real</span>} (⟦p13-hne⟧ : xs ≠ []) {⟦p13-f⟧ ⟦p13-g⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (⟦p13-h⟧ : ∀ x ∈ xs, f x = g x) : <span class="bi">mean</span> (xs.map f) = <span class="bi">mean</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length)
+      = <span class="bi">listSum</span> (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [<span class="bi">listSum_congr</span> h, List.length_map, List.length_map]
+
+<span class="cm">/-- 平均數對逐點加法分配（非空）。 -/</span>
+<span class="kw">theorem</span> ⟦p13-theorem2⟧ {xs : List <span class="bi">Real</span>} (_hne : xs ≠ []) (⟦p13-f2⟧ ⟦p13-g2⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x) = <span class="bi">mean</span> (xs.map f) + <span class="bi">mean</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+      * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; f x + g x).length)
+      = <span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length)
+        + <span class="bi">listSum</span> (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [<span class="bi">listSum_add_map</span>, List.length_map, List.length_map, List.length_map,
+    <span class="bi">Ring</span>.right_distrib]
+
+<span class="cm">/-- 逐點取負的平均數為平均數取負。 -/</span>
+<span class="kw">theorem</span> ⟦p13-theorem3⟧ {xs : List <span class="bi">Real</span>} (_hne : xs ≠ []) (⟦p13-f3⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x)) = -(<span class="bi">mean</span> (xs.map f)) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x)) * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(f x)).length)
+      = -(<span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length))
+  <span class="kw">have</span> h1 : <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x))
+      = <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="num">1</span> * f x)) :=
+    <span class="bi">listSum_congr</span> <span class="kw">fun</span> x _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul]
+  <span class="kw">rw</span> [h1, <span class="bi">listSum_map_mul_neg_left</span> xs <span class="num">1</span> f, List.length_map, List.length_map,
+    <span class="bi">Ring</span>.one_mul, ← <span class="bi">Ring</span>.neg_mul]
+
+<span class="cm">/-- 變異數的計算公式：`variance xs = mean (map sq xs) − mean xs²`</span>
+    （即 <span class="bi">E</span>[<span class="bi">X</span>²] − <span class="bi">E</span>[<span class="bi">X</span>]²）。 -/
+<span class="kw">theorem</span> ⟦p13-theorem4⟧ (⟦p13-xs⟧ : List <span class="bi">Real</span>) (⟦p13-hne2⟧ : xs ≠ []) :
+    <span class="bi">variance</span> xs
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) - <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) - <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)
+  <span class="kw">have</span> ⟦p13-e1⟧ : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt;
+          <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)) + (-(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))) :=
+    <span class="bi">mean_congr</span> hne <span class="kw">fun</span> x _ =&gt; <span class="bi">Ring</span>.sq_sub x (<span class="bi">mean</span> xs)
+  <span class="kw">have</span> ⟦p13-e2⟧ : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt;
+          <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)) + (-(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)))
+      = (<span class="bi">mean</span> (xs.map <span class="bi">Ring</span>.sq) + <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)))
+        + (<span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs))
+          + <span class="bi">mean</span> (xs.map <span class="kw">fun</span> _ =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)))
+          (<span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)),
+      <span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) (<span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)),
+      <span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)) (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))]
+  <span class="kw">have</span> ⟦p13-e3⟧ : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)) = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x))
+        * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)).length)
+        = -(<span class="bi">mean</span> xs * (<span class="bi">listSum</span> xs * inv (natCast xs.length)))
+    <span class="kw">rw</span> [<span class="bi">listSum_map_mul_neg_left</span> xs (<span class="bi">mean</span> xs) (<span class="kw">fun</span> x =&gt; x), List.length_map,
+      <span class="bi">Ring</span>.neg_mul, <span class="bi">listSum_map_id</span>, mul_assoc]
+  <span class="kw">have</span> ⟦p13-e4⟧ : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)) = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs))
+        * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)).length)
+        = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs)
+    <span class="kw">rw</span> [<span class="bi">listSum_map_mul_neg_right</span> xs (<span class="bi">mean</span> xs) (<span class="kw">fun</span> x =&gt; x), List.length_map,
+      <span class="bi">Ring</span>.neg_mul, <span class="bi">listSum_map_id</span>, <span class="bi">CommRing</span>.mul_comm (<span class="bi">listSum</span> xs) (<span class="bi">mean</span> xs),
+      mul_assoc]
+    <span class="kw">rfl</span>
+  <span class="kw">have</span> ⟦p13-e5⟧ : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> _ =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)) = <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs) :=
+    <span class="bi">mean_map_const</span> hne _
+  <span class="kw">rw</span> [e1, e2, e3, e4, e5]
+  <span class="kw">simp</span> only [<span class="bi">Ring</span>.sq]
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_left_neg (<span class="bi">mean</span> xs * <span class="bi">mean</span> xs), <span class="bi">Ring</span>.add_zero]
+
+  <span class="kw">rfl</span>
+@@@p_nary
+<span class="cm">/-- 事件列表兩兩不相交。 -/</span>
+<span class="kw">def</span> ⟦p14-PairwiseDisjoint⟧ : List (<span class="bi">Set</span> Ω) → Prop
+  | [] =&gt; True
+  | t :: ts' =&gt; (∀ s' ∈ ts', ⟦p14-Disjoint⟧ t s') ∧ <span class="bi">PairwiseDisjoint</span> ts'
+
+<span class="cm">/-- 屬於列表聯集則屬於列表中某個集合。 -/</span>
+<span class="kw">theorem</span> ⟦p14-theorem⟧ {α : Type} (⟦p14-a⟧ : α) (⟦p14-ts⟧ : List (<span class="bi">Set</span> α))
+    (⟦p14-h⟧ : a ∈ ts.foldr (· ∪ ·) ∅) : ∃ t, t ∈ ts ∧ a ∈ t := <span class="kw">by</span>
+  <span class="kw">induction</span> ts <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> absurd h (not_mem_empty a)
+  | cons t ts ih =&gt;
+    <span class="kw">cases</span> em (a ∈ t) <span class="kw">with</span>
+    | inl hm =&gt; <span class="kw">exact</span> ⟨t, List.<span class="bi">Mem</span>.head _, hm⟩
+    | inr hnm =&gt;
+      <span class="kw">have</span> h2 : a ∈ ts.foldr (· ∪ ·) ∅ :=
+        (mem_union.mp h).resolve_left hnm
+      <span class="kw">cases</span> ih h2 <span class="kw">with</span>
+      | <span class="kw">intro</span> t' ht' =&gt; <span class="kw">exact</span> ⟨t', List.<span class="bi">Mem</span>.tail _ ht'.left, ht'.right⟩
+
+<span class="cm">/-- **n-ary 全機率公式**（相對形式）：事件列表兩兩不相交時，</span>
+    交集的機率等於機率的列表總和。 -/
+<span class="kw">theorem</span> ⟦p14-theorem2⟧ (⟦p14-s⟧ : <span class="bi">Set</span> Ω) (⟦p14-ts2⟧ : List (<span class="bi">Set</span> Ω)) (⟦p14-hdisj⟧ : <span class="bi">PairwiseDisjoint</span> ts) :
+    <span class="bi">P</span> (s ∩ ts.foldr (· ∪ ·) ∅) = ⟦p14-listSum⟧ (ts.map <span class="kw">fun</span> t =&gt; <span class="bi">P</span> (s ∩ t)) := <span class="kw">by</span>
+  <span class="kw">induction</span> ts <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">show</span> <span class="bi">P</span> (s ∩ ∅) = <span class="bi">listSum</span> []
+    <span class="kw">rw</span> [inter_empty, <span class="bi">p_empty</span>]
+    <span class="kw">rfl</span>
+  | cons t ts ih =&gt;
+    <span class="kw">have</span> ⟦p14-hdisj2⟧ : (∀ s' ∈ ts, <span class="bi">Disjoint</span> t s') ∧ <span class="bi">PairwiseDisjoint</span> ts := hdisj
+    <span class="kw">have</span> ⟦p14-hd⟧ : <span class="bi">Disjoint</span> (s ∩ t) (s ∩ (ts.foldr (· ∪ ·) ∅)) := <span class="kw">by</span>
+      <span class="kw">intro</span> a hpair
+      <span class="kw">have</span> h1 : a ∈ s ∧ a ∈ t := hpair.left
+      <span class="kw">have</span> h2 : a ∈ s ∧ a ∈ ts.foldr (· ∪ ·) ∅ := hpair.right
+      <span class="kw">cases</span> <span class="bi">mem_foldr_union</span> a ts h2.right <span class="kw">with</span>
+      | <span class="kw">intro</span> t' ht' =&gt;
+        <span class="kw">have</span> hd' : <span class="bi">Set</span>.<span class="bi">Disjoint</span> t t' := hdisj2.left t' ht'.left
+        <span class="kw">exact</span> hd' a ⟨h1.right, ht'.right⟩
+    <span class="kw">rw</span> [List.foldr_cons, inter_distrib_left,
+      ← <span class="bi">p_add</span> (s ∩ t) (s ∩ (ts.foldr (· ∪ ·) ∅)) hd, ih hdisj2.right,
+      List.map_cons, <span class="bi">listSum</span>]
+
+<span class="cm">/-- **n-ary 全機率公式**：事件列表兩兩不相交且聯集為全集時，</span>
+    `<span class="bi">P</span> s = Σ <span class="bi">P</span> (s ∩ tᵢ)`。 -/
+<span class="kw">theorem</span> ⟦p14-theorem3⟧ (s : <span class="bi">Set</span> Ω) (ts : List (<span class="bi">Set</span> Ω))
+    (hdisj : <span class="bi">PairwiseDisjoint</span> ts) (⟦p14-hcov⟧ : ts.foldr (· ∪ ·) ∅ = univ) :
+    <span class="bi">P</span> s = <span class="bi">listSum</span> (ts.map <span class="kw">fun</span> t =&gt; <span class="bi">P</span> (s ∩ t)) := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p14-h1⟧ : <span class="bi">P</span> s = <span class="bi">P</span> (s ∩ univ) := <span class="kw">by</span> <span class="kw">rw</span> [inter_univ]
+  <span class="kw">rw</span> [h1, ← hcov]
+  <span class="kw">exact</span> <span class="bi">p_total_list</span> s ts hdisj
+@@@p_exp
+<span class="cm">/-- 逐點不超過則過濾後的總和不超過全部總和（需非負）。 -/</span>
+<span class="kw">theorem</span> ⟦p15-theorem⟧ (⟦p15-s⟧ : <span class="bi">Set</span> α) (⟦p15-xs⟧ : List α) (⟦p15-f⟧ : α → <span class="bi">Real</span>)
+    (⟦p15-hpos⟧ : ∀ x ∈ xs, <span class="num">0</span> ≤ f x) :
+    <span class="bi">listSum</span> ((<span class="bi">setFilter</span> s xs).map f) ≤ <span class="bi">listSum</span> (xs.map f) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> le_refl _
+  | cons y ys ih =&gt;
+    <span class="kw">cases</span> em (s y) <span class="kw">with</span>
+    | inl hsy =&gt;
+      <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_left hsy, List.map_cons, List.map_cons]
+      <span class="kw">refine</span> add_le_add (le_refl _) ?_
+      <span class="kw">exact</span> ih <span class="kw">fun</span> z hz =&gt; hpos z (List.<span class="bi">Mem</span>.tail _ hz)
+    | inr hnsy =&gt;
+      <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_right hnsy, List.map_cons]
+      <span class="kw">have</span> h2 := ih <span class="kw">fun</span> z hz =&gt; hpos z (List.<span class="bi">Mem</span>.tail _ hz)
+      <span class="kw">refine</span> le_trans _ _ _ h2 ?_
+      <span class="kw">exact</span> le_add_of_nonneg_left (hpos y (List.<span class="bi">Mem</span>.head ys))
+
+<span class="cm">/-- 過濾列表中的元素都滿足條件且屬於原列表。 -/</span>
+<span class="kw">theorem</span> ⟦p15-theorem2⟧ {s : <span class="bi">Set</span> α} {xs : List α} {⟦p15-x⟧ : α}
+    (⟦p15-h⟧ : x ∈ <span class="bi">setFilter</span> s xs) : x ∈ xs ∧ s x := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">cases</span> h
+  | cons y ys ih =&gt;
+    <span class="kw">cases</span> em (s y) <span class="kw">with</span>
+    | inl hsy =&gt;
+      <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_left hsy] <span class="kw">at</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | head =&gt; <span class="kw">exact</span> ⟨List.<span class="bi">Mem</span>.head _, hsy⟩
+      | tail _ h' =&gt;
+        <span class="kw">have</span> h2 := ih h'
+        <span class="kw">exact</span> ⟨List.<span class="bi">Mem</span>.tail _ h2.left, h2.right⟩
+    | inr hnsy =&gt;
+      <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, ite_eq_right hnsy] <span class="kw">at</span> h
+      <span class="kw">have</span> h2 := ih h
+      <span class="kw">exact</span> ⟨List.<span class="bi">Mem</span>.tail _ h2.left, h2.right⟩
+
+<span class="cm">/-- 列表元素皆 ≥ c 時，總和 ≥ 長度 × c。 -/</span>
+<span class="kw">theorem</span> ⟦p15-theorem3⟧ (⟦p15-c⟧ : <span class="bi">Real</span>) {ys : List <span class="bi">Real</span>}
+    (⟦p15-h2⟧ : ∀ x ∈ ys, c ≤ x) : natCast ys.length * c ≤ <span class="bi">listSum</span> ys := <span class="kw">by</span>
+  <span class="kw">induction</span> ys <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) * c ≤ <span class="bi">listSum</span> ([] : List <span class="bi">Real</span>)
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.zero_mul]
+    <span class="kw">exact</span> le_refl _
+  | cons x ys ih =&gt;
+    <span class="kw">show</span> natCast (ys.length + <span class="num">1</span>) * c ≤ x + <span class="bi">listSum</span> ys
+    <span class="kw">rw</span> [natCast_add, natCast_one, <span class="bi">Ring</span>.right_distrib, one_mul, <span class="bi">Ring</span>.add_comm]
+    <span class="kw">exact</span> add_le_add (h x (List.<span class="bi">Mem</span>.head ys)) (ih <span class="kw">fun</span> z hz =&gt; h z (List.<span class="bi">Mem</span>.tail _ hz))
+
+<span class="cm">/-- 除法轉乘法：`a ≤ b / c ↔ a · c ≤ b`（`c &gt; 0`）。 -/</span>
+<span class="kw">theorem</span> ⟦p15-theorem4⟧ {c : <span class="bi">Real</span>} (⟦p15-hc⟧ : <span class="num">0</span> &lt; c) {a b : <span class="bi">Real</span>} :
+    a ≤ b / c ↔ a * c ≤ b := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv]
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">have</span> h2 : a * c ≤ b * inv c * c := mul_le_mul_right h (le_of_lt hc)
+    <span class="kw">rw</span> [mul_assoc, inv_mul_cancel c (<span class="bi">Ne</span>.symm hc.right), mul_one] <span class="kw">at</span> h2
+    <span class="kw">exact</span> h2
+  · <span class="kw">intro</span> h
+    <span class="kw">have</span> h2 : a * c * inv c ≤ b * inv c :=
+      mul_le_mul_right h (le_of_lt (inv_pos hc))
+    <span class="kw">rw</span> [mul_assoc, mul_inv_cancel c (<span class="bi">Ne</span>.symm hc.right), mul_one] <span class="kw">at</span> h2
+    <span class="kw">exact</span> h2
+@@@p_markov
+<span class="cm">/-- 期望值：均勻模型上隨機變數的平均。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦p16-expectation⟧ (⟦p16-xs⟧ : List α) (⟦p16-f⟧ : α → <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">mean</span> (xs.map f)
+
+<span class="cm">/-- **Markov 不等式**（均勻模型）：非負隨機變數超過門檻 `c` 的</span>
+    樣本點比例不超過 `<span class="bi">E</span>[f] / c`。 -/
+<span class="kw">theorem</span> ⟦p16-theorem⟧ (⟦p16-xs2⟧ : List α) (⟦p16-hne⟧ : xs ≠ []) (⟦p16-f2⟧ : α → <span class="bi">Real</span>)
+    (⟦p16-hpos⟧ : ∀ x ∈ xs, <span class="num">0</span> ≤ f x) (⟦p16-c⟧ : <span class="bi">Real</span>) (⟦p16-hc⟧ : <span class="num">0</span> &lt; c) :
+    <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ f x) ≤ <span class="bi">expectation</span> xs f / c := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p16-hexp⟧ : <span class="bi">expectation</span> xs f
+      = <span class="bi">listSum</span> (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">listSum</span> (xs.map f) / natCast (xs.map f).length
+        = <span class="bi">listSum</span> (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>)
+    <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv, List.length_map]
+  <span class="kw">rw</span> [<span class="bi">le_div_iff_mul_le</span> hc]
+  <span class="kw">have</span> ⟦p16-huniform⟧ : <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ f x)
+      = natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length
+        * inv (natCast xs.length : <span class="bi">Real</span>) := <span class="kw">rfl</span>
+  <span class="kw">have</span> ⟦p16-h1⟧ : natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length
+        * inv (natCast xs.length) * c
+      = natCast (<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).length * c
+        * inv (natCast xs.length) := <span class="kw">by</span>
+    <span class="kw">rw</span> [mul_assoc, <span class="bi">CommRing</span>.mul_comm (inv (natCast xs.length)) c, ← mul_assoc]
+  <span class="kw">have</span> ⟦p16-hcount⟧ : natCast ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f).length * c
+      ≤ <span class="bi">listSum</span> ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">listSum_ge_mul_const</span> c <span class="kw">fun</span> x hx =&gt; ?_
+    <span class="kw">have</span> hx2 := List.mem_map.mp hx
+    <span class="kw">cases</span> hx2 <span class="kw">with</span>
+    | <span class="kw">intro</span> z hz =&gt;
+      <span class="kw">rw</span> [← hz.right]
+      <span class="kw">exact</span> (<span class="bi">mem_setFilter_iff</span> hz.left).right
+  <span class="kw">rw</span> [List.length_map] <span class="kw">at</span> hcount
+  <span class="kw">have</span> ⟦p16-hall⟧ : <span class="bi">listSum</span> ((<span class="bi">setFilter</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs).map f)
+      ≤ <span class="bi">listSum</span> (xs.map f) :=
+    <span class="bi">listSum_filter_le</span> (<span class="kw">fun</span> x =&gt; c ≤ f x) xs f hpos
+  <span class="kw">rw</span> [huniform, h1]
+  <span class="kw">refine</span> le_trans _ _ _ (mul_le_mul_right hcount
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))) ?_
+  <span class="kw">refine</span> le_trans _ _ _ (mul_le_mul_right hall
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))) ?_
+  <span class="kw">rw</span> [← hexp.symm]
+  <span class="kw">exact</span> le_refl (<span class="bi">listSum</span> (xs.map f) * inv (natCast xs.length : <span class="bi">Real</span>))
+@@@p_cheb
+<span class="cm">/-- 平均數平移不變性：`mean (map (·+c) xs) = mean xs + c`。 -/</span>
+<span class="kw">theorem</span> ⟦p17-theorem⟧ {⟦p17-xs⟧ : List <span class="bi">Real</span>} (⟦p17-hne⟧ : xs ≠ []) (⟦p17-c⟧ : <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; x + c) = <span class="bi">mean</span> xs + c := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦p17-hexp⟧ : ∀ ys : List <span class="bi">Real</span>, ys ≠ [] →
+      <span class="bi">mean</span> ys = <span class="bi">listSum</span> ys * inv (natCast ys.length : <span class="bi">Real</span>) := <span class="kw">by</span>
+    <span class="kw">intro</span> ys _
+    <span class="kw">show</span> <span class="bi">listSum</span> ys / natCast ys.length
+        = <span class="bi">listSum</span> ys * inv (natCast ys.length : <span class="bi">Real</span>)
+    <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv]
+  <span class="kw">have</span> ⟦p17-hne2⟧ : (xs.map <span class="kw">fun</span> x =&gt; x + c) ≠ [] := <span class="kw">by</span>
+    <span class="kw">cases</span> xs <span class="kw">with</span>
+    | nil =&gt; <span class="kw">exact</span> absurd <span class="kw">rfl</span> hne
+    | cons x xs =&gt; <span class="kw">exact</span> List.cons_ne_nil _ _
+  <span class="kw">rw</span> [hexp _ hne', hexp xs hne, <span class="bi">listSum_add_map</span>, <span class="bi">listSum_map_id</span>, <span class="bi">listSum_map_const</span>]
+  <span class="kw">simp</span> only [List.length_map]
+  <span class="kw">rw</span> [right_distrib, mul_comm (natCast xs.length) c, mul_assoc,
+    mul_inv_cancel (natCast xs.length)
+      (<span class="bi">Ne</span>.symm (natCast_pos _ (<span class="bi">list_length_pos</span> hne)).right), mul_one]
+
+<span class="cm">/-- **Chebyshev 不等式**（平方形式）：`c &gt; 0` 時，偏離平均平方超過 `c`</span>
+    的樣本點比例不超過 `<span class="bi">variance</span> xs / c`。 -/
+<span class="kw">theorem</span> ⟦p17-theorem2⟧ (⟦p17-xs2⟧ : List <span class="bi">Real</span>) (⟦p17-hne3⟧ : xs ≠ []) (⟦p17-c2⟧ : <span class="bi">Real</span>) (⟦p17-hc⟧ : <span class="num">0</span> &lt; c) :
+    <span class="bi">uniform</span> xs (<span class="kw">fun</span> x =&gt; c ≤ <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs)) ≤ ⟦p17-variance⟧ xs / c :=
+  ⟦p17-markov⟧ xs hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+    (<span class="kw">fun</span> x (_ : x ∈ xs) =&gt; ⟦p17-sq⟧ (x - <span class="bi">mean</span> xs)) c hc

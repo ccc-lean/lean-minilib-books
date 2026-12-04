@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　垂直與畢氏定理 — 幾何學：從座標到定理</title>
+<meta name="description" content="內積為零、畢氏定理與逆定理、平行四邊形定理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 5 章　垂直與畢氏定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 垂直的代數刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「垂直」就是內積為零。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>向量 $u$ 與 $v$ <strong>垂直</strong>，若 $u\cdot v = 0$。</p>
+    </div>
+
+    <p>為什麼這是對的？直覺上，$u\cdot v = |u||v|\cos\theta$——
+    內積是「投影長度 × 長度」，角度 $90^\circ$ 時恰好為零。</p>
+
+    <div class="box note">
+      <div class="hd">不需要角度</div>
+      <p>本庫的幾何層<strong>沒有角度</strong>——角度要靠 $\arctan$ 之類的函數，
+      麻煩得多。用內積定義垂直，是<strong>純代數</strong>的做法。</p>
+      <p>而且它比角度更好用：垂直是<strong>等式</strong>，可以直接代數運算。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">關鍵引理（垂直分解）</div>
+      <p>若 $u\cdot w = 0$，則</p>
+      <div class="math-block">$$(u - w)\cdot(u-w) = u\cdot u + w\cdot w.$$</div>
+    </div>
+    <p>這是畢氏定理的<strong>全部內容</strong>——只是用向量寫出來。</p>
+
+    <details class="lean">
+<summary>對照：垂直分解引理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_add_pneg_self</span> (u w : <span class="bi">Point</span>) (h : <span class="bi">dot</span> u w = <span class="num">0</span>) :
+    <span class="bi">dot</span> (u + <span class="bi">pneg</span> w) (u + <span class="bi">pneg</span> w) = <span class="bi">dot</span> u u + <span class="bi">dot</span> w w := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">dot_add_left</span> u (<span class="bi">pneg</span> w) (u + <span class="bi">pneg</span> w),
+    <span class="bi">dot_add_right</span> u u (<span class="bi">pneg</span> w), <span class="bi">dot_add_right</span> (<span class="bi">pneg</span> w) u (<span class="bi">pneg</span> w),
+    <span class="bi">dot_pneg_right</span> u w, <span class="bi">dot_pneg_left</span> w u, <span class="bi">dot_pneg_both</span> w w,
+    <span class="bi">dot_comm</span> w u, h, neg_zero, add_zero, zero_add]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 畢氏定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「直角三角形的兩股平方和等於斜邊平方」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理）</div>
+      <p>若 $(p-q)\cdot(r-q) = 0$（即在 $q$ 處成直角），則</p>
+      <div class="math-block">$$\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(q,r).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：畢氏定理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pythagoras</span> (p q r : <span class="bi">Point</span>) (h : <span class="bi">dot</span> (<span class="bi">subP</span> p q) (<span class="bi">subP</span> r q) = <span class="num">0</span>) :
+    <span class="bi">distSq</span> p r = <span class="bi">distSq</span> p q + <span class="bi">distSq</span> q r := <span class="kw">by</span>
+  <span class="kw">have</span> hcomp : <span class="bi">subP</span> p r = <span class="bi">subP</span> p q + <span class="bi">pneg</span> (<span class="bi">subP</span> r q) := <span class="kw">by</span>
+    <span class="kw">show</span> (p.<span class="num">1</span> - r.<span class="num">1</span>, p.<span class="num">2</span> - r.<span class="num">2</span>)
+        = ((p.<span class="num">1</span> - q.<span class="num">1</span>) - (r.<span class="num">1</span> - q.<span class="num">1</span>), (p.<span class="num">2</span> - q.<span class="num">2</span>) - (r.<span class="num">2</span> - q.<span class="num">2</span>))
+    <span class="kw">rw</span> [sub_sub_sub_cancel_right, sub_sub_sub_cancel_right]
+  <span class="kw">rw</span> [<span class="bi">distSq_eq_dot_self</span> p r, hcomp,
+    <span class="bi">dot_add_pneg_self</span> (<span class="bi">subP</span> p q) (<span class="bi">subP</span> r q) h,
+    <span class="bi">distSq_eq_dot_self</span> p q, <span class="bi">distSq_comm</span> q r, <span class="bi">distSq_eq_dot_self</span> r q]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把「$p$ 減 $r$」改寫成「$(p-q)$ 加上「$(r-q)$ 的相反數」」：</p>
+    <div class="math-block">$$p - r = (p - q) - (r - q).$$</div>
+    <p>然後用關鍵引理：兩個垂直向量的平方長度相加。</p>
+
+    <div class="box ex">
+      <div class="hd">用法：算出未知的邊</div>
+      <p>直角三角形的三邊比是 $3:4:5$。若斜邊是 $5$，一股是 $3$，
+      另一股 $x$ 滿足 $3^2 + x^2 = 5^2$，所以 $x = 4$。</p>
+      <p>在 Lean 裡這是三行：<code>pythagoras</code> 加上 <code>sq_eq_zero</code>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 逆畢氏定理 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">長度對得上，就一定是直角。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（逆畢氏定理）</div>
+      <p>若 $\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(q,r)$，
+      則 $(p-q)\cdot(r-q) = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：逆畢氏定理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pythagoras_converse</span> (p q r : <span class="bi">Point</span>)
+    (h : <span class="bi">distSq</span> p r = <span class="bi">distSq</span> p q + <span class="bi">distSq</span> q r) :
+    <span class="bi">dot</span> (<span class="bi">subP</span> p q) (<span class="bi">subP</span> r q) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">distSq</span>, <span class="bi">dot</span>, <span class="bi">subP</span>, sq] <span class="kw">at</span> h ⊢
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這是「充分必要」的思維</div>
+      <p>畢氏定理與逆畢氏定理合起來說：</p>
+      <div class="math-block">$$\text{直角} \;\Longleftrightarrow\; \text{平方和相等的關係}$$</div>
+      <p>這在數學裡很常見：一個條件常常既<strong>必要</strong>又<strong>充分</strong>，
+      而證明「兩者等價」通常比證明任何一個方向更難（因為要處理兩個方向）。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用法：判定三角形是否為直角</div>
+      <p>給定三邊長 $a,b,c$，若 $a^2+b^2=c^2$，則夾 $a,b$ 的角是直角。
+      這就是著名的「畢氏定理的逆定理」，中國古代的「勾股術」正是它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 平行四邊形定理 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">兩條對角線的平方和等於四邊的平方和。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（平行四邊形定理）</div>
+      <p>$$|u+w|^2 + |u-w|^2 = 2|u|^2 + 2|w|^2.$$</p>
+    </div>
+
+    <p>在幾何上：平行四邊形的兩條對角線長度分別是 $|u+w|$ 與 $|u-w|$，
+    兩條鄰邊長度是 $|u|$ 與 $|w|$。定理說
+    <strong>對角線平方和 = 兩倍（鄰邊平方和）</strong>。</p>
+
+    <details class="lean">
+<summary>對照：平行四邊形定理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">parallelogram</span> (u w : <span class="bi">Point</span>) :
+    <span class="bi">dot</span> (u + w) (u + w) + <span class="bi">dot</span> (u + <span class="bi">pneg</span> w) (u + <span class="bi">pneg</span> w)
+      = (<span class="bi">dot</span> u u + <span class="bi">dot</span> u u) + (<span class="bi">dot</span> w w + <span class="bi">dot</span> w w) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">dot_add_self</span> u w, <span class="bi">dot_sub_self</span> u w,
+    <span class="bi">CommRing</span>.add_add_right (<span class="bi">dot</span> u u + (<span class="bi">dot</span> u w + <span class="bi">dot</span> u w))
+      (<span class="bi">dot</span> u u + (-(<span class="bi">dot</span> u w) + -(<span class="bi">dot</span> u w))) (<span class="bi">dot</span> w w),
+    <span class="bi">CommRing</span>.add_add_left (<span class="bi">dot</span> u u) (<span class="bi">dot</span> u w + <span class="bi">dot</span> u w)
+      (-(<span class="bi">dot</span> u w) + -(<span class="bi">dot</span> u w)),
+    <span class="bi">CommRing</span>.pair_neg_pair (<span class="bi">dot</span> u w), <span class="bi">Ring</span>.add_zero]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>用展開式：</p>
+    <div class="math-block">$$
+  |u+w|^2 = |u|^2 + 2(u\cdot w) + |w|^2, \qquad
+  |u-w|^2 = |u|^2 - 2(u\cdot w) + |w|^2.
+  $$</div>
+    <p>相加，交叉項相消。</p>
+
+    <details class="lean">
+<summary>對照：內積平方展開<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_add_self</span> (u w : <span class="bi">Point</span>) :
+    <span class="bi">dot</span> (u + w) (u + w)
+      = <span class="bi">dot</span> u u + (<span class="bi">dot</span> u w + <span class="bi">dot</span> u w) + <span class="bi">dot</span> w w := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">dot_add_left</span> u w (u + w), <span class="bi">dot_add_right</span> u u w, <span class="bi">dot_add_right</span> w u w,
+    <span class="bi">dot_comm</span> w u]
+  <span class="kw">rw</span> [add_assoc (<span class="bi">dot</span> u u) (<span class="bi">dot</span> u w) (<span class="bi">dot</span> u w + <span class="bi">dot</span> w w),
+    ← add_assoc (<span class="bi">dot</span> u w) (<span class="bi">dot</span> u w) (<span class="bi">dot</span> w w),
+    ← add_assoc (<span class="bi">dot</span> u u) (<span class="bi">dot</span> u w + <span class="bi">dot</span> u w) (<span class="bi">dot</span> w w)]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的用處：矩形</div>
+      <p>如果 $u \perp w$（平行四邊形是矩形），那麼
+      $|u+w|^2 = |u|^2 + |w|^2$（畢氏），
+      代入平行四邊形定理得 $2(|u|^2+|w|^2) = 2|u|^2+2|w|^2$——自動成立。</p>
+      <p>反過來，平行四邊形定理加上畢氏定理，就給出
+      <strong>對角線平方和 = 2（對邊平方和）</strong>這個常見的公式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>垂直</strong> $\iff$ 內積為零（不需要角度）。</li>
+      <li><strong>畢氏定理</strong>：垂直 $\Rightarrow$ 距離平方相加。</li>
+      <li><strong>逆畢氏</strong>：距離平方相加 $\Rightarrow$ 垂直。兩者等價。</li>
+      <li><strong>平行四邊形定理</strong>：$|u+w|^2+|u-w|^2 = 2|u|^2+2|w|^2$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>共線</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>餘弦定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html" class="active"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

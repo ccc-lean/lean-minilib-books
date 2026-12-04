@@ -1,0 +1,119 @@
+<section class="sec" id="s1">
+  <h2>3.1 從下連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一點一點加起來的集合」，它的測度是加起來的極限。</p>
+
+    {{lean:mc_file_head|對照：MeasureCont.lean 的檔頭}}
+
+    <div class="box thm">
+      <div class="hd">定理（由下連續 / continuity from below）</div>
+      <p>若 $(A_n)$ 可測且遞增（$A_n\subseteq A_{n+1}$），則</p>
+      <div class="math-block">$$\mu(A_n)\longrightarrow\mu\Bigl(\bigcup_n A_n\Bigr).$$</div>
+    </div>
+
+    {{lean:mc_tendsTo_mono|對照：由下連續}}
+
+    <h3>證明的 idea：把遞增列「分層」</h3>
+    <p>定義<strong>層</strong> $D_0 = A_0$、$D_{n+1} = A_{n+1}\setminus A_n$：</p>
+
+    {{lean:mc_disjointed|對照：分層（遞增列的增量）}}
+
+    <p>這三個性質是關鍵：</p>
+
+    <div class="box thm">
+      <div class="hd">引理</div>
+      <p>若 $(A_n)$ 遞增，則 $(D_n)$ <strong>兩兩不交</strong>，
+      且 $\bigcup_n D_n = \bigcup_n A_n$。</p>
+    </div>
+
+    {{lean:mc_pairwise_disjointed|對照：各層兩兩不交}}
+
+    {{lean:mc_iunion_disjointed|對照：分層不改變聯集}}
+
+    {{lean:mc_disjointed_subset|對照：每一層含於對應的集合}}
+
+    <p>而由可數可加與差集公式，得到<strong>部分和恆等式</strong>：</p>
+
+    {{lean:mc_partialsum_disjointed|對照：部分和等於 μ(Aₙ)}}
+
+    <div class="box note">
+      <div class="hd">這個證明的結構</div>
+      <p>「遞增列」$\to$「兩兩不交的層」$\to$「部分和 = $\mu(A_n)$」$\to$「取極限」。</p>
+      <p><strong>分層</strong>是測度論的基本技巧：任何遞增列都可以拆成互不相交的增量，
+      而測度恰好對增量可加。</p>
+    </div>
+
+    {{lean:mc_disjointed_meas|對照：各層可測}}
+
+    {{lean:mc_mono_of_succ|對照：遞增列的單調性}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 從上連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（由上連續 / continuity from above）</div>
+      <p>若 $(A_n)$ 可測且遞減（$A_{n+1}\subseteq A_n$），則</p>
+      <div class="math-block">$$\mu(A_n)\longrightarrow\mu\Bigl(\bigcap_n A_n\Bigr).$$</div>
+    </div>
+
+    {{lean:mc_tendsTo_anti|對照：由上連續}}
+
+    <h3>證明的 idea：取補集</h3>
+    <p>遞減的 $(A_n)$ 的補集 $(A_n^c)$ 是<strong>遞增</strong>的。
+    於是對 $(A_n^c)$ 用由下連續，再用補集公式換算回來。</p>
+
+    {{lean:mc_compl_iinter|對照：De Morgan 律（可數版）}}
+
+    {{lean:mc_measure_compl|對照：補集公式}}
+
+    <div class="box note">
+      <div class="hd">補集公式</div>
+      <p>$$\mu(A^c) = \mu(X) - \mu(A).$$</p>
+      <p>這是「機率的補集公式」的推廣——當 $\mu(X)=1$ 時就變成 $P(A^c)=1-P(A)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 可數次可加 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可數次可加）</div>
+      <p>若 $\sum_n\mu(A_n) = S$，則</p>
+      <div class="math-block">$$\mu\Bigl(\bigcup_n A_n\Bigr)\le S.$$</div>
+    </div>
+
+    {{lean:mc_iunion_le|對照：可數次可加性}}
+
+    <h3>證明的 idea</h3>
+    <p>取<strong>有限部分聯集</strong> $B_n = A_0\cup\cdots\cup A_n$：</p>
+
+    {{lean:mc_accum|對照：有限部分聯集}}
+
+    <p>$(B_n)$ 是遞增的，而且 $\bigcup_n B_n = \bigcup_n A_n$。
+    由有限可加，$\mu(B_n)\le\sum_{k\le n}\mu(A_k)$；
+    再用由下連續取極限，就得到結論。</p>
+
+    <div class="box note">
+      <div class="hd">「次可加」與「可加」的差別</div>
+      <p>可數可加要求集合<strong>兩兩不交</strong>；
+      次可加則對<strong>任意</strong>集合成立，但方向是 $\le$。</p>
+      <p>兩者都是常用的估計工具：想證明某個聯集的測度不大，
+      就用次可加把它拆開。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>由下連續</strong>：遞增列 $\mu(A_n)\to\mu(\bigcup A_n)$——用「分層」證。</li>
+      <li><strong>由上連續</strong>：遞減列 $\mu(A_n)\to\mu(\bigcap A_n)$——取補集。</li>
+      <li><strong>可數次可加</strong>：$\mu(\bigcup A_n)\le\sum\mu(A_n)$——用有限部分聯集 + 由下連續。</li>
+      <li>「分層」是測度論的基本技巧。</li>
+    </ul>
+  </div>
+</section>

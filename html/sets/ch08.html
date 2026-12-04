@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　可數性 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="可數的定義、乘積可數、可數個可數集的併">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 8 章　可數性</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 可數的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「能排成一列」——用單射來表達。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可數）</div>
+      <p>類型 $\alpha$ 是 <strong>可數</strong>的，若存在單射 $f:\alpha\to\mathbb{N}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數的定義<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Countable</span> (α : Type u) : Prop := ∃ f : α → Nat, <span class="bi">Function</span>.<span class="bi">Injective</span> f</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼用「單射」而不是「雙射」</div>
+      <p>因為 $\mathbb{N}$ 本身就是「可數」的原型。
+      若 $\alpha$ 能單射進 $\mathbb{N}$，就說它「不比 $\mathbb{N}$ 大」。</p>
+      <p>而「可數」（countable）這個詞在有些文獻裡指「<strong>有限或</strong>可數無窮」——
+      本庫用 <code>Countable</code> 指「可數無窮」這個比較精確的意思。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\mathbb{N}$ 與 $\mathbb{Z}$ 都是可數的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：N 可數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">countable_nat</span> : <span class="bi">Countable</span> Nat := ⟨<span class="kw">fun</span> n =&gt; n, <span class="kw">fun</span> _ _ h =&gt; h⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Z 可數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">countable_int</span> : <span class="bi">Countable</span> Int := ⟨<span class="bi">zigzag</span>, <span class="bi">zigzag_bijective</span>.left⟩</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（「之字形」編號）</div>
+      <p>$$\mathrm{zigzag}(n) = \begin{cases}2n &amp; n\ge0,\\ -2n-1 &amp; n&lt;0.\end{cases}$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：「之字形」編號<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">zigzag</span> : Int → Nat
+  | Int.ofNat n =&gt; <span class="num">2</span> * n
+  | Int.negSucc n =&gt; <span class="num">2</span> * n + <span class="num">1</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Z ≅ N<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">zigzag_bijective</span> : <span class="bi">Fn</span>.<span class="bi">Bijective</span> <span class="bi">zigzag</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> x y h =&gt; ?_, <span class="kw">fun</span> n =&gt; ?_⟩
+  · <span class="kw">cases</span> x &lt;;&gt; <span class="kw">cases</span> y &lt;;&gt; <span class="kw">simp</span> only [<span class="bi">zigzag</span>] <span class="kw">at</span> h
+    all_goals first | (congr <span class="num">1</span>; <span class="kw">omega</span>) | <span class="kw">omega</span>
+  · rcases Nat.mod_two_eq_zero_or_one n <span class="kw">with</span> h | h
+    · <span class="kw">exact</span> ⟨Int.ofNat (n / <span class="num">2</span>), <span class="kw">by</span> <span class="kw">show</span> <span class="num">2</span> * (n / <span class="num">2</span>) = n; <span class="kw">omega</span>⟩
+    · <span class="kw">exact</span> ⟨Int.negSucc (n / <span class="num">2</span>), <span class="kw">by</span> <span class="kw">show</span> <span class="num">2</span> * (n / <span class="num">2</span>) + <span class="num">1</span> = n; <span class="kw">omega</span>⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「之字形」編號</div>
+      <p>把整數排成 $0,-1,1,-2,2,-3,3,\dots$，
+    再編號為 $0,1,2,3,4,5,\dots$。</p>
+      <p>這說明「$+\infty$ 個」和「$\aleph_0$ 個」是<strong>同一個</strong>大小——
+    這是初等直覺最反直覺的地方。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 可數性的運算 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（乘積可數）</div>
+      <p>若 $\alpha$ 與 $\beta$ 可數，則 $\alpha\times\beta$ 可數。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數集的乘積可數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">countable_prod</span> {α β : Type u} (hα : <span class="bi">Countable</span> α) (hβ : <span class="bi">Countable</span> β) :
+    <span class="bi">Countable</span> (α × β) := <span class="kw">by</span>
+  obtain ⟨f, hf⟩ := hα
+  obtain ⟨g, hg⟩ := hβ
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> x =&gt; <span class="bi">pair</span> (f x.<span class="num">1</span>, g x.<span class="num">2</span>), <span class="kw">fun</span> x y h =&gt; ?_⟩
+  <span class="kw">have</span> h' := <span class="bi">pair_injective</span> h
+  <span class="kw">simp</span> only [Prod.mk.injEq] <span class="kw">at</span> h'
+  <span class="kw">exact</span> Prod.ext (hf h'.<span class="num">1</span>) (hg h'.<span class="num">2</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明需要 Cantor 配對函數</div>
+      <p>若 $f:\alpha\to\mathbb{N}$ 與 $g:\beta\to\mathbb{N}$ 是單射，
+      則 $(x,y)\mapsto \mathrm{pair}(f(x),g(y))$ 是 $\alpha\times\beta\to\mathbb{N}$ 的單射。</p>
+      <p>這裡 $\mathrm{pair}$ 就是下一章的主題。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（可數集）</div>
+      <p>集合 $s\subseteq\alpha$ 是<strong>可數</strong>的，若存在 $f:\alpha\to\mathbb{N}$
+      在 $s$ 上是單射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數集的定義<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">CountableSet</span> {α : Type u} (s : <span class="bi">Set</span> α) : Prop :=
+  ∃ f : α → Nat, ∀ x y, x ∈ s → y ∈ s → f x = f y → x = y</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（可數個可數集的併仍可數）</div>
+      <p>若 $(S_i)_{i\in\mathbb{N}}$ 每個都可數，則 $\bigcup_i S_i$ 可數。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可數個可數集的併仍可數<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">countable_iUnion</span> {α : Type u} (<span class="bi">S</span> : Nat → <span class="bi">Set</span> α) (h : ∀ i, <span class="bi">CountableSet</span> (<span class="bi">S</span> i)) :
+    <span class="bi">CountableSet</span> (<span class="kw">fun</span> x =&gt; ∃ i, x ∈ <span class="bi">S</span> i) := <span class="kw">by</span>
+  <span class="kw">let</span> f := <span class="kw">fun</span> i =&gt; <span class="bi">Classical</span>.choose (h i)
+  <span class="kw">have</span> hf := <span class="kw">fun</span> i =&gt; <span class="bi">Classical</span>.choose_spec (h i)
+  <span class="kw">let</span> idx := <span class="kw">fun</span> x =&gt; <span class="kw">if</span> hx : ∃ i, x ∈ <span class="bi">S</span> i <span class="kw">then</span> <span class="bi">Classical</span>.choose hx <span class="kw">else</span> <span class="num">0</span>
+  <span class="kw">have</span> hidx : ∀ x (hx : ∃ i, x ∈ <span class="bi">S</span> i), x ∈ <span class="bi">S</span> (idx x) := <span class="kw">fun</span> x hx =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> x ∈ <span class="bi">S</span> (<span class="kw">if</span> hx : ∃ i, x ∈ <span class="bi">S</span> i <span class="kw">then</span> <span class="bi">Classical</span>.choose hx <span class="kw">else</span> <span class="num">0</span>)
+    <span class="kw">simp</span> only [hx, ↓reduceDIte]; <span class="kw">exact</span> <span class="bi">Classical</span>.choose_spec hx
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> x =&gt; <span class="bi">pair</span> (idx x, f (idx x) x), <span class="kw">fun</span> x y hx hy hxy =&gt; ?_⟩
+  <span class="kw">have</span> h' := <span class="bi">pair_injective</span> hxy
+  <span class="kw">simp</span> only [Prod.mk.injEq] <span class="kw">at</span> h'
+  <span class="kw">have</span> hy' := hidx y hy
+  <span class="kw">have</span> h2 := h'.<span class="num">2</span>
+  <span class="kw">rw</span> [← h'.<span class="num">1</span>] <span class="kw">at</span> hy' h2
+  <span class="kw">exact</span> hf (idx x) x y (hidx x hx) hy' h2</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理用了<strong>選擇公理</strong></div>
+      <p>證明要對每個 $i$ <strong>挑出</strong>一個單射 $f_i$，
+      並對每個 $x$ 挑出它所屬的那個 $i$。</p>
+      <p>這正是「選擇公理」的用法——
+      它說：有一族非空集合時，可以<strong>同時</strong>從每個裡挑一個元素。</p>
+      <p>在 ZF（不含選擇公理）裡這個定理<strong>不成立</strong>。
+      Lean 的核心庫<strong>包含</strong>選擇公理（作為 `Classical.choice`）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>把 $x$ 編號為 $\mathrm{pair}(\text{它屬於哪個 } S_i,\ \text{它在 } S_i \text{ 裡的編號})$。</p>
+      <p>這個「兩層編號」的想法正是下一章 Cantor 配對函數的應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可數</strong> = 存在到 $\mathbb{N}$ 的<strong>單射</strong>。</li>
+      <li>$\mathbb{N}$、$\mathbb{Z}$ 可數（「之字形」編號）。</li>
+      <li><strong>乘積可數</strong>（用 Cantor 配對）。</li>
+      <li><strong>可數個可數集的併仍可數</strong>——需要<strong>選擇公理</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>Schröder–Bernstein 定理</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>Cantor 配對函數</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html" class="active"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

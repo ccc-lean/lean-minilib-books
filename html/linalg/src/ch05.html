@@ -1,0 +1,134 @@
+<section class="sec" id="s1">
+  <h2>5.1 交錯性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩列相同，行列式為零。</p>
+
+    <div class="box def">
+      <div class="hd">定義（交錯）</div>
+      <p>函數 $D$ 是<strong>交錯</strong>的，若任意兩列相同時 $D = 0$。</p>
+    </div>
+
+    {{lean:dm_alternating|對照：交錯性的定義}}
+
+    {{lean:dt_det_update_row_add|對照：行列式對一列的可加性}}
+
+    <div class="box thm">
+      <div class="hd">定理（交錯性）</div>
+      <p>若 $A$ 的第 $p$ 列與第 $q$ 列相同（$p\ne q$），則 $\det A = 0$。</p>
+    </div>
+
+    {{lean:dt_det_eq_zero_of_rows_eq|對照：交錯性（兩列相同為零）}}
+
+    <div class="box note">
+      <div class="hd">這個定理的證明有多難？</div>
+      <p>比看上去難。關鍵的子情形是「第 $0$ 列與第 $1$ 列相同」：</p>
+    </div>
+
+    {{lean:dt_det_eq_zero_of_row01|對照：前兩列相同 ⇒ 行列式為零}}
+
+    <div class="box note">
+      <div class="hd">為什麼要用「配對消去」</div>
+      <p>沿第 $0$、$1$ 列<strong>展開兩次</strong>，得到雙重和 $\sum_j\sum_l F(j,l)$，
+      其中 $F$ 反對稱（$F(j,l) = -F(l,j)$）且對角線為零（$F(j,j) = 0$）。</p>
+      <p>把 $(j,l)$ 與 $(l,j)$ 配對，兩者相消——<strong>不需要除以 2</strong>。</p>
+    </div>
+
+    {{lean:dt_sumFin_sumFin_antisymm|對照：反對稱雙重和的配對消去}}
+
+    <div class="box note">
+      <div class="hd">為什麼這個技術細節很重要</div>
+      <p>常見的「$2S = 0 \Rightarrow S = 0$」在<strong>特徵 2</strong>的環上是<strong>錯的</strong>
+      （例如 $\mathbb{Z}/2\mathbb{Z}$）。</p>
+      <p>本庫用配對消去，所以整個交錯性理論在<strong>任意交換環</strong>上都成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 交換兩列變號 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（交換列）</div>
+      <p><code>swapRows A p q</code>：交換 $A$ 的第 $p$ 與第 $q$ 列。</p>
+    </div>
+
+    {{lean:dt_swapRows|對照：交換兩列}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $p\ne q$，則</p>
+      <div class="math-block">$$\det\bigl(\mathrm{swapRows}\,A\,p\,q\bigr) = -\det A.$$</div>
+    </div>
+
+    {{lean:dt_det_swapRows|對照：交換兩列使行列式變號}}
+
+    <h3>證明的 idea</h3>
+    <p>這個定理只需要<strong>多線性</strong>（還不需要交錯性），證明非常漂亮：</p>
+    <div class="math-block">$$
+  0 = D(w+w,\, w+w) = D(w,w) + D(w,w) + D(w,w) + D(w,w) = D(u,v)+D(v,u).
+  $$</div>
+    <p>（用 $D(w,w)=0$ 兩次，以及 $D$ 的雙線性。）
+    所以 $D(v,u) = -D(u,v)$。</p>
+
+    {{lean:dt_det_swapRows_of_alt|對照：多線性 ⇒ 交換兩列變號}}
+
+    <div class="box note">
+      <div class="hd">「兩列相同為零」其實是「交換變號」的推論</div>
+      <p>在<strong>特徵 2</strong>的環裡，$-1 = 1$，所以「交換變號」退化成「交換不變」——
+      這正好和「兩列相同為零」相容（因為 $\det A = -\det A = \det A$ 加上別的推論才給出零）。</p>
+      <p>本庫的順序是：先證交錯性（兩列相同為零），再證交換變號。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 列運算不變 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把某列的倍數加到另一列」不影響行列式。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $p\ne q$，則</p>
+      <div class="math-block">$$\det\bigl(\dots,\, A_p + c\,A_q,\, \dots\bigr) = \det A.$$</div>
+    </div>
+
+    {{lean:dt_det_add_mul_row|對照：列運算不改變行列式}}
+
+    <p>更一般地，對任何<strong>多線性交錯</strong>的函數 $D$ 都成立：</p>
+
+    {{lean:dm_ml_add_mul_row|對照：列運算不變（多線性版）}}
+
+    <div class="box note">
+      <div class="hd">這是「高斯消元」的合法性</div>
+      <p>用初等列變換把矩陣化成<strong>上三角</strong>，是解線性方程組的標準方法。
+      而這條定理說明：這些變換<strong>不改變行列式</strong>
+      （嚴格地說：加倍數不變；換位變號；某列乘 $c$ 則行列式乘 $c$）。</p>
+      <p>所以：$\det(\text{化簡後的矩陣}) = \det(\text{原矩陣})$，只要記得把換位與倍乘的因子算回去。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的抽象化</div>
+      <p>第 5 章把「多線性」與「交錯」<strong>抽成兩個命題</strong>：</p>
+    </div>
+
+    {{lean:dm_multilinear|對照：多線性的定義}}
+
+    {{lean:dm_alternating|對照：交錯性的定義}}
+
+    <p>然後所有推論都對<strong>任何</strong>多線性交錯函數成立：</p>
+
+    {{lean:dm_ml_swap|對照：交換兩列變號（多線性版）}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>交錯性</strong>：兩列相同 ⇒ 行列式為零（用配對消去，不除以 2）。</li>
+      <li><strong>交換兩列變號</strong>：只需多線性即可證（$0 = D(w+w,w+w)$）。</li>
+      <li><strong>列運算不變</strong>：某列加上另一列的 $c$ 倍，行列式不變。</li>
+      <li>本庫把多線性與交錯抽象成 <code>Multilinear</code>、<code>Alternating</code> 兩個命題。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,120 @@
+<section class="sec" id="s1">
+  <h2>7.1 定理敘述 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「大小相同」的一個非常優雅的刻劃。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Schröder–Bernstein）</div>
+      <p>若 $f:\alpha\to\beta$ 與 $g:\beta\to\alpha$ 都是<strong>單射</strong>，
+      則存在<strong>雙射</strong> $h:\alpha\to\beta$。</p>
+    </div>
+
+    {{lean:sth_schroeder_bernstein|對照：Schröder–Bernstein 定理}}
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理不平凡</div>
+      <p>它說：只要你能「兩邊都塞得進去」，就一定有一個精確的一一對應。</p>
+      <p>而在<strong>無窮</strong>的情況下，「塞得進去」與「剛好一樣大」並不等價——
+      這在集合論裡是深刻的事（它區分了 $\aleph_0$ 與各種無窮基數）。</p>
+      <p>本庫的證明用了<strong>最小不動點</strong>：把問題化成一个固定點問題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 證明的 idea：化成固定點問題 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p>證明的策略是：找一個集合 $S\subseteq\alpha$，
+    使得「$S$ 內的元素用 $f$ 配對，$S$ 外的元素用 $g^{-1}$ 配對」能配得上。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Schröder–Bernstein 用的映射）</div>
+      <p>$$F(S) = \Bigl(g\bigl((f(S))^c\bigr)\Bigr)^c.$$</p>
+    </div>
+
+    {{lean:sth_sbmap|對照：Schröder–Bernstein 用的映射}}
+
+    <div class="box note">
+      <div class="hd">讀懂這個公式</div>
+      <p>$F(S)$ 是「那些<strong>不是</strong> $g$ 把 $(f(S))^c$ 裡的東西帶來的元素」。</p>
+      <p>直覺：$S$ 裡的元素由 $f$ 配對，於是 $f(S)$ 裡的元素已被佔用；
+      $S$ 外的元素要由 $g$ 配對，$g$ 的值域不能落在 $f(S)$ 裡（否則重複）。</p>
+      <p>所以 $S$ 必須滿足：$S^c$ 恰好是那些「可以由 $g$ 配到、且不在 $f(S)$ 裡」的點。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$F$ 是單調的）</div>
+      <p>$F$ 是單調映射。</p>
+    </div>
+
+    {{lean:sth_sbmap_mono|對照：該映射是單調的}}
+
+    <p>單調性來自「像與原像都保持包含」，再套上「補集反序」：</p>
+
+    {{lean:sth_compl_subset_compl|對照：補集反序}}
+
+    <div class="box note">
+      <div class="hd">這裡用到了第 3 章</div>
+      <p>「補集反序」是第 1 章的包含性質的直接推論；
+      「像保持包含」是第 3 章的 <code>image_mono</code>。</p>
+      <p>於是整個證明把三章的內容串了起來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 完成證明 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p>由 Knaster–Tarski（第 6 章），取 $S=\mathrm{lfp}\,F$，則 $F(S)=S$。</p>
+
+    <p>從 $F(S)=S$ 可以推出關鍵性質：</p>
+    <div class="math-block">$$a\notin S \;\Longrightarrow\; \exists b,\ b\notin f(S) \text{ 且 } g(b)=a.$$</div>
+
+    <p>也就是說：每個 $S$ 外的元素 $a$，都能由某個 $b$ 經 $g$ 配到，
+    而那個 $b$ 不在 $f(S)$ 裡（所以不會與 $S$ 內的元素重複）。</p>
+
+    <p>於是定義</p>
+    <div class="math-block">$$h(a) = \begin{cases}
+    f(a) &amp; a\in S,\\
+    g^{-1}(a) &amp; a\notin S.
+    \end{cases}$$</div>
+
+    <p>證明 $h$ 是雙射需要兩個方向：</p>
+
+    <div class="box note">
+      <div class="hd">單射性</div>
+      <p>分四種情形（$a,a'$ 都在 $S$、都在 $S^c$、一個在一個不在）。
+      關鍵是「$S$ 內的元素用 $f$、$S$ 外的用 $g^{-1}$」這兩條路徑<strong>不會撞</strong>——
+      由 $F(S)=S$ 保證。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">滿射性</div>
+      <p>給定 $b$：若 $b\in f(S)$，取 $a\in S$ 使 $f(a)=b$；
+      否則 $g(b)\notin S$（由 $F(S)=S$），取 $a=g(b)$，
+      用 $g$ 的單射性得 $h(a)=b$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">整個證明的策略</div>
+      <p><strong>把「存在雙射」化成「存在不動點」</strong>——
+      而不動點由 Knaster–Tarski 保證存在。</p>
+      <p>這是一個非常典型的策略：
+      當一個問題的解「難以直接構造」時，
+      把它化成一個有唯一性定理的固定點問題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Schröder–Bernstein</strong>：兩個方向的單射 $\Rightarrow$ 存在雙射。</li>
+      <li>證明：構造單調映射 $F(S)=\bigl(g((f(S))^c)\bigr)^c$，
+      取其最小不動點 $S$。</li>
+      <li>在 $S$ 上用 $f$、在 $S^c$ 上用 $g^{-1}$ 拼出雙射。</li>
+      <li>策略：把「存在性」化成「不動點存在性」。</li>
+    </ul>
+  </div>
+</section>

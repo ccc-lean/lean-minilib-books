@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　餘弦定理 — 幾何學：從座標到定理</title>
+<meta name="description" content="向量形式的餘弦定理、SSS 準則與三角形唯一性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 6 章　餘弦定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 餘弦定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把畢氏定理「推廣」到任意角度。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（餘弦定理，向量形式）</div>
+      <p>$$\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(r,q) - 2\,(p-q)\cdot(r-q).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：餘弦定理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">law_of_cosines</span> (p q r : <span class="bi">Point</span>) :
+    <span class="bi">distSq</span> p r = <span class="bi">distSq</span> p q + <span class="bi">distSq</span> r q - <span class="num">2</span> * <span class="bi">dot</span> (<span class="bi">subP</span> p q) (<span class="bi">subP</span> r q) := <span class="kw">by</span>
+  <span class="kw">show</span> sq (p.<span class="num">1</span> - r.<span class="num">1</span>) + sq (p.<span class="num">2</span> - r.<span class="num">2</span>)
+    = sq (p.<span class="num">1</span> - q.<span class="num">1</span>) + sq (p.<span class="num">2</span> - q.<span class="num">2</span>) + (sq (r.<span class="num">1</span> - q.<span class="num">1</span>) + sq (r.<span class="num">2</span> - q.<span class="num">2</span>))
+      - <span class="num">2</span> * ((p.<span class="num">1</span> - q.<span class="num">1</span>) * (r.<span class="num">1</span> - q.<span class="num">1</span>) + (p.<span class="num">2</span> - q.<span class="num">2</span>) * (r.<span class="num">2</span> - q.<span class="num">2</span>))
+  <span class="kw">rw</span> [<span class="bi">sq_sub_sub</span> p.<span class="num">1</span> q.<span class="num">1</span> r.<span class="num">1</span>, <span class="bi">sq_sub_sub</span> p.<span class="num">2</span> q.<span class="num">2</span> r.<span class="num">2</span>]
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>逐座標用一維的恆等式</p>
+    <div class="math-block">$$(x-z)^2 = (x-y)^2 + (z-y)^2 - 2(x-y)(z-y).$$</div>
+    <p>再把兩個座標的結果加起來。</p>
+
+    <details class="lean">
+<summary>對照：一維平方差公式<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sq_sub_sub</span> (x y z : <span class="bi">Real</span>) :
+    sq (x - z) = sq (x - y) + sq (z - y) - <span class="num">2</span> * ((x - y) * (z - y)) := <span class="kw">by</span>
+  <span class="kw">simp</span> only [sq]
+  <span class="kw">rw</span> [two_eq]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">和教科書版本的關係</div>
+      <p>把 $(p-q)\cdot(r-q)$ 寫成 $|p-q|\,|r-q|\cos\theta$，就得到教科書上的樣子：</p>
+      <div class="math-block">$$c^2 = a^2 + b^2 - 2ab\cos\theta.$$</div>
+      <p>本庫的版本<strong>沒有角度</strong>——因為角度需要 $\arccos$，
+      而本庫沒有反三角函數。向量版本是它的「更原始」版本。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">畢氏定理是餘弦定理的特例</div>
+      <p>當 $\theta = 90^\circ$ 時 $\cos\theta = 0$，餘弦定理就退化為畢氏定理。
+      在向量版本裡：當 $(p-q)\cdot(r-q)=0$ 時，交叉項消失，正是畢氏定理。</p>
+      <p>這說明本庫的兩條定理是<strong>同一個式子的兩個版本</strong>，
+      而不是兩件獨立的事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 三邊決定三角形 <span class="tag">應用</span></h2>
+  <div class="body">
+    <p class="lead">SSS 準則：知道三邊，就知道整個三角形。</p>
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>給定三個正數 $a,b,c$ 且滿足三角不等式，存在三角形的三邊依序為 $a,b,c$。</p>
+    </div>
+
+    <p>更重要的推論是<strong>唯一性</strong>：三邊確定的三角形在<strong>剛體運動</strong>下唯一
+    （也就是：把它翻轉、旋轉、平移之後還是同一個）。</p>
+
+    <div class="box note">
+      <div class="hd">這是「幾何唯一性定理」的原型</div>
+      <p>「三邊決定三角形」是整個幾何學裡最重要的唯一性定理之一。
+      它之所以成立，是因為我們可以：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>把三角形擺成「一邊在水平線上，另一邊在垂直線上」的標準位置；</li>
+        <li>用畢氏定理算出第三個頂點的<strong>兩個座標</strong>（絕對值由勾股定理決定，符號由方向決定）。</li>
+      </ol>
+      <p>所以三角形由三邊<strong>完全決定</strong>，沒有 freedom。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">對比：兩邊與夾角（SAS）</div>
+      <p>兩邊長與夾角也決定三角形——這是<strong>作圖</strong>時的標準方法。
+      而且有漂亮的公式（餘弦定理 rearrange）：</p>
+      <div class="math-block">$$c = \sqrt{a^2+b^2-2ab\cos\theta}.$$</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 餘弦定理的其他用法 <span class="tag">應用</span></h2>
+  <div class="body">
+    <div class="box ex">
+      <div class="hd">例：求角度</div>
+      <p>三角形三邊為 $3,4,5$。求最長邊所對的角 $\theta$：</p>
+      <div class="math-block">$$5^2 = 3^2 + 4^2 - 2\cdot3\cdot4\cos\theta \;\Longrightarrow\; 25 = 25 - 24\cos\theta.$$</div>
+      <p>所以 $\cos\theta = 0$，即 $\theta = 90^\circ$。</p>
+      <p>順帶一提：$3^2+4^2=5^2$，這正是畢氏定理的逆定理——所以三角形是直角三角形。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：中線長公式（第 8 章會正式給出）</div>
+      <p>把餘弦定理用在「三角形被中線分成兩半」的情形，就得到中線長公式——
+      那是第 8 章的主題。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼餘弦定理在向量形式下更好用</div>
+      <p>因為它<strong>不需要先求角度</strong>。
+      很多幾何問題的已知條件是「垂直」（內積為零）或「共線」（外積為零），
+      而不是角度。向量形式的餘弦定理能<strong>直接</strong>接上這些條件。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>餘弦定理（向量形式）</strong>：$|p-r|^2 = |p-q|^2+|r-q|^2 - 2(p-q)\cdot(r-q)$。</li>
+      <li>畢氏定理是它的特例（內積為零時交叉項消失）。</li>
+      <li>向量版本不需要角度，因此能直接接上「垂直」「共線」等條件。</li>
+      <li><strong>SSS 準則</strong>：三邊決定三角形（把它擺成標準位置，用畢氏定理求座標）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>垂直與畢氏定理</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>縮放與相似</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html" class="active"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　均勻模型 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="公理的一個具體模型、n-ary 全機率公式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 7 章　均勻模型</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 均勻模型 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的機率空間：從 $n$ 個東西中等機率地抽一個。</p>
+
+    <details class="lean">
+<summary>對照：DiscreteProb.lean 的檔頭<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">DiscreteProb</span>
+
+把機率公理（`<span class="bi">Prob</span>`）與有限統計（`<span class="bi">Stats</span>`）接起來的離散機率。**本層零公理**。
+
+- **均勻分佈** `<span class="bi">uniformProbSpace</span>`：非空串列上的均勻模型滿足全部機率公理（公理的具體模型）。
+- **n-ary 全機率公式** `<span class="bi">p_total_list</span>`。
+- **期望值** `<span class="bi">expectation</span>` 與其線性性、**<span class="bi">Markov</span> 不等式**、**<span class="bi">Chebyshev</span> 不等式**、
+  平均數平移、變異數的平移與縮放。
+- **二項分布** `<span class="bi">binomPmf</span>`：機率非負、總和為 <span class="num">1</span>（二項式定理）、**期望值 `np`**（`<span class="bi">binom_mean</span>`，用吸收恆等式）、
+  **變異數 `np(<span class="num">1</span> − p)`**（`<span class="bi">binom_var</span>`）、<span class="bi">Chebyshev</span> 不等式、**弱大數法則**（`<span class="bi">weak_lln</span>`、`<span class="bi">weak_lln_tendsTo</span>`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Prob</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Stats</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Binomial</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Sequence</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（均勻機率）</div>
+      <p>$$\mathrm{uniform}(x_1,\dots,x_n;\ A) = \frac{\#\{x_i \in A\}}{n}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：均勻機率的定義<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">uniform</span> (xs : List α) (s : <span class="bi">Set</span> α) : <span class="bi">Real</span> :=
+  natCast (<span class="bi">setFilter</span> s xs).length / natCast xs.length</code></pre>
+</details>
+
+    <p>用「過濾器」來實作「計數」：</p>
+
+    <details class="lean">
+<summary>對照：過濾器<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">setFilter</span> (s : <span class="bi">Set</span> α) : List α → List α
+  | [] =&gt; []
+  | x :: xs =&gt; <span class="kw">if</span> s x <span class="kw">then</span> x :: <span class="bi">setFilter</span> s xs <span class="kw">else</span> <span class="bi">setFilter</span> s xs</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">核心引理</div>
+      <p>若 $s,t$ 不相交，則「同時屬於 $s\cup t$ 的元素個數」
+      = 「屬於 $s$ 的個數」+ 「屬於 $t$ 的個數」。</p>
+      <p>這正是<strong>計數版的可加性</strong>——它是均勻模型滿足機率公理的關鍵。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：計數在不相交聯集上可加<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">length_setFilter_union</span> {s t : <span class="bi">Set</span> α} (hd : <span class="bi">Set</span>.<span class="bi">Disjoint</span> s t) (xs : List α) :
+    (<span class="bi">setFilter</span> (s ∪ t) xs).length
+      = (<span class="bi">setFilter</span> s xs).length + (<span class="bi">setFilter</span> t xs).length := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">rfl</span>
+  | cons x xs ih =&gt;
+    <span class="kw">rw</span> [<span class="bi">setFilter_cons</span>, <span class="bi">setFilter_cons</span>, <span class="bi">setFilter_cons</span>,
+      <span class="kw">show</span> (s ∪ t) x = (s x ∨ t x) <span class="kw">from</span> <span class="kw">rfl</span>]
+    by_cases hs : s x
+    · <span class="kw">have</span> htn : ¬ t x := <span class="kw">fun</span> ht =&gt; hd x ⟨hs, ht⟩
+      <span class="kw">rw</span> [ite_eq_left (<span class="bi">Or</span>.inl hs), ite_eq_left hs, ite_eq_right htn]
+      <span class="kw">simp</span> only [List.length_cons, ih]
+      <span class="kw">omega</span>
+    · by_cases ht : t x
+      · <span class="kw">rw</span> [ite_eq_left (<span class="bi">Or</span>.inr ht), ite_eq_right hs, ite_eq_left ht]
+        <span class="kw">simp</span> only [List.length_cons, ih]
+        <span class="kw">omega</span>
+      · <span class="kw">rw</span> [ite_eq_right (<span class="kw">fun</span> hst =&gt; hst.elim hs ht), ite_eq_right hs, ite_eq_right ht, ih]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{uniform}(\varnothing) = 0, \qquad \mathrm{uniform}(\Omega) = 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：空集的機率為零<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">uniform_empty</span> (xs : List α) : <span class="bi">uniform</span> xs ∅ = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="bi">setFilter</span> ∅ xs).length / natCast xs.length = <span class="num">0</span>
+  <span class="kw">rw</span> [<span class="bi">setFilter_empty</span>]
+  <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) / natCast xs.length = <span class="num">0</span>
+  <span class="kw">rw</span> [<span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：全集的機率為一<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">uniform_full</span> (xs : List α) (hne : xs ≠ []) :
+    <span class="bi">uniform</span> xs <span class="bi">Set</span>.univ = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="bi">setFilter</span> <span class="bi">Set</span>.univ xs).length / natCast xs.length = <span class="num">1</span>
+  <span class="kw">rw</span> [<span class="bi">length_setFilter_univ</span>]
+  <span class="kw">have</span> hpos : <span class="num">0</span> &lt; natCast xs.length := natCast_pos _ (list_length_pos hne)
+  <span class="kw">exact</span> mul_inv_cancel (natCast xs.length) (<span class="bi">Ne</span>.symm hpos.right)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 公理的一個具體模型 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">公理不會互相矛盾嗎？給一個模型看看。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（相對一致性）</div>
+      <p>對任何非空串列 $x_1,\dots,x_n$，「均勻分佈」<strong>滿足所有機率公理</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：均勻模型滿足所有機率公理<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">uniformProbSpace</span> (xs : List α) (hne : xs ≠ []) :
+    <span class="bi">ProbSpace</span> α <span class="kw">where</span>
+  <span class="bi">P</span> := <span class="bi">uniform</span> xs
+  <span class="bi">p_nonneg</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> s
+    <span class="kw">refine</span> mul_nonneg (natCast_nonneg _) ?_
+    <span class="kw">exact</span> le_of_lt (inv_pos (natCast_pos _ (list_length_pos hne)))
+  <span class="bi">p_empty</span> := <span class="bi">uniform_empty</span> xs
+  <span class="bi">p_full</span> := <span class="bi">uniform_full</span> xs hne
+  <span class="bi">p_add</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> s t hd
+    <span class="kw">show</span> natCast (<span class="bi">setFilter</span> s xs).length * inv (natCast xs.length)
+        + natCast (<span class="bi">setFilter</span> t xs).length * inv (natCast xs.length)
+      = natCast (<span class="bi">setFilter</span> (s ∪ t) xs).length * inv (natCast xs.length)
+    <span class="kw">rw</span> [<span class="bi">length_setFilter_union</span> hd, natCast_add, <span class="bi">Ring</span>.right_distrib]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理在做什麼</div>
+      <p>它<strong>構造</strong>了一個 <code>ProbSpace</code> 的實例。
+      這件事的意義是：公理不是互相矛盾的一堆假設——
+      它們有<strong>模型</strong>，而這個模型正是我們最熟悉的「等機率抽樣」。</p>
+      <p>在邏輯上，這叫做「公理系統的<strong>相對一致性</strong>」：
+      只要公理有模型，它就不可能推出矛盾。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">注意：模型只是「一個」模型</div>
+      <p>均勻分佈只是<strong>其中一個</strong>模型。真正的機率空間可以有多得多——
+      不均勻的、連續的、無限的。</p>
+      <p>但無論如何，第 1～6 章的定理對<strong>所有</strong>模型都成立——
+      因為它們都是從公理推出來的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 n-ary 全機率公式 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">把兩個的版本推廣到任意多個。</p>
+
+    <div class="box def">
+      <div class="hd">定義（串列版兩兩不交）</div>
+      <p>串列 $t_1,\dots,t_m$ 兩兩不交，若任兩項互不相交。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：串列版兩兩不交<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">PairwiseDisjoint</span> : List (<span class="bi">Set</span> Ω) → Prop
+  | [] =&gt; True
+  | t :: ts' =&gt; (∀ s' ∈ ts', <span class="bi">Disjoint</span> t s') ∧ <span class="bi">PairwiseDisjoint</span> ts'</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（n-ary 全機率公式）</div>
+      <p>若 $t_1,\dots,t_m$ 兩兩不交且 $\bigcup t_i = \Omega$，則</p>
+      <div class="math-block">$$P(s) = \sum_{i=1}^{m} P(s\cap t_i).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：n-ary 全機率公式（相對形式）<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_total_list</span> (s : <span class="bi">Set</span> Ω) (ts : List (<span class="bi">Set</span> Ω)) (hdisj : <span class="bi">PairwiseDisjoint</span> ts) :
+    <span class="bi">P</span> (s ∩ ts.foldr (· ∪ ·) ∅) = listSum (ts.map <span class="kw">fun</span> t =&gt; <span class="bi">P</span> (s ∩ t)) := <span class="kw">by</span>
+  <span class="kw">induction</span> ts <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">show</span> <span class="bi">P</span> (s ∩ ∅) = listSum []
+    <span class="kw">rw</span> [inter_empty, <span class="bi">p_empty</span>]
+    <span class="kw">rfl</span>
+  | cons t ts ih =&gt;
+    <span class="kw">have</span> hdisj2 : (∀ s' ∈ ts, <span class="bi">Disjoint</span> t s') ∧ <span class="bi">PairwiseDisjoint</span> ts := hdisj
+    <span class="kw">have</span> hd : <span class="bi">Disjoint</span> (s ∩ t) (s ∩ (ts.foldr (· ∪ ·) ∅)) := <span class="kw">by</span>
+      <span class="kw">intro</span> a hpair
+      <span class="kw">have</span> h1 : a ∈ s ∧ a ∈ t := hpair.left
+      <span class="kw">have</span> h2 : a ∈ s ∧ a ∈ ts.foldr (· ∪ ·) ∅ := hpair.right
+      <span class="kw">cases</span> <span class="bi">mem_foldr_union</span> a ts h2.right <span class="kw">with</span>
+      | <span class="kw">intro</span> t' ht' =&gt;
+        <span class="kw">have</span> hd' : <span class="bi">Set</span>.<span class="bi">Disjoint</span> t t' := hdisj2.left t' ht'.left
+        <span class="kw">exact</span> hd' a ⟨h1.right, ht'.right⟩
+    <span class="kw">rw</span> [List.foldr_cons, inter_distrib_left,
+      ← <span class="bi">p_add</span> (s ∩ t) (s ∩ (ts.foldr (· ∪ ·) ∅)) hd, ih hdisj2.right,
+      List.map_cons, listSum]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：n-ary 全機率公式<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_total_list_univ</span> (s : <span class="bi">Set</span> Ω) (ts : List (<span class="bi">Set</span> Ω))
+    (hdisj : <span class="bi">PairwiseDisjoint</span> ts) (hcov : ts.foldr (· ∪ ·) ∅ = univ) :
+    <span class="bi">P</span> s = listSum (ts.map <span class="kw">fun</span> t =&gt; <span class="bi">P</span> (s ∩ t)) := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : <span class="bi">P</span> s = <span class="bi">P</span> (s ∩ univ) := <span class="kw">by</span> <span class="kw">rw</span> [inter_univ]
+  <span class="kw">rw</span> [h1, ← hcov]
+  <span class="kw">exact</span> <span class="bi">p_total_list</span> s ts hdisj</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個推廣的意義</div>
+      <p>有了它，「已知某個原因」的問題就能<strong>系統性地</strong>拆解：
+      把所有可能的原因列成一個分割，然後逐項加權。</p>
+      <p>這正是第 3 章的貝葉斯定理在實務上的用法：
+      <strong>假設後驗機率的分布是有限個原因</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>均勻模型</strong>：$P(A) = \#A / n$。</li>
+      <li>計數在不相交聯集上可加（<code>length_setFilter_union</code>）。</li>
+      <li>均勻分佈<strong>滿足所有機率公理</strong> → 公理系統相對一致。</li>
+      <li><strong>n-ary 全機率公式</strong>：$P(s)=\sum_i P(s\cap t_i)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>測度與可數可加性</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>期望值與不等式</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html" class="active"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

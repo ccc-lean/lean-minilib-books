@@ -1,0 +1,136 @@
+<section class="sec" id="s1">
+  <h2>3.1 距離平方 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「距離」的第一個版本：平方根還沒出現。</p>
+
+    <div class="box def">
+      <div class="hd">定義（距離平方）</div>
+      <p>$$\mathrm{distSq}(p,q) = (p_1-q_1)^2 + (p_2-q_2)^2.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{distSq}(p,p) = 0, \qquad \mathrm{distSq}(p,q) = \mathrm{distSq}(q,p), \qquad
+      \mathrm{distSq}(p,q) \ge 0.$$</p>
+    </div>
+
+    <p>第三條（<strong>非負性</strong>）來自「平方非負」——這是第 2 章微積分書裡
+    <a href="../calculus/ch02.html">實數的公理</a>給的：$x^2 \ge 0$ 恆成立。</p>
+
+    {{lean:geo_distSq_nonneg|對照：距離平方非負}}
+
+    <div class="box thm">
+      <div class="hd">定理（距離平方為零 $\iff$ 兩點相同）</div>
+      <p>$\mathrm{distSq}(p,q) = 0 \iff p = q$。</p>
+    </div>
+    <p>證明的 idea：兩個平方都非負，和為零表示兩個都為零，於是兩個座標分別相等。</p>
+
+    {{lean:geo_distSq_eq_zero_iff|對照：距離平方為零當且僅當兩點相同}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 真正的距離 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">開方，得到真正的距離。</p>
+
+    <div class="box def">
+      <div class="hd">定義（距離）</div>
+      <p>$$\mathrm{dist}(p,q) = \sqrt{\mathrm{distSq}(p,q)}.$$</p>
+    </div>
+
+    {{lean:geo_dist|對照：距離的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{dist}(p,q) \ge 0, \qquad \mathrm{dist}(p,p) = 0, \qquad
+      \mathrm{dist}(p,q) = \mathrm{dist}(q,p), \qquad \mathrm{dist}(p,q) = 0 \iff p = q.$$</p>
+    </div>
+
+    {{lean:geo_dist_eq_zero_iff|對照：距離為零當且僅當兩點相同}}
+
+    <div class="box note">
+      <div class="hd">「距離平方等於距離的平方」</div>
+      <p>$\mathrm{dist}(p,q)^2 = \mathrm{distSq}(p,q)$——這是 $\sqrt{\cdot}$ 與平方之間的關係。
+      有了它，之後就可以在「用平方」和「用距離」之間自由切換。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 三角不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「繞路不會更短」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（三角不等式）</div>
+      <p>$$\mathrm{dist}(p,r) \le \mathrm{dist}(p,q) + \mathrm{dist}(q,r).$$</p>
+    </div>
+
+    <p>這是<strong>所有</strong>距離必備的性質。直覺：從 $p$ 走到 $r$，
+    經過 $q$ 繞了一圈，路程只會更長。</p>
+
+    {{lean:geo_dist_triangle|對照：三角不等式}}
+
+    <h3>證明的 idea</h3>
+    <p>逐座標處理：</p>
+    <div class="math-block">$$
+  p_1 - r_1 = (p_1 - q_1) + (q_1 - r_1).
+  $$</div>
+    <p>對二維的兩個座標各自用一維的三角不等式
+    $|x - z| \le |x-y| + |y-z|$，再用
+    $\sqrt{u+v} \le \sqrt u + \sqrt v$ 合併起來。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理值得單獨提出</div>
+      <p>因為它是<strong>度量</strong>（metric）的核心公理之一。
+      一個函數 $d$ 若滿足（非負性、對稱性、同一性 $d(x,y)=0\iff x=y$、三角不等式），
+      就叫<strong>度量</strong>——它定義了「距離」這個概念本身。</p>
+      <p>第 9 章的塔利斯定理會用到它的等號情形。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">等號情形：共線</div>
+      <p>三角不等式取等號 $\iff$ 三點共線且 $q$ 在 $p$ 與 $r$ 之間。
+      這是「最短路徑是直線」這個直覺的精確版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 距離的四個性質 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p>把上面的結果收集起來：</p>
+
+    <table class="vt">
+      <caption>$\mathrm{dist}$ 是平面上的度量</caption>
+      <thead><tr><th>性質</th><th>內容</th></tr></thead>
+      <tbody>
+        <tr><td>非負性</td><td>$\mathrm{dist}(p,q) \ge 0$</td></tr>
+        <tr><td>同一性</td><td>$\mathrm{dist}(p,q) = 0 \iff p = q$</td></tr>
+        <tr><td>對稱性</td><td>$\mathrm{dist}(p,q) = \mathrm{dist}(q,p)$</td></tr>
+        <tr><td>三角不等式</td><td>$\mathrm{dist}(p,r) \le \mathrm{dist}(p,q)+\mathrm{dist}(q,r)$</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">度量與「距離」的差別</div>
+      <p>在<strong>彎曲</strong>的空間裡，「距離」不一定是這樣的。
+      例如球面上的距離是<strong>大圓弧長</strong>，它的三角不等式依然成立，
+      但「直線距離」在球面上沒有定義——你得繞過去。</p>
+      <p>所以度量是個<strong>可以選擇</strong>的結構，不只是「空間的一部分」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>距離平方：自反、對稱、非負、且 $=0 \iff$ 兩點相同。</li>
+      <li>真距離 $\mathrm{dist} = \sqrt{\mathrm{distSq}}$；$\mathrm{dist}^2 = \mathrm{distSq}$。</li>
+      <li><strong>三角不等式</strong>：$\mathrm{dist}(p,r) \le \mathrm{dist}(p,q)+\mathrm{dist}(q,r)$。</li>
+      <li>這四條合起來說明：$\mathrm{dist}$ 是平面上的<strong>度量</strong>。</li>
+    </ul>
+  </div>
+</section>

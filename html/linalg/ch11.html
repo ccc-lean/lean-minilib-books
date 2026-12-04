@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 章　特徵多項式 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="形式冪級數、截斷求值、χ_A(λ) = det(λI − A)、首一性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 11 章　特徵多項式</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch11.html">第 11 章</a>
+  <a class="btn" href="ch10.html">← 上章</a>
+  <a class="btn" href="ch12.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>11.1 為什麼要有特徵多項式 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">矩陣的冪 $A^k$ 很難算——但它滿足一個二次方程。</p>
+
+    <p>對 $2\times2$ 矩陣，Cayley–Hamilton 定理說：</p>
+    <div class="math-block">$$A^2 - \mathrm{tr}(A)\,A + \det(A)\,I = 0.$$</div>
+    <p>所以任何 $A^k$ 都可以<strong>降次</strong>成 $\alpha A + \beta I$ 的形式。
+    這在計算上極有價值。</p>
+
+    <div class="box note">
+      <div class="hd">推廣的難題</div>
+      <p>對一般的 $n$，我們想要一個類似的「降次公式」。
+      猜測的形式是：存在係數 $c_0,\dots,c_n$ 使</p>
+      <div class="math-block">$$A^n + c_{n-1}A^{n-1}+\cdots+c_0 I = 0.$$</div>
+      <p>那些 $c_i$ 應該是<strong>什麼</strong>？直覺說：$A$ 的「特徵多項式」的係數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 形式冪級數 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">多項式不夠用——我們需要「可以相乘的係數」。</p>
+
+    <details class="lean">
+<summary>對照：CharPoly.lean 的檔頭<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CharPoly</span>
+
+特徵多項式的**求值**與**首一性**。**本層零公理**，依賴 `<span class="bi">CayleyHamilton</span>`。
+
+- **截斷求值** `<span class="bi">ev</span> <span class="bi">N</span> f x = Σ_{k&lt;<span class="bi">N</span>} f_k xᵏ`：對次數夠低的冪級數是環同態（`<span class="bi">ev_mul</span>`、`<span class="bi">ev_add</span>`），
+  因此與行列式交換（`<span class="bi">ev_det</span>`）：`χ_A(λ) = det(λ<span class="bi">I</span> − <span class="bi">A</span>)`（`<span class="bi">ev_charPoly</span>`）。
+- **首一**（`<span class="bi">charPoly_monic</span>`）：`χ_A` 的 `tⁿ` 係數為 <span class="num">1</span>。沿第 <span class="num">0</span> 列展開，`j = <span class="num">0</span>` 的項是 `(t − a₀₀)·χ_{<span class="bi">A'</span>}`；
+  其餘子式有一列沒有 `t`，次數 `≤ n − <span class="num">2</span>`（`<span class="bi">degLe_det_row</span>`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">CayleyHamilton</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼不用多項式</div>
+      <p>本庫的 <code>Poly R</code>（係數串列）<strong>不是環</strong>——
+      它沒有正規化，兩次相加會讓長度失控。</p>
+      <p>所以特徵多項式的係數取在<strong>形式冪級數環</strong> <code>PS R</code>：
+      一個無窮串列 $(f_0,f_1,\dots)$，代表 $\sum_{k\ge0} f_k t^k$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：CayleyHamilton.lean 的檔頭<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">CayleyHamilton</span>
+
+**<span class="bi">Cayley</span>–<span class="bi">Hamilton</span> 定理**（一般 `n`，任意交換環）。**本層零公理**，只依賴 `<span class="bi">Transpose</span>` 與 `<span class="bi">PowerSeries</span>`。
+
+- `(n + <span class="num">1</span>)×(n + <span class="num">1</span>)` 矩陣構成（非交換）環 `<span class="bi">matRing</span>`；環上的有限和 `<span class="bi">rsum</span>` 與**伸縮和** `<span class="bi">telescope</span>`。
+- **特徵矩陣** `<span class="bi">charMat</span> <span class="bi">A</span> = tI − <span class="bi">A</span>`、**特徵多項式** `<span class="bi">charPoly</span> <span class="bi">A</span> = det(tI − <span class="bi">A</span>)`，係數環是形式冪級數環 `<span class="bi">PS</span> <span class="bi">R</span>`
+  （`<span class="bi">Poly</span>` 沒有正規化、不是環，所以取 `<span class="bi">PS</span> <span class="bi">R</span>`）。
+- **逐係數比較**（`<span class="bi">adjCoeff_rec</span>`）：把 `adj(tI − <span class="bi">A</span>) = Σ <span class="bi">B_k</span> tᵏ` 代入 `(tI − <span class="bi">A</span>)·adj(tI − <span class="bi">A</span>) = χ·<span class="bi">I</span>`（`<span class="bi">Adjugate</span>.mul_adj`），
+  得 `<span class="bi">B_</span>{k−<span class="num">1</span>} = <span class="bi">A</span>·<span class="bi">B_k</span> + c_k <span class="bi">I</span>`。
+- **次數上界**：元素次數 `≤ <span class="num">1</span>` 的行列式次數 `≤ m`（`<span class="bi">degLe_det</span>`），所以 `χ` 次數 `≤ n + <span class="num">1</span>`、`k &gt; n` 時 `<span class="bi">B_k</span> = <span class="num">0</span>`。
+- **`<span class="bi">cayley_hamilton</span>`**：伸縮和 `Σ_{k ≤ <span class="bi">N</span>} c_k <span class="bi">A</span>ᵏ + <span class="bi">A</span>^{<span class="bi">N</span>+<span class="num">1</span>} <span class="bi">B_N</span> = <span class="num">0</span>` 取 `<span class="bi">N</span> = n + <span class="num">1</span>` 即 `χ_A(<span class="bi">A</span>) = <span class="num">0</span>`。
+
+刻意不做：`χ` 的首項係數為 <span class="num">1</span>、`c₀ = (−<span class="num">1</span>)ⁿ det <span class="bi">A</span>`、特徵值與特徵向量。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Transpose</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">PowerSeries</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（截斷求值）</div>
+      <p>$$\mathrm{ev}\,N\,f\,x = \sum_{k&lt;N} f_k\,x^k.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：截斷求值<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">ev</span> (<span class="bi">N</span> : Nat) (f : <span class="bi">PS</span> <span class="bi">R</span>) (x : <span class="bi">R</span>) : <span class="bi">R</span> := sumRange (<span class="kw">fun</span> k =&gt; f k * npow x k) <span class="bi">N</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（截斷求值是環同態）</div>
+      <p>若 $f$ 的次數 $\le a$、$g$ 的次數 $\le b$ 且 $a+b&lt;N$，則</p>
+      <div class="math-block">$$\mathrm{ev}\,N\,(f\cdot g)\,x = \mathrm{ev}\,N\,f\,x \cdot \mathrm{ev}\,N\,g\,x.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：截斷求值的乘法性<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ev_mul</span> {<span class="bi">N</span> a b : Nat} {f g : <span class="bi">PS</span> <span class="bi">R</span>} (hf : <span class="bi">DegLe</span> f a) (hg : <span class="bi">DegLe</span> g b) (hN : a + b &lt; <span class="bi">N</span>) (x : <span class="bi">R</span>) :
+    <span class="bi">ev</span> <span class="bi">N</span> (f * g) x = <span class="bi">ev</span> <span class="bi">N</span> f x * <span class="bi">ev</span> <span class="bi">N</span> g x := <span class="kw">by</span>
+  unfold <span class="bi">ev</span>
+  <span class="cm">-- 左邊：`Σ_k Σ_i Σ_j [k = i + j] fᵢ gⱼ x^{i+j}`</span>
+  <span class="kw">have</span> hL : sumRange (<span class="kw">fun</span> k =&gt; (f * g) k * npow x k) <span class="bi">N</span> = sumRange (<span class="kw">fun</span> k =&gt; sumRange (<span class="kw">fun</span> i =&gt; sumRange
+      (<span class="kw">fun</span> j =&gt; <span class="kw">if</span> k = i + j <span class="kw">then</span> f i * g j * npow x (i + j) <span class="kw">else</span> <span class="num">0</span>) <span class="bi">N</span>) <span class="bi">N</span>) <span class="bi">N</span> :=
+    sumRange_congr <span class="kw">fun</span> k hk =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [mul_apply, conv_eq f g (<span class="kw">show</span> k ≤ <span class="bi">N</span> - <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>), <span class="kw">show</span> <span class="bi">N</span> - <span class="num">1</span> + <span class="num">1</span> = <span class="bi">N</span> <span class="kw">by</span> <span class="kw">omega</span>, sumRange_mul]
+      <span class="kw">exact</span> sumRange_congr <span class="kw">fun</span> i _ =&gt; <span class="kw">by</span>
+        <span class="kw">rw</span> [sumRange_mul]; <span class="kw">exact</span> sumRange_congr <span class="kw">fun</span> j _ =&gt; <span class="kw">by</span>
+          by_cases h : i + j = k
+          · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h.symm, h]
+          · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="kw">fun</span> e =&gt; h e.symm)]; grind
+  <span class="kw">rw</span> [hL, sumRange_comm, sumRange_mul]
+  <span class="kw">refine</span> sumRange_congr <span class="kw">fun</span> i _ =&gt; ?_
+  <span class="kw">rw</span> [sumRange_comm, mul_sumRange]
+  <span class="kw">refine</span> sumRange_congr <span class="kw">fun</span> j _ =&gt; ?_
+  <span class="kw">rw</span> [sumRange_ite_eq (<span class="kw">fun</span> _ =&gt; f i * g j * npow x (i + j)) (i + j) <span class="bi">N</span>]
+  by_cases h : i + j &lt; <span class="bi">N</span>
+  · <span class="kw">rw</span> [ite_eq_left h, <span class="bi">npow_add_R</span>]; grind
+  · <span class="kw">rw</span> [ite_eq_right h]
+    rcases Nat.lt_or_ge a i <span class="kw">with</span> hi | hi
+    · <span class="kw">rw</span> [hf i hi]; grind
+    · <span class="kw">rw</span> [hg j (<span class="kw">by</span> <span class="kw">omega</span>)]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：截斷求值的可加性<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ev_add</span> (<span class="bi">N</span> : Nat) (f g : <span class="bi">PS</span> <span class="bi">R</span>) (x : <span class="bi">R</span>) : <span class="bi">ev</span> <span class="bi">N</span> (f + g) x = <span class="bi">ev</span> <span class="bi">N</span> f x + <span class="bi">ev</span> <span class="bi">N</span> g x := <span class="kw">by</span>
+  unfold <span class="bi">ev</span>; <span class="kw">rw</span> [← sumRange_add]; <span class="kw">exact</span> sumRange_congr <span class="kw">fun</span> k _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [add_apply]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 特徵多項式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（特徵矩陣）</div>
+      <p>$$\mathrm{charMat}\,A = tI - A.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：特徵矩陣 tI − A<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">charMat</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">Mat</span> n (<span class="bi">PS</span> <span class="bi">R</span>) :=
+  <span class="kw">fun</span> i j =&gt; (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="bi">PS</span>.<span class="bi">T</span> <span class="kw">else</span> <span class="num">0</span>) + -<span class="bi">PS</span>.<span class="bi">C</span> (<span class="bi">A</span> i j)</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（特徵多項式）</div>
+      <p>$$\chi_A(t) = \det(tI - A).$$</p>
+      <p><code>charPoly A k</code> 是 $t^k$ 的係數。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：特徵多項式的定義<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">charPoly</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">PS</span> <span class="bi">R</span> := det n (<span class="bi">charMat</span> <span class="bi">A</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\chi_A(\lambda) = \det(\lambda I - A).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：χ_A(λ) = det(λI − A)<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ev_charPoly</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (x : <span class="bi">R</span>) :
+    <span class="bi">ev</span> (n + <span class="num">2</span>) (charPoly <span class="bi">A</span>) x = det n (<span class="kw">fun</span> i j =&gt; (<span class="kw">if</span> i = j <span class="kw">then</span> x <span class="kw">else</span> <span class="num">0</span>) - <span class="bi">A</span> i j) := <span class="kw">by</span>
+  <span class="kw">rw</span> [charPoly, <span class="bi">ev_det</span> x n _ (degLe_charMat <span class="bi">A</span>) (<span class="kw">by</span> <span class="kw">omega</span>)]
+  congr <span class="num">1</span>; funext i j; <span class="kw">exact</span> <span class="bi">ev_charMat</span> (<span class="kw">by</span> <span class="kw">omega</span>) <span class="bi">A</span> x i j</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>關鍵引理是：<strong>截斷求值與行列式可以交換</strong>——</p>
+
+    <details class="lean">
+<summary>對照：截斷求值與行列式可交換<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ev_det</span> {<span class="bi">N</span> : Nat} (x : <span class="bi">R</span>) : ∀ (m : Nat) (<span class="bi">M</span> : <span class="bi">Mat</span> m (<span class="bi">PS</span> <span class="bi">R</span>)), (∀ i j, <span class="bi">DegLe</span> (<span class="bi">M</span> i j) <span class="num">1</span>) → m &lt; <span class="bi">N</span> →
+    <span class="bi">ev</span> <span class="bi">N</span> (det m <span class="bi">M</span>) x = det m (<span class="kw">fun</span> i j =&gt; <span class="bi">ev</span> <span class="bi">N</span> (<span class="bi">M</span> i j) x)
+  | <span class="num">0</span>, _, _, hN =&gt; <span class="bi">ev_C</span> <span class="bi">N</span> hN <span class="num">1</span> x
+  | m + <span class="num">1</span>, <span class="bi">M</span>, hM, hN =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">ev</span> <span class="bi">N</span> (sumFin (m + <span class="num">1</span>) _) x = sumFin (m + <span class="num">1</span>) _
+    <span class="kw">rw</span> [<span class="bi">ev_sumFin</span>]
+    <span class="kw">refine</span> sumFin_congr _ <span class="kw">fun</span> j =&gt; ?_
+    <span class="kw">have</span> hD := degLe_det m (minor <span class="bi">M</span> j) (<span class="kw">fun</span> a b =&gt; hM _ _)
+    <span class="kw">rw</span> [<span class="bi">ev_mul</span> (degLe_sign j.val) ((hM <span class="num">0</span> j).mul hD) (<span class="kw">by</span> <span class="kw">omega</span>), <span class="bi">ev_mul</span> (hM <span class="num">0</span> j) hD (<span class="kw">by</span> <span class="kw">omega</span>),
+      <span class="bi">ev_sign</span> (<span class="kw">by</span> <span class="kw">omega</span>), <span class="bi">ev_det</span> x m (minor <span class="bi">M</span> j) (<span class="kw">fun</span> a b =&gt; hM _ _) (<span class="kw">by</span> <span class="kw">omega</span>)]
+    <span class="kw">rfl</span></code></pre>
+</details>
+
+    <p>然後逐項用 <code>ev_charMat</code>：</p>
+
+    <details class="lean">
+<summary>對照：特徵矩陣的求值<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ev_charMat</span> {<span class="bi">N</span> : Nat} (hN : <span class="num">1</span> &lt; <span class="bi">N</span>) {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) (x : <span class="bi">R</span>) (i j : Fin n) :
+    <span class="bi">ev</span> <span class="bi">N</span> (charMat <span class="bi">A</span> i j) x = (<span class="kw">if</span> i = j <span class="kw">then</span> x <span class="kw">else</span> <span class="num">0</span>) - <span class="bi">A</span> i j := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">ev</span> <span class="bi">N</span> ((<span class="kw">if</span> i = j <span class="kw">then</span> <span class="bi">T</span> <span class="kw">else</span> <span class="num">0</span>) + -<span class="bi">C</span> (<span class="bi">A</span> i j)) x = _
+  <span class="kw">rw</span> [<span class="bi">ev_add</span>, <span class="bi">ev_neg</span>, <span class="bi">ev_C</span> <span class="bi">N</span> (<span class="kw">by</span> <span class="kw">omega</span>)]
+  split
+  · <span class="kw">rw</span> [<span class="bi">ev_T</span> <span class="bi">N</span> hN]; <span class="kw">rfl</span>
+  · <span class="kw">rw</span> [<span class="bi">ev_zero</span>]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個交換為什麼不容易</div>
+      <p>因為 $\det$ 是用<strong>有限和</strong>定義的，
+      而截斷求值 $\mathrm{ev}$ 是對<strong>係數</strong>的操作。
+      要讓它們交換，得處理「截斷」與「乘法」的相容——
+      這正是 <code>ev_mul</code> 要證的（次數夠低時才相容）。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（首一性）</div>
+      <p>$$\chi_A \text{ 的 } t^n \text{ 係數為 } 1.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：特徵多項式是首一的<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">charPoly_monic</span> : ∀ (n : Nat) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>), charPoly <span class="bi">A</span> n = <span class="num">1</span>
+  | <span class="num">0</span>, _ =&gt; <span class="kw">rfl</span>
+  | m + <span class="num">1</span>, <span class="bi">A</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> det (m + <span class="num">1</span>) (charMat <span class="bi">A</span>) (m + <span class="num">1</span>) = <span class="num">1</span>
+    unfold det
+    <span class="kw">rw</span> [<span class="bi">PS_sumFin_apply</span>, sumFin_succ]
+    <span class="cm">-- 其餘項的次數 `≤ m`</span>
+    <span class="kw">have</span> hrest : sumFin m (<span class="kw">fun</span> j =&gt; (npow (-<span class="num">1</span> : <span class="bi">PS</span> <span class="bi">R</span>) j.succ.val * (charMat <span class="bi">A</span> <span class="num">0</span> j.succ
+        * det m (minor (charMat <span class="bi">A</span>) j.succ))) (m + <span class="num">1</span>)) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [← sumFin_zero m]
+      <span class="kw">refine</span> sumFin_congr _ <span class="kw">fun</span> j =&gt; ?_
+      <span class="kw">have</span> hrow : ∀ k, <span class="bi">DegLe</span> (minor (charMat <span class="bi">A</span>) j.succ j k) <span class="num">0</span> := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+        <span class="kw">show</span> <span class="bi">DegLe</span> ((<span class="kw">if</span> j.succ = skip j.succ k <span class="kw">then</span> <span class="bi">T</span> <span class="kw">else</span> <span class="num">0</span>) + -<span class="bi">C</span> (<span class="bi">A</span> j.succ (skip j.succ k))) <span class="num">0</span>
+        <span class="kw">rw</span> [ite_eq_right (<span class="bi">Ne</span>.symm (skip_ne j.succ k))]
+        <span class="kw">exact</span> (<span class="bi">DegLe</span>.zero <span class="num">0</span>).add (<span class="bi">DegLe</span>.<span class="bi">C</span> _).neg
+      <span class="kw">have</span> := <span class="bi">degLe_det_row</span> m (minor (charMat <span class="bi">A</span>) j.succ) (<span class="kw">fun</span> a b =&gt; degLe_charMat <span class="bi">A</span> _ _) j hrow
+      <span class="kw">exact</span> ((degLe_sign _).mul ((degLe_charMat <span class="bi">A</span> <span class="num">0</span> j.succ).mul <span class="kw">this</span>)) (m + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">have</span> := j.isLt; <span class="kw">omega</span>)
+    <span class="kw">rw</span> [hrest, <span class="bi">Ring</span>.add_zero]
+    <span class="cm">-- `j = 0`：`(t − a₀₀)·χ_{A'}`</span>
+    <span class="kw">have</span> hm : minor (charMat <span class="bi">A</span>) <span class="num">0</span> = charMat (minor <span class="bi">A</span> <span class="num">0</span>) := <span class="kw">by</span>
+      funext i k
+      <span class="kw">show</span> (<span class="kw">if</span> i.succ = skip <span class="num">0</span> k <span class="kw">then</span> <span class="bi">T</span> <span class="kw">else</span> <span class="num">0</span>) + -<span class="bi">C</span> (<span class="bi">A</span> i.succ (skip <span class="num">0</span> k))
+        = (<span class="kw">if</span> i = k <span class="kw">then</span> <span class="bi">T</span> <span class="kw">else</span> <span class="num">0</span>) + -<span class="bi">C</span> (<span class="bi">A</span> i.succ (skip <span class="num">0</span> k))
+      <span class="kw">rw</span> [<span class="kw">show</span> skip (<span class="num">0</span> : Fin (m + <span class="num">1</span>)) k = k.succ <span class="kw">from</span> Fin.ext (<span class="kw">by</span> <span class="kw">rw</span> [skip_val]; <span class="kw">simp</span>)]
+      <span class="kw">simp</span> only [Fin.succ_inj]
+    <span class="kw">rw</span> [hm]
+    <span class="kw">show</span> ((npow (-<span class="num">1</span> : <span class="bi">PS</span> <span class="bi">R</span>) <span class="num">0</span> * ((<span class="bi">T</span> + -<span class="bi">C</span> (<span class="bi">A</span> <span class="num">0</span> <span class="num">0</span>)) * charPoly (minor <span class="bi">A</span> <span class="num">0</span>)) : <span class="bi">PS</span> <span class="bi">R</span>)) (m + <span class="num">1</span>) = <span class="num">1</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> npow (-<span class="num">1</span> : <span class="bi">PS</span> <span class="bi">R</span>) <span class="num">0</span> = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">Ring</span>.one_mul, <span class="bi">Ring</span>.right_distrib, <span class="bi">PS</span>.add_apply, <span class="bi">Ring</span>.neg_mul,
+      <span class="bi">PS</span>.neg_apply, <span class="bi">PS</span>.<span class="bi">T_mul_apply</span>, <span class="bi">PS</span>.<span class="bi">C_mul_apply</span>, ite_eq_right (<span class="kw">by</span> <span class="kw">omega</span>), Nat.add_sub_cancel,
+      <span class="bi">charPoly_monic</span> m (minor <span class="bi">A</span> <span class="num">0</span>), degLe_charPoly (minor <span class="bi">A</span> <span class="num">0</span>) (m + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)]
+    grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>沿第 $0$ 列展開：$j=0$ 的那一項是 $(t-a_{00})\cdot\chi_{A'}$，其中 $A'$ 是刪掉第一列第一行後的子矩陣；
+    其餘的項因為有一整列不含 $t$，次數 $\le n-2$。</p>
+
+    <details class="lean">
+<summary>對照：某列次數為零時的次數上界<span class="src">Minilib/CharPoly.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">degLe_det_row</span> : ∀ (m : Nat) (<span class="bi">M</span> : <span class="bi">Mat</span> m (<span class="bi">PS</span> <span class="bi">R</span>)), (∀ i j, <span class="bi">DegLe</span> (<span class="bi">M</span> i j) <span class="num">1</span>) →
+    ∀ r : Fin m, (∀ j, <span class="bi">DegLe</span> (<span class="bi">M</span> r j) <span class="num">0</span>) → <span class="bi">DegLe</span> (det m <span class="bi">M</span>) (m - <span class="num">1</span>)
+  | <span class="num">0</span>, _, _, r, _ =&gt; r.elim0
+  | m + <span class="num">1</span>, <span class="bi">M</span>, hM, r, hr =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> degLe_sumFin _ _ <span class="kw">fun</span> j =&gt; ?_
+    <span class="kw">cases</span> r using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+    | zero =&gt;
+      <span class="kw">exact</span> ((degLe_sign j.val).mul ((hr j).mul (degLe_det m (minor <span class="bi">M</span> j) <span class="kw">fun</span> a b =&gt; hM _ _))).mono (<span class="kw">by</span> <span class="kw">omega</span>)
+    | succ r' =&gt;
+      <span class="kw">have</span> := <span class="bi">degLe_det_row</span> m (minor <span class="bi">M</span> j) (<span class="kw">fun</span> a b =&gt; hM _ _) r' (<span class="kw">fun</span> k =&gt; hr _)
+      <span class="kw">exact</span> ((degLe_sign j.val).mul ((hM <span class="num">0</span> j).mul <span class="kw">this</span>)).mono (<span class="kw">by</span> <span class="kw">have</span> := r'.isLt; <span class="kw">omega</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：特徵多項式的次數上界<span class="src">Minilib/CayleyHamilton.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">degLe_charPoly</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">PS</span>.<span class="bi">DegLe</span> (<span class="bi">charPoly</span> <span class="bi">A</span>) n :=
+  <span class="bi">degLe_det</span> n _ (<span class="bi">degLe_charMat</span> <span class="bi">A</span>)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>特徵多項式 $\chi_A(t) = \det(tI-A)$；$\chi_A(\lambda) = \det(\lambda I - A)$。</li>
+      <li>係數取在<strong>形式冪級數環</strong> <code>PS R</code>（多項式不是環）。</li>
+      <li>關鍵是<strong>截斷求值與行列式可交換</strong>。</li>
+      <li><strong>首一性</strong>：$t^n$ 的係數為 1；因此 $\chi_A$ 是真正的 $n$ 次多項式。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch10.html"><span class="lbl">← 第 10 章</span>歐氏範數</a>
+<a class="next" href="ch12.html"><span class="lbl">第 12 章 →</span>Cayley–Hamilton 定理與特徵值</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html" class="active"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 章　可測函數 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="可測性的定義、代數封閉性、上確界">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 11 章　可測函數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch11.html">第 11 章</a>
+  <a class="btn" href="ch10.html">← 上章</a>
+  <a class="btn" href="ch12.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>11.1 可測函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「幾乎所有點」的語言。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可測函數）</div>
+      <p>$f:X\to\mathbb{R}$ 是 <strong>可測</strong>的，若對每個 $c\in\mathbb{R}$，
+      超水平集 $\{x : c&lt;f(x)\}$ 都可測。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼用「超水平集」</div>
+      <p>因為它是<strong>最弱</strong>的要求：只要「$f$ 大於某個數」的集合都可測，
+      其他一切（等於、小於、大於等於）都能用集合運算推出來。</p>
+      <p>而且這讓可測性的問題<strong>歸結</strong>到集合的可測性——
+      也就是 σ-代數的封閉性。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">和機率論的關係</div>
+      <p>「隨機變數」在機率論裡就是「可測函數」；
+      「幾乎 surely 等價」就是「差集是零測集」。</p>
+      <p>所以測度論是機率論的<strong>基礎</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 可測函數的代數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">可測函數對代數運算封閉。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f,g$ 可測，則：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$f+g$、$f-g$ 可測；</li>
+        <li>$c\cdot f$ 可測（$c\ge0$）；</li>
+      </ul>
+      <p>若 $f,g$ 可測，則 $\max(f,g)$、$|f|$ 可測；
+      常數函數可測；$f$ 可測時 $\{f\ge d\}$ 可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可測函數對加法封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_add</span> {f g : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; f x + g x) :=
+  <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; f x + g x)
+        = iUnion (<span class="kw">fun</span> n =&gt; iUnion (<span class="kw">fun</span> k =&gt; (<span class="kw">fun</span> x =&gt; <span class="bi">qd</span> n k &lt; f x) ∩ (<span class="kw">fun</span> x =&gt; c - <span class="bi">qd</span> n k &lt; g x))) := <span class="kw">by</span>
+      <span class="kw">apply</span> <span class="bi">Set</span>.ext; <span class="kw">intro</span> x; <span class="kw">constructor</span>
+      · <span class="kw">intro</span> hx
+        <span class="kw">have</span> hx' : c &lt; f x + g x := hx
+        obtain ⟨n, k, h1, h2⟩ := <span class="bi">dense_q</span> (f x - (f x + g x - c)) (ε := f x + g x - c) (<span class="kw">by</span> grind)
+        <span class="kw">exact</span> ⟨n, k, <span class="kw">show</span> <span class="bi">qd</span> n k &lt; f x <span class="kw">by</span> grind, <span class="kw">show</span> c - <span class="bi">qd</span> n k &lt; g x <span class="kw">by</span> grind⟩
+      · rintro ⟨n, k, h1, h2⟩
+        <span class="kw">have</span> a : <span class="bi">qd</span> n k &lt; f x := h1; <span class="kw">have</span> b : c - <span class="bi">qd</span> n k &lt; g x := h2
+        <span class="kw">show</span> c &lt; f x + g x; grind
+    <span class="kw">rw</span> [e]
+    <span class="kw">exact</span> <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> n =&gt; <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> k =&gt; <span class="bi">M</span>.inter_meas (hf _) (hg _)))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數對減法封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_sub</span> {f g : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; f x - g x) :=
+  <span class="bi">meas_add</span> hf (<span class="bi">meas_neg</span> hg)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數對取負封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_neg</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; -f x) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; -f x) = compl (<span class="kw">fun</span> x =&gt; -c ≤ f x) := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> c &lt; -f x ↔ ¬ -c ≤ f x
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h h'; grind
+    · <span class="kw">intro</span> h; <span class="kw">have</span> := lt_of_not_ge h; grind
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.compl_meas _ (<span class="bi">meas_ge</span> hf _)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數對非負倍數封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_smul</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) {a : <span class="bi">Real</span>} (ha : <span class="num">0</span> ≤ a) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; a * f x) := <span class="kw">by</span>
+  rcases em (a = <span class="num">0</span>) <span class="kw">with</span> z | z
+  · <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; a * f x) = <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> <span class="kw">rw</span> [z, zero_mul]]; <span class="kw">exact</span> <span class="bi">meas_const</span> <span class="bi">M</span> <span class="num">0</span>
+  · <span class="kw">have</span> hp : <span class="num">0</span> &lt; a := ⟨ha, <span class="kw">fun</span> e =&gt; z e.symm⟩
+    <span class="kw">have</span> ia := mul_inv_cancel a z
+    <span class="kw">intro</span> c
+    <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; a * f x) = (<span class="kw">fun</span> x =&gt; c * inv a &lt; f x) := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> c &lt; a * f x ↔ c * inv a &lt; f x
+      <span class="kw">constructor</span>
+      · <span class="kw">intro</span> h; <span class="kw">have</span> := mul_lt_mul_right h (inv_pos hp)
+        <span class="kw">rw</span> [<span class="kw">show</span> a * f x * inv a = f x * (a * inv a) <span class="kw">by</span> grind, ia, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+      · <span class="kw">intro</span> h; <span class="kw">have</span> := mul_lt_mul_left h hp
+        <span class="kw">rw</span> [<span class="kw">show</span> a * (c * inv a) = c * (a * inv a) <span class="kw">by</span> grind, ia, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [e]; <span class="kw">exact</span> hf _</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數對 max 封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_max</span> {f g : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) :
+    <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; <span class="bi">LinearOrderedField</span>.max (f x) (g x)) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; <span class="bi">LinearOrderedField</span>.max (f x) (g x)) = (<span class="kw">fun</span> x =&gt; c &lt; f x) ∪ (<span class="kw">fun</span> x =&gt; c &lt; g x) :=
+    <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> c &lt; <span class="bi">LinearOrderedField</span>.max (f x) (g x) ↔ c &lt; f x ∨ c &lt; g x
+      grind [<span class="bi">LinearOrderedField</span>.max]
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.union_meas (hf _) (hg _)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數對絕對值封閉<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_abs</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; abs (f x)) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; abs (f x)) = (<span class="kw">fun</span> x =&gt; c &lt; f x) ∪ (<span class="kw">fun</span> x =&gt; c &lt; -f x) := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> c &lt; abs (f x) ↔ c &lt; f x ∨ c &lt; -f x
+    grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.union_meas (hf _) (<span class="bi">meas_neg</span> hf _)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：常數函數可測<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_const</span> (<span class="bi">M</span> : <span class="bi">SigmaAlgebra</span> α) (a : <span class="bi">Real</span>) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> _ =&gt; a) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  by_cases h : c &lt; a
+  · <span class="kw">exact</span> (<span class="kw">show</span> (<span class="kw">fun</span> _ : α =&gt; c &lt; a) = univ <span class="kw">from</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> _ =&gt; mem_univ x, <span class="kw">fun</span> _ =&gt; h⟩) ▸ <span class="bi">M</span>.univ_meas
+  · <span class="kw">exact</span> (<span class="kw">show</span> (<span class="kw">fun</span> _ : α =&gt; c &lt; a) = ∅ <span class="kw">from</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; ⟨<span class="kw">fun</span> h' =&gt; absurd h' h, <span class="kw">fun</span> h' =&gt; absurd h' (not_mem_empty x)⟩) ▸
+      <span class="bi">M</span>.empty_meas</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：{f ≥ d} 可測<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_ge</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (d : <span class="bi">Real</span>) : <span class="bi">M</span>.meas (<span class="kw">fun</span> x =&gt; d ≤ f x) := <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; d ≤ f x) = iInter (<span class="kw">fun</span> j =&gt; (<span class="kw">fun</span> x =&gt; d - dy j &lt; f x)) := <span class="kw">by</span>
+    <span class="kw">apply</span> <span class="bi">Set</span>.ext; <span class="kw">intro</span> x; <span class="kw">constructor</span>
+    · <span class="kw">intro</span> hx j; <span class="kw">have</span> a : d ≤ f x := hx; <span class="kw">have</span> := dy_pos j; <span class="kw">show</span> d - dy j &lt; f x; grind
+    · <span class="kw">intro</span> hx; <span class="kw">show</span> d ≤ f x
+      rcases le_total d (f x) <span class="kw">with</span> h | h
+      · <span class="kw">exact</span> h
+      · rcases em (f x = d) <span class="kw">with</span> e | e
+        · <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _
+        · exfalso
+          obtain ⟨<span class="bi">N</span>, hN⟩ := dy_tendsTo (d - f x) (<span class="kw">by</span> grind)
+          <span class="kw">have</span> := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>)
+          <span class="kw">rw</span> [<span class="kw">show</span> dy <span class="bi">N</span> - <span class="num">0</span> = dy <span class="bi">N</span> <span class="kw">by</span> grind, abs_of_nonneg (le_of_lt (dy_pos <span class="bi">N</span>))] <span class="kw">at</span> <span class="kw">this</span>
+          <span class="kw">have</span> h2 : d - dy <span class="bi">N</span> &lt; f x := hx <span class="bi">N</span>
+          grind
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.iInter_meas _ (<span class="kw">fun</span> j =&gt; hf _)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「$f+g$ 可測」為什麼需要技巧</div>
+      <p>因為 $\{f+g>c\}$ 沒有直接的可加分解。
+      本庫的解法是<strong>用一個稠密的二進位格點</strong>把不等式拆開：</p>
+      <div class="math-block">$$\{f+g>c\} = \bigcup_{n,k}\Bigl(\{f>q_{nk}\}\cap\{g>c-q_{nk}\}\Bigr).$$</div>
+      <p>因為 $f+g>c$ 等價於「存在某個 $q_{nk}$ 使 $f>q_{nk}$ 且 $g>c-q_{nk}$」——
+      而這正是「$q_{nk}$ 稠密」的用處。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二進位格點<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">qd</span> (n k : Nat) : <span class="bi">Real</span> := natCast k * dy n - natCast n</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：二進位格點的稠密性<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dense_q</span> (x : <span class="bi">Real</span>) {ε : <span class="bi">Real</span>} (hε : <span class="num">0</span> &lt; ε) : ∃ n k, x &lt; <span class="bi">qd</span> n k ∧ <span class="bi">qd</span> n k &lt; x + ε := <span class="kw">by</span>
+  obtain ⟨<span class="bi">N1</span>, hN1⟩ := archimedean (-x)
+  obtain ⟨<span class="bi">N2</span>, hN2⟩ := dy_tendsTo ε hε
+  obtain ⟨n, hn⟩ : ∃ n, <span class="bi">N1</span> ≤ n ∧ <span class="bi">N2</span> ≤ n := ⟨<span class="bi">N1</span> + <span class="bi">N2</span>, <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+  <span class="kw">have</span> hdy := hN2 n hn.<span class="num">2</span>
+  <span class="kw">rw</span> [<span class="kw">show</span> dy n - <span class="num">0</span> = dy n <span class="kw">by</span> grind, abs_of_nonneg (le_of_lt (dy_pos n))] <span class="kw">at</span> hdy
+  <span class="kw">have</span> hxn : <span class="num">0</span> &lt; x + natCast n := <span class="kw">by</span> <span class="kw">have</span> := natCast_le_natCast hn.<span class="num">1</span>; grind
+  <span class="kw">have</span> hex : ∃ k, x + natCast n &lt; natCast k * dy n := <span class="kw">by</span>
+    obtain ⟨k, hk⟩ := archimedean ((x + natCast n) * p2 n)
+    <span class="kw">refine</span> ⟨k, ?_⟩
+    <span class="kw">have</span> := mul_lt_mul_right hk (dy_pos n)
+    <span class="kw">rw</span> [<span class="kw">show</span> (x + natCast n) * p2 n * dy n = (x + natCast n) * (dy n * p2 n) <span class="kw">by</span> grind, dy_p2, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  obtain ⟨k0, hk0'⟩ := hex
+  obtain ⟨k, hk, hmin⟩ := <span class="bi">least_nat</span> (<span class="bi">P</span> := <span class="kw">fun</span> k =&gt; x + natCast n &lt; natCast k * dy n) k0 hk0'
+  <span class="kw">have</span> hk0 : k ≠ <span class="num">0</span> := <span class="kw">fun</span> e =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [e, <span class="kw">show</span> (natCast <span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">0</span> <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul] <span class="kw">at</span> hk; grind
+  <span class="kw">have</span> hprev : ¬ (x + natCast n &lt; natCast (k - <span class="num">1</span>) * dy n) := hmin (k - <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">refine</span> ⟨n, k, ?_, ?_⟩
+  · unfold <span class="bi">qd</span>; grind
+  · unfold <span class="bi">qd</span>
+    <span class="kw">have</span> e : (natCast k : <span class="bi">Real</span>) = natCast (k - <span class="num">1</span>) + <span class="num">1</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> (natCast (k - <span class="num">1</span>) : <span class="bi">Real</span>) + <span class="num">1</span> = natCast (k - <span class="num">1</span> + <span class="num">1</span>) <span class="kw">from</span> <span class="kw">rfl</span>, <span class="kw">show</span> k - <span class="num">1</span> + <span class="num">1</span> = k <span class="kw">by</span> <span class="kw">omega</span>]
+    <span class="kw">rw</span> [e]; <span class="kw">have</span> := le_of_not_lt hprev; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：MeasClosure.lean 的檔頭<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">MeasClosure</span>
+
+**可測函數的封閉性**。**本層零公理**（用到完備性），依賴`<span class="bi">LebesgueAdd</span>`。
+
+- 可數稠密的二進位格點 `q n k = k·<span class="num">2</span>⁻ⁿ − n`（`<span class="bi">dense_q</span>`：任何區間 `(x, x + ε)` 都含有一個）。
+- **`<span class="bi">meas_add</span>`**：`{f + g &gt; c} = ⋃_{n,k} ({f &gt; q} ∩ {g &gt; c − q})`。
+- `<span class="bi">meas_ge</span>`：`{f ≥ d} = ⋂ⱼ {f &gt; d − <span class="num">2</span>⁻ʲ}`；**`<span class="bi">meas_neg</span>`**、`<span class="bi">meas_sub</span>`、`<span class="bi">meas_const</span>`、**`<span class="bi">meas_smul</span>`**（`c ≥ <span class="num">0</span>`）、
+  **`<span class="bi">meas_abs</span>`**、`<span class="bi">meas_max</span>`。
+- **`<span class="bi">meas_sup</span>`**：有上界的可數族 `<span class="bi">F</span>ₖ` 的逐點上確界可測（`{sup &gt; c} = ⋃ₖ {<span class="bi">F</span>ₖ &gt; c}`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">LebesgueAdd</span></code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 上確界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（可測函數族的上確界可測）</div>
+      <p>若 $(F_k)$ 是可測函數的可數族，且逐點有上界，則</p>
+      <div class="math-block">$$x\mapsto\sup_k F_k(x)$$</div>
+      <p>可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：上確界的構造<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">supSeq</span> (u : Nat → <span class="bi">Real</span>) (h : ∃ b, ∀ k, u k ≤ b) : <span class="bi">Real</span> :=
+  <span class="bi">Classical</span>.choose (completeness (<span class="kw">fun</span> y =&gt; ∃ k, u k = y) ⟨u <span class="num">0</span>, <span class="num">0</span>, <span class="kw">rfl</span>⟩ (<span class="kw">by</span>
+    obtain ⟨b, hb⟩ := h; <span class="kw">exact</span> ⟨b, <span class="kw">fun</span> y ⟨k, hk⟩ =&gt; hk ▸ hb k⟩))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：可測函數族的上確界可測<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_sup</span> {<span class="bi">F</span> : Nat → α → <span class="bi">Real</span>} (hF : ∀ k, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="bi">F</span> k)) (hb : ∀ x, ∃ b, ∀ k, <span class="bi">F</span> k x ≤ b) :
+    <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; <span class="bi">supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x)) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; <span class="bi">supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x)) = iUnion (<span class="kw">fun</span> k =&gt; <span class="kw">fun</span> x =&gt; c &lt; <span class="bi">F</span> k x) :=
+    <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="bi">lt_supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x) c
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> k =&gt; hF k c)</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>關鍵恆等式：</p>
+    <div class="math-block">$$\Bigl\{\sup_k F_k>c\Bigr\} = \bigcup_k\{F_k>c\}.$$</div>
+    <p>（因為 $\sup > c$ 等價於「有一項大於 $c$」。）</p>
+
+    <div class="box note">
+      <div class="hd">「上確界」是極限的離散版</div>
+      <p>連續函數的上確界（在每個點取鄰域上的上界）是極限；
+      可數族的上確界則是「離散的極限」。</p>
+      <p>有了它，<strong>單調收斂定理</strong>（$f_n\uparrow f$ 的極限可測）
+      才有基礎——那是積分理論的引擎。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可測函數</strong>：所有超水平集 $\{f>c\}$ 可測。</li>
+      <li>可測函數對 $+$、$-$、$\times$（$c\ge0$）、$\max$、$|\cdot|$ 封閉。</li>
+      <li>證明「$f+g$ 可測」需要<strong>稠密的二進位格點</strong>。</li>
+      <li><strong>上確界</strong>可測 → 單調收斂定理的基礎。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch10.html"><span class="lbl">← 第 10 章</span>Lebesgue 測度</a>
+<a class="next" href="ch12.html"><span class="lbl">第 12 章 →</span>結語：測度論的地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html" class="active"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

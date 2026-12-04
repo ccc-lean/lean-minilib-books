@@ -1,0 +1,982 @@
+@@@c_skel
+<span class="cm">/-- 線性有序域：域加上線性序與兩條相容性公理。 -/</span>
+<span class="kw">class</span> ⟦c0-LOF⟧ (⟦c0-F⟧ : Type) extends <span class="bi">Field</span> <span class="bi">F</span>, <span class="bi">LE</span> <span class="bi">F</span> <span class="kw">where</span>
+  le_refl : ∀ a : <span class="bi">F</span>, a ≤ a
+  le_trans : ∀ a b c : <span class="bi">F</span>, a ≤ b → b ≤ c → a ≤ c
+  le_antisymm : ∀ a b : <span class="bi">F</span>, a ≤ b → b ≤ a → a = b
+  le_total : ∀ a b : <span class="bi">F</span>, a ≤ b ∨ b ≤ a
+  add_le_add_left : ∀ {a b : <span class="bi">F</span>}, a ≤ b → ∀ c : <span class="bi">F</span>, c + a ≤ c + b
+  mul_le_mul_left : ∀ {a b : <span class="bi">F</span>}, a ≤ b → ∀ c : <span class="bi">F</span>, <span class="num">0</span> ≤ c → c * a ≤ c * b
+  zero_le_one : (<span class="num">0</span> : <span class="bi">F</span>) ≤ <span class="num">1</span>
+<span class="cm">/-- 實數型別（公理化）。 -/</span>
+<span class="kw">axiom</span> ⟦c0-Real⟧ : Type
+
+<span class="cm">/-- 實數的有序域結構（公理）。 -/</span>
+<span class="kw">axiom</span> ⟦c0-inst⟧ : <span class="bi">LinearOrderedField</span> <span class="bi">Real</span>
+
+<span class="kw">attribute</span> [<span class="kw">instance</span>] instLinearOrderedFieldReal
+@@@c_natcast
+<span class="cm">/-- 自然數嵌入實數（遞迴定義，零新公理）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦c1-natCast⟧ : ⟦c1-Nat⟧ → <span class="bi">Real</span>
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; natCast n + <span class="num">1</span>
+
+<span class="cm">/-- 所有 `≥ 2` 的自然數字面值（`0`、`1` 由 `Zero`/`One` 實例提供）：</span>
+    `(n : <span class="bi">Real</span>)` 就是 `natCast n`，例如 `<span class="num">4</span> * a * c` 可直接書寫。 -/
+<span class="kw">noncomputable</span> <span class="kw">instance</span> (n : Nat) : ⟦c1-OfNat⟧ ⟦c1-Real⟧ (n + ⟦c1-two⟧) := ⟨natCast (n + <span class="num">2</span>)⟩
+
+<span class="cm">/-- Dedekind 完備性：非空且有上界的實數子集必有最小上界。 -/</span>
+<span class="kw">axiom</span> ⟦c1-completeness⟧ (⟦c1-s⟧ : <span class="bi">Set</span> <span class="bi">Real</span>) :
+    (∃ x, x ∈ s) → (∃ b, ∀ x ∈ s, x ≤ b) →
+    ∃ <span class="bi">L</span>, (∀ x ∈ s, x ≤ <span class="bi">L</span>) ∧ (∀ b, (∀ x ∈ s, x ≤ b) → <span class="bi">L</span> ≤ b)
+
+<span class="kw">namespace</span> <span class="bi">Real</span>
+
+<span class="cm">/-! ## 嵌入的基本性質 -/</span>
+
+<span class="kw">section</span> <span class="bi">NatCast</span>
+
+<span class="kw">open</span> <span class="bi">LinearOrderedField</span> <span class="bi">Ring</span>
+@@@c_ord
+<span class="kw">variable</span> {<span class="bi">F</span> : Type} [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>]
+
+<span class="cm">/-- 嚴格序。 -/</span>
+<span class="kw">instance</span> : ⟦c2-LT⟧ <span class="bi">F</span> := ⟨<span class="kw">fun</span> ⟦c2-a⟧ ⟦c2-b⟧ =&gt; a ≤ b ∧ a ≠ b⟩
+
+<span class="kw">theorem</span> le_of_lt {⟦c2-la⟧ ⟦c2-lb⟧ : <span class="bi">F</span>} (⟦c2-lh⟧ : a &lt; b) : a ≤ b := h.left
+
+<span class="kw">theorem</span> lt_irrefl (⟦c2-ia⟧ : <span class="bi">F</span>) : ¬ a &lt; a := <span class="kw">fun</span> ⟦c2-ih⟧ =&gt; h.right <span class="kw">rfl</span>
+
+<span class="cm">/-- `0 &lt; 1`。 -/</span>
+<span class="kw">theorem</span> zero_lt_one : (<span class="num">0</span> : ⟦c2-F⟧) &lt; <span class="num">1</span> :=
+  ⟨zero_le_one, zero_ne_one⟩
+
+<span class="cm">/-- 左加法保序的右版本。 -/</span>
+<span class="kw">theorem</span> add_le_add_right {⟦c2-ra⟧ ⟦c2-rb⟧ : <span class="bi">F</span>} (⟦c2-rh⟧ : a ≤ b) (⟦c2-rc⟧ : <span class="bi">F</span>) : a + c ≤ b + c := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := add_le_add_left h c
+  <span class="kw">rw</span> [add_comm a c, add_comm b c]
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 非正數的相反數非負。 -/</span>
+<span class="kw">theorem</span> neg_nonneg {⟦c2-na⟧ : <span class="bi">F</span>} (⟦c2-nh⟧ : a ≤ <span class="num">0</span>) : <span class="num">0</span> ≤ -a := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := add_le_add_left h (-a)
+  <span class="kw">rw</span> [add_left_neg, add_zero] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 右乘法保序（由左乘法保序與交換律）。 -/</span>
+<span class="kw">theorem</span> mul_le_mul_right {⟦c2-ma⟧ ⟦c2-mb⟧ ⟦c2-mc⟧ : <span class="bi">F</span>} (⟦c2-mh⟧ : a ≤ b) (⟦c2-mhc⟧ : <span class="num">0</span> ≤ c) : a * c ≤ b * c := <span class="kw">by</span>
+  <span class="kw">rw</span> [mul_comm a c, mul_comm b c]
+  <span class="kw">exact</span> mul_le_mul_left h c hc
+
+<span class="cm">/-- 非負數相乘非負。 -/</span>
+<span class="kw">theorem</span> mul_nonneg {⟦c2-nna⟧ ⟦c2-nnb⟧ : <span class="bi">F</span>} (⟦c2-nnha⟧ : <span class="num">0</span> ≤ a) (⟦c2-nnhb⟧ : <span class="num">0</span> ≤ b) : <span class="num">0</span> ≤ a * b := <span class="kw">by</span>
+  <span class="kw">have</span> h := mul_le_mul_right ha hb
+  rwa [zero_mul] <span class="kw">at</span> h
+
+<span class="cm">/-- 正數相乘為正。 -/</span>
+<span class="kw">theorem</span> mul_pos {⟦c2-pa⟧ ⟦c2-pb⟧ : <span class="bi">F</span>} (⟦c2-pha⟧ : <span class="num">0</span> &lt; a) (⟦c2-phb⟧ : <span class="num">0</span> &lt; b) : <span class="num">0</span> &lt; a * b := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨mul_nonneg ha.left hb.left, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">cases</span> mul_eq_zero a b heq.symm <span class="kw">with</span>
+  | inl h0 =&gt; <span class="kw">exact</span> ha.right (<span class="kw">by</span> <span class="kw">rw</span> [h0])
+  | inr h0 =&gt; <span class="kw">exact</span> hb.right (<span class="kw">by</span> <span class="kw">rw</span> [h0])
+
+<span class="cm">/-- 非負數相加非負。 -/</span>
+<span class="kw">theorem</span> add_nonneg {⟦c2-qa⟧ ⟦c2-qb⟧ : <span class="bi">F</span>} (⟦c2-qha⟧ : <span class="num">0</span> ≤ a) (⟦c2-qhb⟧ : <span class="num">0</span> ≤ b) : <span class="num">0</span> ≤ a + b := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : a + <span class="num">0</span> ≤ a + b := add_le_add_left hb a
+  <span class="kw">rw</span> [add_zero] <span class="kw">at</span> h1
+  <span class="kw">exact</span> le_trans _ _ _ ha h1
+
+<span class="cm">/-- 右加非負數不改變大小。 -/</span>
+<span class="kw">theorem</span> le_add_of_nonneg_right {a b : <span class="bi">F</span>} (h : <span class="num">0</span> ≤ b) : a ≤ a + b := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := add_le_add_left h a
+  rwa [add_zero] <span class="kw">at</span> h1
+
+<span class="cm">/-- 左加非負數不改變大小。 -/</span>
+<span class="kw">theorem</span> le_add_of_nonneg_left {a b : <span class="bi">F</span>} (h : <span class="num">0</span> ≤ a) : b ≤ a + b := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := add_le_add_right h b
+  rwa [zero_add] <span class="kw">at</span> h1
+
+<span class="cm">/-- 雙邊保序加法。 -/</span>
+<span class="kw">theorem</span> add_le_add {a b c d : <span class="bi">F</span>} (h1 : a ≤ b) (h2 : c ≤ d) : a + c ≤ b + d := <span class="kw">by</span>
+  <span class="kw">have</span> h : a + c ≤ b + c := add_le_add_right h1 c
+  <span class="kw">exact</span> le_trans _ _ _ h (add_le_add_left h2 b)
+
+<span class="cm">/-- 非負數和為零則兩數皆為零。 -/</span>
+<span class="kw">theorem</span> add_eq_zero_of_nonneg {a b : <span class="bi">F</span>} (ha : <span class="num">0</span> ≤ a) (hb : <span class="num">0</span> ≤ b)
+    (h : a + b = <span class="num">0</span>) : a = <span class="num">0</span> ∧ b = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : a ≤ a + b := le_add_of_nonneg_right hb
+  <span class="kw">rw</span> [h] <span class="kw">at</span> h1
+  <span class="kw">refine</span> ⟨le_antisymm _ _ h1 ha, ?_⟩
+  <span class="kw">have</span> h2 : b ≤ a + b := le_add_of_nonneg_left ha
+  <span class="kw">rw</span> [h] <span class="kw">at</span> h2
+  <span class="kw">exact</span> le_antisymm _ _ h2 hb
+
+<span class="cm">/-- 減去非負數不超過原數。 -/</span>
+<span class="kw">theorem</span> sub_le_self {a b : <span class="bi">F</span>} (h : <span class="num">0</span> ≤ b) : a - b ≤ a := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : a - b ≤ (a - b) + b := le_add_of_nonneg_right h
+  <span class="kw">have</span> h2 : (a - b) + b = a := <span class="bi">Ring</span>.sub_add_cancel a b
+  <span class="kw">rw</span> [h2] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 被減數不小於減數，則差非負。 -/</span>
+<span class="kw">theorem</span> sub_nonneg {a b : <span class="bi">F</span>} (h : b ≤ a) : <span class="num">0</span> ≤ a - b := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := add_le_add_right h (-b)
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_right_neg] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+<span class="cm">/-- 嚴格小於與 ≤ 的傳遞。 -/</span>
+<span class="kw">theorem</span> lt_of_lt_of_le {a b c : <span class="bi">F</span>} (hab : a &lt; b) (hbc : b ≤ c) : a &lt; c := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨le_trans _ _ _ hab.left hbc, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">rw</span> [← heq] <span class="kw">at</span> hbc
+  <span class="kw">exact</span> hab.right (le_antisymm _ _ hab.left hbc)
+
+<span class="kw">theorem</span> lt_of_le_of_lt {a b c : <span class="bi">F</span>} (hab : a ≤ b) (hbc : b &lt; c) : a &lt; c := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨le_trans _ _ _ hab hbc.left, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">rw</span> [heq] <span class="kw">at</span> hab
+  <span class="kw">exact</span> hbc.right (le_antisymm _ _ hbc.left hab)
+
+<span class="kw">theorem</span> add_lt_add_right {a b : <span class="bi">F</span>} (h : a &lt; b) (c : <span class="bi">F</span>) : a + c &lt; b + c :=
+  ⟨add_le_add_right h.left c, <span class="kw">fun</span> h' =&gt; h.right (add_right_cancel _ _ _ h')⟩
+
+<span class="cm">/-- 右乘消去（非零乘數）。 -/</span>
+<span class="kw">theorem</span> mul_right_cancel {a b c : <span class="bi">F</span>} (hc : c ≠ <span class="num">0</span>) (h : a * c = b * c) : a = b := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : a * c * inv c = b * c * inv c := <span class="kw">by</span> <span class="kw">rw</span> [h]
+  <span class="kw">rw</span> [mul_assoc, mul_assoc, mul_inv_cancel c hc, mul_one, mul_one] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1
+
+
+<span class="cm">/-- 右乘保持嚴格序（正乘數）。 -/</span>
+<span class="kw">theorem</span> mul_lt_mul_right {a b c : <span class="bi">F</span>} (h : a &lt; b) (hc : <span class="num">0</span> &lt; c) : a * c &lt; b * c :=
+  ⟨mul_le_mul_right h.left (le_of_lt hc),
+    <span class="kw">fun</span> h' =&gt; h.right (mul_right_cancel (<span class="bi">Ne</span>.symm hc.right) h')⟩
+
+<span class="cm">/-- 被減數較大則差為正。 -/</span>
+<span class="kw">theorem</span> sub_pos {a b : <span class="bi">F</span>} (h : b &lt; a) : <span class="num">0</span> &lt; a - b := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨sub_nonneg h.left, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">exact</span> h.right (sub_eq_zero heq.symm).symm
+
+<span class="kw">theorem</span> lt_add_one (a : <span class="bi">F</span>) : a &lt; a + <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨le_add_of_nonneg_right zero_le_one, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">have</span> h : (<span class="num">0</span> : <span class="bi">F</span>) + a = <span class="num">1</span> + a := <span class="kw">by</span>
+    <span class="kw">rw</span> [add_comm (<span class="num">1</span> : <span class="bi">F</span>) a, zero_add]
+    <span class="kw">exact</span> heq
+  <span class="kw">exact</span> zero_ne_one (add_right_cancel _ _ _ h)
+
+<span class="cm">/-- 正數的倒數為正。 -/</span>
+<span class="kw">theorem</span> inv_pos {a : <span class="bi">F</span>} (h : <span class="num">0</span> &lt; a) : <span class="num">0</span> &lt; inv a := <span class="kw">by</span>
+  <span class="kw">have</span> hne : inv a ≠ <span class="num">0</span> := inv_ne_zero a h.right.symm
+  <span class="kw">refine</span> ⟨?_, <span class="bi">Ne</span>.symm hne⟩
+  <span class="kw">cases</span> le_total <span class="num">0</span> (inv a) <span class="kw">with</span>
+  | inl hle =&gt; <span class="kw">exact</span> hle
+  | inr hle =&gt;
+    exfalso
+    <span class="kw">have</span> h1 : inv a * a ≤ <span class="num">0</span> * a := mul_le_mul_right hle h.left
+    <span class="kw">rw</span> [zero_mul, inv_mul_cancel a h.right.symm] <span class="kw">at</span> h1
+    <span class="kw">exact</span> absurd (le_antisymm _ _ h1 zero_le_one).symm zero_ne_one
+
+<span class="cm">/-- 倒數反序。 -/</span>
+<span class="kw">theorem</span> inv_le_inv {a b : <span class="bi">F</span>} (ha : <span class="num">0</span> &lt; a) (h : a ≤ b) : inv b ≤ inv a := <span class="kw">by</span>
+  <span class="kw">have</span> hb : <span class="num">0</span> &lt; b := lt_of_lt_of_le ha h
+  <span class="kw">have</span> h1 : a * inv b ≤ b * inv b := mul_le_mul_right h (le_of_lt (inv_pos hb))
+  <span class="kw">rw</span> [mul_inv_cancel b (<span class="bi">Ne</span>.symm hb.right)] <span class="kw">at</span> h1
+  <span class="kw">have</span> h2 : a * inv b * inv a ≤ <span class="num">1</span> * inv a :=
+    mul_le_mul_right h1 (le_of_lt (inv_pos ha))
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul, <span class="bi">Ring</span>.mul_assoc, <span class="bi">CommRing</span>.mul_comm (inv b) (inv a),
+    ← <span class="bi">Ring</span>.mul_assoc, mul_inv_cancel a (<span class="bi">Ne</span>.symm ha.right), <span class="bi">Ring</span>.one_mul] <span class="kw">at</span> h2
+  <span class="kw">exact</span> h2
+@@@c_sq
+<span class="cm">/-- 兩倍為零則為零（有序域版）。 -/</span>
+<span class="kw">theorem</span> eq_zero_of_add_self {⟦c3-a⟧ : <span class="bi">F</span>} (⟦c3-h⟧ : a + a = <span class="num">0</span>) : a = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> ha : a = -a :=
+    <span class="kw">calc</span> a = a + <span class="num">0</span> := (add_zero a).symm
+      _ = a + (a + -a) := <span class="kw">by</span> <span class="kw">rw</span> [add_right_neg]
+      _ = (a + a) + -a := (add_assoc a a (-a)).symm
+      _ = <span class="num">0</span> + -a := <span class="kw">by</span> <span class="kw">rw</span> [h]
+      _ = -a := zero_add _
+  <span class="kw">have</span> h0 : <span class="num">0</span> ≤ a := <span class="kw">by</span>
+    <span class="kw">cases</span> le_total <span class="num">0</span> a <span class="kw">with</span>
+    | inl hle =&gt; <span class="kw">exact</span> hle
+    | inr hge =&gt; <span class="kw">rw</span> [ha]; <span class="kw">exact</span> neg_nonneg hge
+  <span class="kw">have</span> h2 : a ≤ <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">have</span> h3 : <span class="num">0</span> + a ≤ a + a := add_le_add_right h0 a
+    rwa [zero_add, h] <span class="kw">at</span> h3
+  <span class="kw">exact</span> le_antisymm _ _ h2 h0
+
+<span class="cm">/-- The sum of two halves equals one（有序域專屬：特徵不為 2）。 -/</span>
+<span class="kw">theorem</span> inv_half_add_half :
+    inv ((<span class="num">1</span> + <span class="num">1</span> : ⟦c3-F⟧)) + inv ((<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>)) = (<span class="num">1</span> : <span class="bi">F</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> hpos : (<span class="num">0</span> : <span class="bi">F</span>) &lt; (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) :=
+    lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_left zero_le_one)
+  <span class="kw">have</span> hne : (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) ≠ <span class="num">0</span> := <span class="bi">Ne</span>.symm hpos.right
+  <span class="kw">have</span> hc : inv ((<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>)) * (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>)
+      = inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) + inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) := <span class="kw">by</span>
+    <span class="kw">rw</span> [left_distrib, mul_one]
+  <span class="kw">rw</span> [← hc, mul_comm, mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) hne]
+
+<span class="cm">/-- 平方非負。 -/</span>
+<span class="kw">theorem</span> sq_nonneg (⟦c3-sa⟧ : ⟦c3-sF⟧) : <span class="num">0</span> ≤ a * a := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total <span class="num">0</span> a <span class="kw">with</span>
+  | inl ⟦c3-sqh⟧ =&gt;
+    <span class="kw">have</span> h1 := mul_le_mul_left h a h
+    <span class="kw">rw</span> [mul_zero] <span class="kw">at</span> h1
+    <span class="kw">exact</span> h1
+  | inr h =&gt;
+    <span class="kw">have</span> hn : <span class="num">0</span> ≤ -a := neg_nonneg h
+    <span class="kw">have</span> heq : a * a = -a * -a := <span class="kw">by</span> <span class="kw">rw</span> [neg_mul, mul_neg, neg_neg]
+    <span class="kw">have</span> h2 := mul_le_mul_left hn (-a) hn
+    <span class="kw">rw</span> [mul_zero, ← heq] <span class="kw">at</span> h2
+    <span class="kw">exact</span> h2
+@@@c_nc
+<span class="kw">section</span> <span class="bi">NatCast</span>
+
+<span class="kw">open</span> <span class="bi">LinearOrderedField</span> <span class="bi">Ring</span>
+
+<span class="cm">/-- 嵌入非負。 -/</span>
+<span class="kw">theorem</span> natCast_nonneg (⟦c4-n⟧ : Nat) : <span class="num">0</span> ≤ natCast n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | succ n ih =&gt;
+    <span class="kw">have</span> h1 : <span class="num">0</span> + <span class="num">1</span> ≤ natCast n + <span class="num">1</span> := add_le_add_right ih <span class="num">1</span>
+    <span class="kw">rw</span> [zero_add] <span class="kw">at</span> h1
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast (n + <span class="num">1</span>) = natCast n + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>]
+    <span class="kw">exact</span> le_trans _ _ _ zero_le_one h1
+
+<span class="cm">/-- 嵌入正實數。 -/</span>
+<span class="kw">theorem</span> natCast_pos (⟦c4-pn⟧ : Nat) (⟦c4-ph⟧ : <span class="num">0</span> &lt; n) : <span class="num">0</span> &lt; natCast n := <span class="kw">by</span>
+  <span class="kw">cases</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> absurd h (<span class="kw">by</span> <span class="kw">decide</span>)
+  | succ n =&gt;
+    <span class="kw">have</span> h1 : <span class="num">0</span> + <span class="num">1</span> ≤ natCast n + <span class="num">1</span> := add_le_add_right (natCast_nonneg n) <span class="num">1</span>
+    <span class="kw">rw</span> [zero_add] <span class="kw">at</span> h1
+    <span class="kw">have</span> h2 : natCast (n + <span class="num">1</span>) = natCast n + <span class="num">1</span> := <span class="kw">rfl</span>
+    <span class="kw">refine</span> ⟨?_, ?_⟩
+    · <span class="kw">rw</span> [h2]
+      <span class="kw">exact</span> le_trans _ _ _ zero_le_one h1
+    · <span class="kw">intro</span> heq
+      <span class="kw">rw</span> [← h2, ← heq] <span class="kw">at</span> h1
+      <span class="kw">exact</span> absurd (le_antisymm _ _ h1 zero_le_one).symm zero_ne_one
+
+<span class="cm">/-- 嵌入與加法相容。 -/</span>
+<span class="kw">theorem</span> natCast_add (⟦c4-m⟧ ⟦c4-n2⟧ : Nat) : natCast (m + n) = natCast m + natCast n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> natCast m = natCast m + <span class="num">0</span>; <span class="kw">rw</span> [add_zero]
+  | succ n ih =&gt;
+    <span class="kw">have</span> he : m + (n + <span class="num">1</span>) = m + n + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">omega</span>
+    <span class="kw">rw</span> [he, <span class="kw">show</span> natCast (m + n + <span class="num">1</span>) = natCast (m + n) + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, ih, add_assoc]
+    <span class="kw">rfl</span>
+
+<span class="cm">/-- 嵌入與乘法相容。 -/</span>
+<span class="kw">theorem</span> natCast_mul (⟦c4-mm⟧ ⟦c4-nn⟧ : Nat) : natCast (m * n) = natCast m * natCast n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">rw</span> [Nat.mul_zero]
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = natCast m * (<span class="num">0</span> : <span class="bi">Real</span>)
+    <span class="kw">exact</span> (<span class="bi">Ring</span>.mul_zero _).symm
+  | succ n ih =&gt;
+    <span class="kw">have</span> he : m * (n + <span class="num">1</span>) = m * n + m := Nat.mul_succ m n
+    <span class="kw">rw</span> [he, natCast_add, ih, <span class="kw">show</span> natCast (n + <span class="num">1</span>) = natCast n + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>,
+      <span class="bi">Ring</span>.left_distrib, <span class="bi">Ring</span>.mul_one]
+
+<span class="cm">/-- 嵌入保持 ≤。 -/</span>
+<span class="kw">theorem</span> natCast_le_natCast {⟦c4-km⟧ ⟦c4-kn⟧ : Nat} (⟦c4-kh⟧ : m ≤ n) : natCast m ≤ natCast n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">have</span> hm : m = <span class="num">0</span> := Nat.le_zero.mp h
+    <span class="kw">rw</span> [hm]
+    <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | succ n ih =&gt;
+    <span class="kw">cases</span> Nat.eq_or_lt_of_le h <span class="kw">with</span>
+    | inl heq =&gt;
+      <span class="kw">rw</span> [heq]
+      <span class="kw">exact</span> le_refl _
+    | inr hlt =&gt;
+      <span class="kw">rw</span> [<span class="kw">show</span> natCast (n + <span class="num">1</span>) = natCast n + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>]
+      <span class="kw">exact</span> le_trans _ _ _ (ih (Nat.lt_succ_iff.mp hlt))
+        (le_add_of_nonneg_right zero_le_one)
+
+<span class="cm">/-- 嵌入保持 &lt;。 -/</span>
+<span class="kw">theorem</span> natCast_lt_natCast {m n : Nat} (h : m &lt; n) : natCast m &lt; natCast n := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : natCast (m + <span class="num">1</span>) ≤ natCast n :=
+    natCast_le_natCast (Nat.succ_le_of_lt h)
+  <span class="kw">rw</span> [<span class="kw">show</span> natCast (m + <span class="num">1</span>) = natCast m + <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>] <span class="kw">at</span> h2
+  <span class="kw">refine</span> ⟨natCast_le_natCast (Nat.le_of_lt h), ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">rw</span> [← heq] <span class="kw">at</span> h2
+  <span class="kw">have</span> h3 : natCast m ≤ natCast m + <span class="num">1</span> := le_add_of_nonneg_right zero_le_one
+  <span class="kw">have</span> h4 : natCast m + <span class="num">1</span> = natCast m := le_antisymm _ _ h2 h3
+  <span class="kw">have</span> h5 : natCast m + <span class="num">1</span> = natCast m + <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [h4, add_zero]
+  <span class="kw">exact</span> zero_ne_one (add_left_cancel _ _ _ h5).symm
+
+<span class="cm">/-- 嵌入單射。 -/</span>
+<span class="kw">theorem</span> natCast_inj {⟦c4-im⟧ ⟦c4-in⟧ : Nat} (⟦c4-ih⟧ : natCast m = natCast n) : m = n := <span class="kw">by</span>
+  <span class="kw">cases</span> Nat.lt_or_ge m n <span class="kw">with</span>
+  | inl hlt =&gt; <span class="kw">exact</span> absurd h (natCast_lt_natCast hlt).right
+  | inr hge =&gt;
+    <span class="kw">cases</span> Nat.lt_or_ge n m <span class="kw">with</span>
+    | inl hlt =&gt; <span class="kw">exact</span> absurd h.symm (natCast_lt_natCast hlt).right
+    | inr hle =&gt; <span class="kw">exact</span> Nat.le_antisymm hle hge
+
+<span class="cm">/-- `natCast 1 = 1`。 -/</span>
+<span class="kw">theorem</span> natCast_one : ⟦c4-one⟧ <span class="num">1</span> = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast <span class="num">0</span> + <span class="num">1</span> = <span class="num">1</span>
+  <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_add]
+
+<span class="kw">open</span> <span class="bi">LinearOrderedField</span> <span class="bi">Field</span> <span class="kw">in</span>
+<span class="cm">/-- 兩半之和為一（`natCast` 形式，供幾何中點使用）。 -/</span>
+<span class="kw">theorem</span> inv_natCast_pair : inv (⟦c4-pair⟧ <span class="num">2</span>) + inv (natCast <span class="num">2</span>) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : natCast <span class="num">2</span> = <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">show</span> natCast (<span class="num">1</span> + <span class="num">1</span>) = <span class="bi">One</span>.one + <span class="bi">One</span>.one
+    <span class="kw">rw</span> [natCast_add, natCast_one]
+    <span class="kw">rfl</span>
+  <span class="kw">rw</span> [h2]
+  <span class="kw">exact</span> inv_half_add_half
+@@@c_arch
+<span class="kw">section</span> <span class="bi">Archimedean</span>
+
+<span class="kw">open</span> <span class="bi">LinearOrderedField</span> <span class="bi">Ring</span>
+
+<span class="cm">/-- **Archimedean 性質**：每個實數嚴格小於某個自然數的嵌入</span>
+    （完備性公理的第一次兌現）。 -/
+<span class="kw">theorem</span> archimedean (⟦c5-x⟧ : <span class="bi">Real</span>) : ∃ n : Nat, x &lt; natCast n := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total x <span class="num">0</span> <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">exact</span> ⟨<span class="num">1</span>, lt_of_le_of_lt h (natCast_pos <span class="num">1</span> (<span class="kw">by</span> <span class="kw">decide</span>))⟩
+  | inr h =&gt;
+    <span class="kw">have</span> ⟦c5-h0⟧ : <span class="num">0</span> ≤ x := h
+    <span class="kw">cases</span> ⟦c5-comp⟧ (<span class="kw">fun</span> y =&gt; ∃ n : Nat, y = natCast n ∧ y ≤ x)
+      (⟨natCast <span class="num">0</span>, ⟨<span class="num">0</span>, <span class="kw">rfl</span>, (h0 : natCast <span class="num">0</span> ≤ x)⟩⟩ :
+        ∃ y, ∃ n : Nat, y = natCast n ∧ y ≤ x)
+      (⟨x, <span class="kw">fun</span> y hy =&gt; <span class="kw">by</span>
+        <span class="kw">have</span> hy2 : ∃ n : Nat, y = natCast n ∧ y ≤ x := hy
+        <span class="kw">cases</span> hy2 <span class="kw">with</span>
+        | <span class="kw">intro</span> n hn =&gt; <span class="kw">exact</span> hn.right⟩ :
+        ∃ b, ∀ y, y ∈ (<span class="kw">fun</span> y =&gt; ∃ n : Nat, y = natCast n ∧ y ≤ x) → y ≤ b) <span class="kw">with</span>
+    | <span class="kw">intro</span> ⟦c5-L⟧ hL =&gt;
+      <span class="kw">have</span> hLx : <span class="bi">L</span> ≤ x := <span class="kw">by</span>
+        <span class="kw">refine</span> ⟦c5-hL⟧.right x ?_
+        <span class="kw">intro</span> y hy
+        <span class="kw">have</span> hy2 : ∃ n : Nat, y = natCast n ∧ y ≤ x := hy
+        <span class="kw">cases</span> hy2 <span class="kw">with</span>
+        | <span class="kw">intro</span> n hn =&gt; <span class="kw">exact</span> hn.right
+      <span class="kw">have</span> ⟦c5-h1⟧ : <span class="bi">L</span> - <span class="num">1</span> ≤ <span class="bi">L</span> := <span class="kw">by</span>
+        <span class="kw">have</span> h2 : <span class="bi">L</span> - <span class="num">1</span> ≤ (<span class="bi">L</span> - <span class="num">1</span>) + <span class="num">1</span> := le_add_of_nonneg_right zero_le_one
+        rwa [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> h2
+      <span class="kw">have</span> ⟦c5-hLt⟧ : <span class="bi">L</span> - <span class="num">1</span> &lt; <span class="bi">L</span> := <span class="kw">by</span>
+        <span class="kw">refine</span> ⟨h1, ?_⟩
+        <span class="kw">intro</span> heq
+        <span class="kw">have</span> hL' : <span class="bi">L</span> = <span class="bi">L</span> + <span class="num">1</span> :=
+          <span class="kw">calc</span> <span class="bi">L</span> = (<span class="bi">L</span> - <span class="num">1</span>) + <span class="num">1</span> := (<span class="bi">Ring</span>.sub_add_cancel <span class="bi">L</span> <span class="num">1</span>).symm
+            _ = <span class="bi">L</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [heq]
+        <span class="kw">have</span> h4 : <span class="bi">L</span> + <span class="num">0</span> = <span class="bi">L</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [← hL', <span class="bi">Ring</span>.add_zero]
+        <span class="kw">rw</span> [add_comm <span class="bi">L</span> <span class="num">0</span>, add_comm <span class="bi">L</span> <span class="num">1</span>] <span class="kw">at</span> h4
+        <span class="kw">exact</span> zero_ne_one (add_right_cancel _ _ _ h4)
+      <span class="kw">have</span> ⟦c5-hnotub⟧ : ¬ ∀ y ∈ (<span class="kw">fun</span> y =&gt; ∃ n : Nat, y = natCast n ∧ y ≤ x), y ≤ <span class="bi">L</span> - <span class="num">1</span> :=
+        <span class="kw">fun</span> hub =&gt; hLt.right (le_antisymm _ _ (hL.right (<span class="bi">L</span> - <span class="num">1</span>) hub) h1).symm
+      <span class="kw">have</span> ⟦c5-hex⟧ := not_forall.mp hnotub
+      <span class="kw">cases</span> hex <span class="kw">with</span>
+      | <span class="kw">intro</span> ⟦c5-y⟧ hy =&gt;
+        <span class="kw">have</span> ⟦c5-hyS⟧ : ∃ n : Nat, y = natCast n ∧ y ≤ x := (not_imp.mp hy).left
+        <span class="kw">have</span> ⟦c5-hny⟧ : ¬ (y ≤ <span class="bi">L</span> - <span class="num">1</span>) := (not_imp.mp hy).right
+        <span class="kw">have</span> hlt : <span class="bi">L</span> - <span class="num">1</span> &lt; y := <span class="kw">by</span>
+          <span class="kw">refine</span> ⟨?_, ?_⟩
+          · <span class="kw">cases</span> le_total (<span class="bi">L</span> - <span class="num">1</span>) y <span class="kw">with</span>
+            | inl hle =&gt; <span class="kw">exact</span> hle
+            | inr hge =&gt; <span class="kw">exact</span> absurd hge hny
+          · <span class="kw">intro</span> heq
+            <span class="kw">exact</span> hny (<span class="kw">by</span> <span class="kw">rw</span> [← heq]; <span class="kw">exact</span> le_refl _)
+        <span class="kw">cases</span> hyS <span class="kw">with</span>
+        | <span class="kw">intro</span> ⟦c5-n⟧ hn =&gt;
+          <span class="kw">have</span> ⟦c5-hup⟧ : <span class="bi">L</span> &lt; natCast (n + <span class="num">1</span>) := <span class="kw">by</span>
+            <span class="kw">have</span> h4 := add_lt_add_right hlt <span class="num">1</span>
+            <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel, hn.left] <span class="kw">at</span> h4
+            <span class="kw">show</span> <span class="bi">L</span> &lt; natCast n + <span class="num">1</span>
+            <span class="kw">exact</span> h4
+          <span class="kw">cases</span> le_total (natCast (n + <span class="num">1</span>)) x <span class="kw">with</span>
+          | inl hle =&gt;
+            <span class="kw">have</span> hmem : (natCast (n + <span class="num">1</span>) ∈
+                (<span class="kw">fun</span> y =&gt; ∃ m : Nat, y = natCast m ∧ y ≤ x)) :=
+              ⟨n + <span class="num">1</span>, <span class="kw">rfl</span>, hle⟩
+            <span class="kw">exact</span> absurd (le_antisymm _ _ (hL.left _ hmem) hup.left)
+              (<span class="bi">Ne</span>.symm hup.right)
+          | inr hge =&gt;
+            <span class="kw">cases</span> ⟦c5-em⟧ (x = natCast (n + <span class="num">1</span>)) <span class="kw">with</span>
+            | inl ⟦c5-heq⟧ =&gt;
+              <span class="kw">refine</span> ⟨n + <span class="num">2</span>, ?_⟩
+              <span class="kw">have</span> ⟦c5-hx⟧ : x + <span class="num">1</span> = natCast (n + <span class="num">2</span>) := <span class="kw">by</span>
+                <span class="kw">show</span> x + <span class="num">1</span> = natCast (n + <span class="num">1</span>) + <span class="num">1</span>
+                <span class="kw">rw</span> [heq']
+              <span class="kw">rw</span> [← hx]
+              <span class="kw">exact</span> ⟦c5-lao⟧ x
+            | inr hne' =&gt; <span class="kw">exact</span> ⟨n + <span class="num">1</span>, ⟨hge, hne'⟩⟩
+
+<span class="kw">end</span> <span class="bi">Archimedean</span>
+@@@c_sup
+<span class="kw">variable</span> {<span class="bi">F</span> : Type} [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>]
+
+<span class="cm">/-- 減去正數嚴格變小。 -/</span>
+<span class="kw">theorem</span> sub_lt_self {⟦c6-a⟧ ⟦c6-eps⟧ : <span class="bi">F</span>} (⟦c6-heps⟧ : <span class="num">0</span> &lt; ε) : a - ε &lt; a := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : a - ε ≤ (a - ε) + ε := le_add_of_nonneg_right hε.left
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> h1
+  <span class="kw">refine</span> ⟨h1, ?_⟩
+  <span class="kw">intro</span> heq
+  <span class="kw">have</span> h3 : a = a + ε :=
+    <span class="kw">calc</span> a = (a - ε) + ε := (<span class="bi">Ring</span>.sub_add_cancel a ε).symm
+      _ = a + ε := <span class="kw">by</span> <span class="kw">rw</span> [heq]
+  <span class="kw">have</span> h2 : a + <span class="num">0</span> = a + ε := <span class="kw">by</span>
+    <span class="kw">rw</span> [add_zero]
+    <span class="kw">exact</span> h3
+  <span class="kw">rw</span> [add_comm a <span class="num">0</span>, add_comm a ε] <span class="kw">at</span> h2
+  <span class="kw">exact</span> hε.right (add_right_cancel _ _ _ h2)
+
+<span class="kw">end</span> <span class="bi">LinearOrderedField</span>
+<span class="cm">/-- **上確界刻劃**：若 `L` 是非空有上界集合 `s` 的最小上界，則對任意</span>
+    `ε &gt; <span class="num">0</span>` 存在 `x ∈ s` 使 `<span class="bi">L</span> − ε &lt; x`（ε-δ 時代的地基）。 -/
+<span class="kw">theorem</span> exists_lt_of_sup {⟦c6-s⟧ : <span class="bi">Set</span> <span class="bi">Real</span>} {⟦c6-L⟧ ⟦c6-eps2⟧ : <span class="bi">Real</span>} (⟦c6-heps2⟧ : <span class="num">0</span> &lt; ε)
+    (_hne : ∃ x, x ∈ s) (_hbd : ∃ b, ∀ x ∈ s, x ≤ b)
+    (⟦c6-hL⟧ : (∀ x ∈ s, x ≤ <span class="bi">L</span>) ∧ (∀ b, (∀ x ∈ s, x ≤ b) → <span class="bi">L</span> ≤ b)) :
+    ∃ x, x ∈ s ∧ <span class="bi">L</span> - ε &lt; x := <span class="kw">by</span>
+  <span class="kw">refine</span> by_contra <span class="kw">fun</span> ⟦c6-hcon⟧ =&gt; ?_
+  <span class="kw">have</span> ⟦c6-hub⟧ : ∀ x ∈ s, x ≤ <span class="bi">L</span> - ε := <span class="kw">by</span>
+    <span class="kw">intro</span> x hx
+    <span class="kw">cases</span> <span class="bi">LinearOrderedField</span>.le_total (<span class="bi">L</span> - ε) x <span class="kw">with</span>
+    | inl hle =&gt;
+      <span class="kw">cases</span> em (x = <span class="bi">L</span> - ε) <span class="kw">with</span>
+      | inl heq =&gt; <span class="kw">rw</span> [heq]; <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _
+      | inr hne =&gt;
+        <span class="kw">exact</span> absurd (⟨x, hx, ⟨hle, <span class="bi">Ne</span>.symm hne⟩⟩ : ∃ x, x ∈ s ∧ <span class="bi">L</span> - ε &lt; x) hcon
+    | inr hge =&gt; <span class="kw">exact</span> hge
+  <span class="kw">have</span> ⟦c6-hcon2⟧ : <span class="bi">L</span> ≤ <span class="bi">L</span> - ε := hL.right (<span class="bi">L</span> - ε) hub
+  <span class="kw">exact</span> (<span class="bi">LinearOrderedField</span>.⟦c6-sls⟧ hε).right
+    (<span class="bi">LinearOrderedField</span>.le_antisymm _ _ hcon2 (<span class="bi">LinearOrderedField</span>.sub_lt_self hε).left).symm
+@@@c_sqrt
+<span class="cm">/-- `2 = 1 + 1`。 -/</span>
+<span class="kw">theorem</span> two_eq : (<span class="num">2</span> : ⟦c7-Real⟧) = <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="num">1</span> + <span class="num">1</span>) = (<span class="num">1</span> : <span class="bi">Real</span>) + <span class="num">1</span>
+  <span class="kw">rw</span> [natCast_add, natCast_one]
+
+<span class="cm">/-- `4 = 2 · 2`（字面值與乘法接軌的例子）。 -/</span>
+<span class="kw">theorem</span> four_eq : (<span class="num">4</span> : <span class="bi">Real</span>) = <span class="num">2</span> * <span class="num">2</span> := <span class="kw">by</span>
+  <span class="kw">show</span> natCast (<span class="num">2</span> * <span class="num">2</span>) = natCast <span class="num">2</span> * natCast <span class="num">2</span>
+  <span class="kw">rw</span> [natCast_mul]
+
+<span class="cm">/-- `0 &lt; 2`。 -/</span>
+<span class="kw">theorem</span> two_pos : (<span class="num">0</span> : ⟦c7-R2⟧) &lt; <span class="num">2</span> := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast <span class="num">2</span>
+  <span class="kw">exact</span> natCast_pos <span class="num">2</span> (<span class="kw">by</span> <span class="kw">decide</span>)
+
+<span class="cm">/-- `a * 2 = a + a`。 -/</span>
+<span class="kw">theorem</span> mul_two (⟦c7-a⟧ : <span class="bi">Real</span>) : a * <span class="num">2</span> = a + a := <span class="kw">by</span>
+  <span class="kw">rw</span> [two_eq, <span class="bi">Ring</span>.left_distrib, <span class="bi">Ring</span>.mul_one]
+
+<span class="cm">/-- `2 &lt; 2 * 2`。 -/</span>
+<span class="kw">theorem</span> two_lt_two_mul_two : (<span class="num">2</span> : <span class="bi">Real</span>) &lt; <span class="num">2</span> * <span class="num">2</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h : (<span class="num">2</span> : <span class="bi">Real</span>) + <span class="num">0</span> &lt; <span class="num">2</span> + <span class="num">2</span> := add_lt_add_left two_pos <span class="num">2</span>
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_zero] <span class="kw">at</span> h
+  <span class="kw">rw</span> [mul_two]
+  <span class="kw">exact</span> h
+
+<span class="cm">/-- `2 ≤ y` 則 `2 &lt; y²`。 -/</span>
+<span class="kw">theorem</span> two_lt_sq_of_le {⟦c7-y⟧ : <span class="bi">Real</span>} (⟦c7-h⟧ : (<span class="num">2</span> : <span class="bi">Real</span>) ≤ y) : (<span class="num">2</span> : <span class="bi">Real</span>) &lt; sq y := <span class="kw">by</span>
+  <span class="kw">have</span> h20 : (<span class="num">0</span> : <span class="bi">Real</span>) ≤ <span class="num">2</span> := le_of_lt two_pos
+  <span class="kw">have</span> hy0 : (<span class="num">0</span> : <span class="bi">Real</span>) ≤ y := le_trans _ _ _ h20 h
+  <span class="kw">have</span> h22y : (<span class="num">2</span> : <span class="bi">Real</span>) * <span class="num">2</span> ≤ <span class="num">2</span> * y := mul_le_mul_left h <span class="num">2</span> h20
+  <span class="kw">have</span> hyy : (<span class="num">2</span> : <span class="bi">Real</span>) * y ≤ y * y := mul_le_mul_right h hy0
+  <span class="kw">have</span> h222 : (<span class="num">2</span> : <span class="bi">Real</span>) &lt; <span class="num">2</span> * <span class="num">2</span> := two_lt_two_mul_two
+  <span class="kw">have</span> h2y : (<span class="num">2</span> : <span class="bi">Real</span>) &lt; <span class="num">2</span> * y := lt_of_lt_of_le h222 h22y
+  <span class="kw">show</span> (<span class="num">2</span> : <span class="bi">Real</span>) &lt; sq y
+  <span class="kw">exact</span> lt_of_lt_of_le h2y hyy
+
+<span class="cm">/-- 集合 `{y | 0 ≤ y ∧ y² &lt; 2}`。 -/</span>
+<span class="kw">def</span> ⟦c7-set⟧ : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> y =&gt; <span class="num">0</span> ≤ y ∧ sq y &lt; <span class="num">2</span>
+@@@c_sqrt2
+<span class="cm">/-- **√2 的存在性**：存在實數 `L` 使 `L² = 2`（完備性第二次兌現）。 -/</span>
+<span class="kw">theorem</span> sqrt2_exists : ∃ ⟦c8-L⟧ : <span class="bi">Real</span>, ⟦c8-sq⟧ <span class="bi">L</span> = <span class="num">2</span> := <span class="kw">by</span>
+  <span class="kw">have</span> ⟦c8-h0S⟧ : (<span class="num">0</span> : <span class="bi">Real</span>) ∈ sqrtTwoSet := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="num">0</span> ≤ <span class="num">0</span> ∧ ⟦c8-sq2⟧ <span class="num">0</span> &lt; <span class="num">2</span>
+    <span class="kw">refine</span> ⟨le_refl <span class="num">0</span>, ?_⟩
+    <span class="kw">show</span> sq (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">2</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> sq (<span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">0</span> <span class="kw">from</span> <span class="kw">by</span> <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) * <span class="num">0</span> = <span class="num">0</span>; <span class="kw">rw</span> [mul_zero]]
+    <span class="kw">exact</span> two_pos
+  <span class="kw">have</span> ⟦c8-hSne⟧ : ∃ x, x ∈ sqrtTwoSet := ⟨<span class="num">0</span>, h0S⟩
+  <span class="kw">have</span> ⟦c8-hSbd⟧ : ∃ b, ∀ y ∈ sqrtTwoSet, y ≤ b := <span class="kw">by</span>
+    <span class="kw">refine</span> ⟨<span class="num">2</span>, ?_⟩
+    <span class="kw">intro</span> ⟦c8-y⟧ ⟦c8-hy⟧
+    <span class="kw">have</span> hy' : <span class="num">0</span> ≤ y ∧ sq y &lt; <span class="num">2</span> := hy
+    <span class="kw">cases</span> le_total y <span class="num">2</span> <span class="kw">with</span>
+    | inl hle =&gt; <span class="kw">exact</span> hle
+    | inr h2y =&gt;
+      exfalso
+      <span class="kw">have</span> hlt : (<span class="num">2</span> : <span class="bi">Real</span>) &lt; sq y := two_lt_sq_of_le h2y
+      <span class="kw">exact</span> lt_irrefl (<span class="num">2</span> : <span class="bi">Real</span>) (lt_of_lt_of_le hlt (le_of_lt hy'.right))
+  <span class="kw">cases</span> ⟦c8-comp⟧ ⟦c8-set⟧ hSne hSbd <span class="kw">with</span>
+  | <span class="kw">intro</span> ⟦c8-L2⟧ ⟦c8-hL⟧ =&gt;
+    <span class="kw">have</span> hL0 : (<span class="num">0</span> : <span class="bi">Real</span>) ≤ <span class="bi">L</span> := hL.left <span class="num">0</span> h0S
+    <span class="kw">have</span> hnotlt := sqrt2_not_lt hL0 hL
+    <span class="kw">have</span> hnotgt := sqrt2_not_gt hL0 hSne hSbd hL
+    <span class="kw">refine</span> ⟨<span class="bi">L</span>, ?_⟩
+    <span class="kw">exact</span> le_antisymm (sq <span class="bi">L</span>) <span class="num">2</span> (le_of_not_lt hnotgt) (le_of_not_lt hnotlt)
+@@@c_abs
+<span class="cm">/-- 絕對值（以 `ite` 定義，非可計算）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦c9-abs⟧ (⟦c9-x⟧ : ⟦c9-F⟧) : <span class="bi">F</span> := <span class="kw">if</span> <span class="num">0</span> ≤ x <span class="kw">then</span> x <span class="kw">else</span> -x
+
+<span class="cm">/-- 相反數反序。 -/</span>
+<span class="kw">theorem</span> neg_le_neg {a b : <span class="bi">F</span>} (h : a ≤ b) : -b ≤ -a := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : -b + a ≤ -b + b := add_le_add_left h (-b)
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_left_neg] <span class="kw">at</span> h1
+  <span class="kw">have</span> h2 : (-b + a) + (-a) ≤ <span class="num">0</span> + (-a) := add_le_add_right h1 (-a)
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_assoc, <span class="bi">Ring</span>.add_right_neg, <span class="bi">Ring</span>.add_zero, <span class="bi">Ring</span>.zero_add] <span class="kw">at</span> h2
+  <span class="kw">exact</span> h2
+
+<span class="cm">/-- 非負數的相反數非正。 -/</span>
+<span class="kw">theorem</span> neg_nonpos {a : <span class="bi">F</span>} (h : <span class="num">0</span> ≤ a) : -a ≤ <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hh := neg_le_neg h
+  rwa [<span class="bi">Ring</span>.neg_zero] <span class="kw">at</span> hh
+
+<span class="cm">/-- 非負時的絕對值。 -/</span>
+<span class="kw">theorem</span> abs_of_nonneg {⟦c9-onx⟧ : <span class="bi">F</span>} (⟦c9-onh⟧ : <span class="num">0</span> ≤ x) : abs x = x := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> <span class="num">0</span> ≤ x <span class="kw">then</span> x <span class="kw">else</span> -x) = x
+  <span class="kw">rw</span> [ite_eq_left h]
+
+<span class="cm">/-- 非正時的絕對值。 -/</span>
+<span class="kw">theorem</span> abs_of_nonpos {⟦c9-opx⟧ : <span class="bi">F</span>} (⟦c9-oph⟧ : x ≤ <span class="num">0</span>) : abs x = -x := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> <span class="num">0</span> ≤ x <span class="kw">then</span> x <span class="kw">else</span> -x) = -x
+  <span class="kw">cases</span> em (<span class="num">0</span> ≤ x) <span class="kw">with</span>
+  | inl hpos =&gt;
+    <span class="kw">have</span> hx0 : x = <span class="num">0</span> := le_antisymm _ _ h hpos
+    <span class="kw">rw</span> [ite_eq_left hpos, hx0, <span class="bi">Ring</span>.neg_zero]
+  | inr hneg =&gt; <span class="kw">rw</span> [ite_eq_right hneg]
+
+<span class="cm">/-- `|−x| = |x|`。 -/</span>
+<span class="kw">theorem</span> abs_neg (⟦c9-anx⟧ : <span class="bi">F</span>) : abs (-x) = abs x := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total <span class="num">0</span> x <span class="kw">with</span>
+  | inl hx =&gt;
+    <span class="kw">rw</span> [abs_of_nonneg hx, abs_of_nonpos (neg_nonpos hx), <span class="bi">Ring</span>.neg_neg]
+  | inr hx =&gt;
+    <span class="kw">rw</span> [abs_of_nonpos hx, abs_of_nonneg (neg_nonneg hx)]
+
+<span class="cm">/-- 若 `x ≤ y`，則 `|x − y| = y − x`。 -/</span>
+<span class="kw">theorem</span> abs_sub_of_le {x y : <span class="bi">F</span>} (h : x ≤ y) : abs (x - y) = y - x := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : x - y = -(y - x) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.neg_sub, <span class="bi">Ring</span>.sub_eq_add_neg, <span class="bi">Ring</span>.add_comm]
+  <span class="kw">rw</span> [h1, abs_neg, abs_of_nonneg (sub_nonneg h)]
+
+<span class="cm">/-- 絕對值非負。 -/</span>
+<span class="kw">theorem</span> abs_nonneg (⟦c9-nnx⟧ : <span class="bi">F</span>) : <span class="num">0</span> ≤ abs x := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total <span class="num">0</span> x <span class="kw">with</span>
+  | inl hpos =&gt; <span class="kw">rw</span> [abs_of_nonneg hpos]; <span class="kw">exact</span> hpos
+  | inr hx0 =&gt; <span class="kw">rw</span> [abs_of_nonpos hx0]; <span class="kw">exact</span> neg_nonneg hx0
+
+<span class="cm">/-- `x ≤ |x|`。 -/</span>
+<span class="kw">theorem</span> le_abs_self (⟦c9-lax⟧ : <span class="bi">F</span>) : x ≤ abs x := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total <span class="num">0</span> x <span class="kw">with</span>
+  | inl hpos =&gt; <span class="kw">rw</span> [abs_of_nonneg hpos]; <span class="kw">exact</span> le_refl x
+  | inr hx0 =&gt;
+    <span class="kw">rw</span> [abs_of_nonpos hx0]
+    <span class="kw">exact</span> le_trans _ _ _ hx0 (neg_nonneg hx0)
+
+<span class="cm">/-- `-x ≤ |x|`。 -/</span>
+<span class="kw">theorem</span> neg_le_abs_self (⟦c9-nlx⟧ : <span class="bi">F</span>) : -x ≤ abs x := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total <span class="num">0</span> x <span class="kw">with</span>
+  | inl hpos =&gt;
+    <span class="kw">rw</span> [abs_of_nonneg hpos]
+    <span class="kw">exact</span> le_trans _ _ _ (neg_nonpos hpos) hpos
+  | inr hx0 =&gt; <span class="kw">rw</span> [abs_of_nonpos hx0]; <span class="kw">exact</span> le_refl (-x)
+
+<span class="cm">/-- **樞紐引理**：`|x| ≤ y ↔ -y ≤ x ∧ x ≤ y`。 -/</span>
+<span class="kw">theorem</span> abs_le {⟦c9-alx⟧ ⟦c9-aly⟧ : <span class="bi">F</span>} : abs x ≤ y ↔ -y ≤ x ∧ x ≤ y := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">refine</span> ⟨?_, ?_⟩
+    · <span class="kw">have</span> h1 : -y ≤ -(abs x) := neg_le_neg h
+      <span class="kw">have</span> h2 : -(abs x) ≤ x := <span class="kw">by</span>
+        <span class="kw">have</span> hh := neg_le_neg (neg_le_abs_self x)
+        rwa [<span class="bi">Ring</span>.neg_neg] <span class="kw">at</span> hh
+      <span class="kw">exact</span> le_trans _ _ _ h1 h2
+    · <span class="kw">exact</span> le_trans _ _ _ (le_abs_self x) h
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> le_total <span class="num">0</span> x <span class="kw">with</span>
+    | inl hpos =&gt; <span class="kw">rw</span> [abs_of_nonneg hpos]; <span class="kw">exact</span> h.right
+    | inr hx0 =&gt;
+      <span class="kw">rw</span> [abs_of_nonpos hx0]
+      <span class="kw">have</span> hh := neg_le_neg h.left
+      rwa [<span class="bi">Ring</span>.neg_neg] <span class="kw">at</span> hh
+@@@c_tri
+<span class="kw">theorem</span> abs_triangle (⟦c10-a⟧ ⟦c10-b⟧ : ⟦c10-F⟧) : abs (a + b) ≤ abs a + abs b := <span class="kw">by</span>
+  <span class="kw">refine</span> abs_le.mpr ⟨?_, ?_⟩
+  · <span class="kw">rw</span> [<span class="bi">Ring</span>.neg_add]
+    <span class="kw">refine</span> add_le_add ?_ ?_
+    · <span class="kw">have</span> hh := neg_le_neg (neg_le_abs_self a)
+      rwa [<span class="bi">Ring</span>.neg_neg] <span class="kw">at</span> hh
+    · <span class="kw">have</span> hh := neg_le_neg (neg_le_abs_self b)
+      rwa [<span class="bi">Ring</span>.neg_neg] <span class="kw">at</span> hh
+  · <span class="kw">exact</span> add_le_add (le_abs_self a) (le_abs_self b)
+
+<span class="cm">/-- 非正乘非負為非正。 -/</span>
+@@@c_mm
+<span class="cm">/-- 兩數的較小者。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦c11-min⟧ (⟦c11-a⟧ ⟦c11-b⟧ : ⟦c11-F⟧) : <span class="bi">F</span> := <span class="kw">if</span> a ≤ b <span class="kw">then</span> a <span class="kw">else</span> b
+
+<span class="cm">/-- `min a b ≤ a`。 -/</span>
+<span class="kw">theorem</span> min_le_left (⟦c11-mla⟧ ⟦c11-mlb⟧ : <span class="bi">F</span>) : min a b ≤ a := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> a ≤ b <span class="kw">then</span> a <span class="kw">else</span> b) ≤ a
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> le_refl a
+  | inr h =&gt;
+    <span class="kw">rw</span> [ite_eq_right h]
+    <span class="kw">cases</span> le_total a b <span class="kw">with</span>
+    | inl hle =&gt; <span class="kw">exact</span> absurd hle h
+    | inr hba =&gt; <span class="kw">exact</span> hba
+
+<span class="cm">/-- `min a b ≤ b`。 -/</span>
+<span class="kw">theorem</span> min_le_right (⟦c11-mra⟧ ⟦c11-mrb⟧ : <span class="bi">F</span>) : min a b ≤ b := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> a ≤ b <span class="kw">then</span> a <span class="kw">else</span> b) ≤ b
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> h
+  | inr h =&gt; <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> le_refl b
+
+<span class="cm">/-- 小於兩數則小於其較小者。 -/</span>
+<span class="kw">theorem</span> lt_min {⟦c11-lta⟧ ⟦c11-ltb⟧ ⟦c11-ltc⟧ : <span class="bi">F</span>} (⟦c11-lthb⟧ : a &lt; b) (⟦c11-lthc⟧ : a &lt; c) : a &lt; min b c := <span class="kw">by</span>
+  <span class="kw">show</span> a &lt; (<span class="kw">if</span> b ≤ c <span class="kw">then</span> b <span class="kw">else</span> c)
+  <span class="kw">cases</span> em (b ≤ c) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> hb
+  | inr h =&gt; <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> hc
+
+<span class="cm">/-- 兩數的較大者。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦c11-max⟧ (a b : <span class="bi">F</span>) : <span class="bi">F</span> := <span class="kw">if</span> a ≤ b <span class="kw">then</span> b <span class="kw">else</span> a
+
+<span class="cm">/-- `a ≤ max a b`。 -/</span>
+<span class="kw">theorem</span> le_max_left (⟦c11-mxa⟧ ⟦c11-mxb⟧ : <span class="bi">F</span>) : a ≤ max a b := <span class="kw">by</span>
+  <span class="kw">show</span> a ≤ (<span class="kw">if</span> a ≤ b <span class="kw">then</span> b <span class="kw">else</span> a)
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> h
+  | inr h =&gt; <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> le_refl a
+
+<span class="cm">/-- `b ≤ max a b`。 -/</span>
+<span class="kw">theorem</span> le_max_right (a b : <span class="bi">F</span>) : b ≤ max a b := <span class="kw">by</span>
+  <span class="kw">show</span> b ≤ (<span class="kw">if</span> a ≤ b <span class="kw">then</span> b <span class="kw">else</span> a)
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> le_refl b
+  | inr h =&gt;
+    <span class="kw">rw</span> [ite_eq_right h]
+    <span class="kw">cases</span> le_total a b <span class="kw">with</span>
+    | inl hle =&gt; <span class="kw">exact</span> absurd hle h
+    | inr hba =&gt; <span class="kw">exact</span> hba
+
+<span class="cm">/-- 兩數皆小於 `c` 則其較大者小於 `c`。 -/</span>
+<span class="kw">theorem</span> max_lt {a b c : <span class="bi">F</span>} (ha : a &lt; c) (hb : b &lt; c) : max a b &lt; c := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> a ≤ b <span class="kw">then</span> b <span class="kw">else</span> a) &lt; c
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> hb
+  | inr h =&gt; <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> ha
+
+<span class="cm">/-- `¬ a ≤ b` ⇒ `b &lt; a`。 -/</span>
+<span class="kw">theorem</span> lt_of_not_ge {a b : <span class="bi">F</span>} (h : ¬ a ≤ b) : b &lt; a := <span class="kw">by</span>
+  <span class="kw">cases</span> le_total a b <span class="kw">with</span>
+  | inl hab =&gt; <span class="kw">exact</span> absurd hab h
+  | inr hba =&gt; <span class="kw">exact</span> ⟨hba, <span class="kw">fun</span> e =&gt; h (<span class="kw">by</span> <span class="kw">rw</span> [e]; <span class="kw">exact</span> le_refl a)⟩
+
+<span class="cm">/-- `a ≤ c`、`b ≤ c` ⇒ `max a b ≤ c`。 -/</span>
+<span class="kw">theorem</span> max_le {a b c : <span class="bi">F</span>} (ha : a ≤ c) (hb : b ≤ c) : max a b ≤ c := <span class="kw">by</span>
+  <span class="kw">show</span> (<span class="kw">if</span> a ≤ b <span class="kw">then</span> b <span class="kw">else</span> a) ≤ c
+  <span class="kw">cases</span> em (a ≤ b) <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [ite_eq_left h]; <span class="kw">exact</span> hb
+  | inr h =&gt; <span class="kw">rw</span> [ite_eq_right h]; <span class="kw">exact</span> ha
+
+<span class="cm">/-- `b ≤ a` ⇒ `max a b = a`。 -/</span>
+<span class="kw">theorem</span> max_eq_left {a b : <span class="bi">F</span>} (h : b ≤ a) : max a b = a :=
+  le_antisymm _ _ (max_le (le_refl a) h) (le_max_left a b)
+
+<span class="cm">/-- `a ≤ b` ⇒ `max a b = b`。 -/</span>
+<span class="kw">theorem</span> max_eq_right {a b : <span class="bi">F</span>} (h : a ≤ b) : max a b = b :=
+  le_antisymm _ _ (max_le h (le_refl b)) (le_max_right a b)
+
+<span class="cm">/-- `0 &lt; 1 + 1`。 -/</span>
+<span class="kw">theorem</span> one_add_one_pos : (<span class="num">0</span> : <span class="bi">F</span>) &lt; <span class="num">1</span> + <span class="num">1</span> :=
+  lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right zero_le_one)
+
+<span class="cm">/-- 一半（`ε * inv (1+1)`，避免字面值 `2`）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> ⟦c11-half⟧ (⟦c11-heps⟧ : <span class="bi">F</span>) : <span class="bi">F</span> := ε * inv (<span class="num">1</span> + <span class="num">1</span>)
+
+<span class="cm">/-- 一半為正。 -/</span>
+<span class="kw">theorem</span> half_pos {⟦c11-hpeps⟧ : <span class="bi">F</span>} (⟦c11-hph⟧ : <span class="num">0</span> &lt; ε) : <span class="num">0</span> &lt; half ε := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> &lt; ε * inv (<span class="num">1</span> + <span class="num">1</span>)
+  <span class="kw">exact</span> mul_pos h (inv_pos one_add_one_pos)
+
+<span class="cm">/-- 兩半相加為原數。 -/</span>
+<span class="kw">theorem</span> half_add (⟦c11-haeps⟧ : <span class="bi">F</span>) : half ε + half ε = ε := <span class="kw">by</span>
+  <span class="kw">show</span> ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε
+  <span class="kw">rw</span> [← <span class="bi">Ring</span>.left_distrib, inv_half_add_half, <span class="bi">Ring</span>.mul_one]
+
+<span class="cm">/-- `inv (1+1) &lt; 1`。 -/</span>
+<span class="kw">theorem</span> inv_two_lt_one : inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) &lt; <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨?_, ?_⟩
+  · <span class="kw">have</span> h : inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) ≤ inv (<span class="num">1</span> : <span class="bi">F</span>) :=
+      inv_le_inv zero_lt_one (le_add_of_nonneg_right zero_le_one)
+    rwa [inv_one] <span class="kw">at</span> h
+  · <span class="kw">intro</span> heq
+    <span class="kw">have</span> hm : inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) * (<span class="num">1</span> + <span class="num">1</span>) = <span class="num">1</span> :=
+      inv_mul_cancel (<span class="num">1</span> + <span class="num">1</span>) (<span class="bi">Ne</span>.symm one_add_one_pos.right)
+    <span class="kw">rw</span> [heq, <span class="bi">Ring</span>.one_mul] <span class="kw">at</span> hm
+    <span class="kw">have</span> hc : (<span class="num">1</span> : <span class="bi">F</span>) + <span class="num">1</span> = <span class="num">1</span> + <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [hm, <span class="bi">Ring</span>.add_zero]
+    <span class="kw">exact</span> <span class="bi">Ring</span>.zero_ne_one (<span class="bi">Ring</span>.add_left_cancel <span class="num">1</span> <span class="num">1</span> <span class="num">0</span> hc).symm
+
+<span class="cm">/-- 一半嚴格小於原數。 -/</span>
+<span class="kw">theorem</span> half_lt_self {⟦c11-hseps⟧ : <span class="bi">F</span>} (⟦c11-hsh⟧ : <span class="num">0</span> &lt; ε) : half ε &lt; ε := <span class="kw">by</span>
+  <span class="kw">have</span> hmul : inv (<span class="num">1</span> + <span class="num">1</span>) * ε &lt; <span class="num">1</span> * ε := mul_lt_mul_right inv_two_lt_one h
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul] <span class="kw">at</span> hmul
+  <span class="kw">show</span> ε * inv (<span class="num">1</span> + <span class="num">1</span>) &lt; ε
+  <span class="kw">rw</span> [mul_comm ε (inv (<span class="num">1</span> + <span class="num">1</span>))]
+  <span class="kw">exact</span> hmul
+@@@c_lim
+<span class="cm">/-- ε-δ 極限：`f x → L` 當 `x → a`。 -/</span>
+<span class="kw">def</span> ⟦c12-TendsTo⟧ (⟦c12-f⟧ : ⟦c12-X⟧ → ⟦c12-F⟧) (⟦c12-a⟧ : <span class="bi">X</span>) (⟦c12-L⟧ : <span class="bi">F</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ x, x ≠ a → dist x a &lt; δ → abs (f x - <span class="bi">L</span>) &lt; ε
+
+<span class="cm">/-- 常函數的極限。 -/</span>
+<span class="kw">theorem</span> lim_const (⟦c12-c⟧ : <span class="bi">F</span>) (⟦c12-ca⟧ : <span class="bi">X</span>) : <span class="bi">TendsTo</span> (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; c) a c := <span class="kw">by</span>
+  <span class="kw">intro</span> ⟦c12-eps⟧ ⟦c12-heps⟧
+  <span class="kw">refine</span> ⟨<span class="num">1</span>, zero_lt_one, ?_⟩
+  <span class="kw">intro</span> ⟦c12-x⟧ _ _
+  <span class="kw">show</span> abs (c - c) &lt; ε
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_self, abs_of_nonneg (le_refl <span class="num">0</span>)]
+  <span class="kw">exact</span> ⟦c12-heps2⟧
+@@@c_limadd
+<span class="kw">theorem</span> lim_add {⟦c13-f⟧ ⟦c13-g⟧ : ⟦c13-X⟧ → <span class="bi">F</span>} {⟦c13-a⟧ : <span class="bi">X</span>} {⟦c13-L⟧ ⟦c13-M⟧ : <span class="bi">F</span>}
+    (⟦c13-hf⟧ : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (⟦c13-hg⟧ : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x + g x) a (<span class="bi">L</span> + <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> ⟦c13-hh⟧ : <span class="num">0</span> &lt; half ε := half_pos hε
+  <span class="kw">cases</span> hf (half ε) hh <span class="kw">with</span>
+  | <span class="kw">intro</span> ⟦c13-d1⟧ ⟦c13-h1⟧ =&gt;
+    <span class="kw">cases</span> hg (half ε) hh <span class="kw">with</span>
+    | <span class="kw">intro</span> ⟦c13-d2⟧ ⟦c13-h2⟧ =&gt;
+      <span class="kw">refine</span> ⟨min δ1 δ2, lt_min h1.left h2.left, ?_⟩
+      <span class="kw">intro</span> ⟦c13-x⟧ ⟦c13-hx⟧ ⟦c13-hd⟧
+      <span class="kw">have</span> ⟦c13-hd1⟧ : dist x a &lt; δ1 := lt_of_lt_of_le hd (min_le_left δ1 δ2)
+      <span class="kw">have</span> ⟦c13-hd2⟧ : dist x a &lt; δ2 := lt_of_lt_of_le hd (min_le_right δ1 δ2)
+      <span class="kw">have</span> ⟦c13-hfε⟧ : abs (f x - <span class="bi">L</span>) &lt; half ε := h1.right x hx hd1
+      <span class="kw">have</span> ⟦c13-hgε⟧ : abs (g x - <span class="bi">M</span>) &lt; half ε := h2.right x hx hd2
+      <span class="kw">have</span> ⟦c13-hsum⟧ : abs (f x - <span class="bi">L</span>) + abs (g x - <span class="bi">M</span>) &lt; half ε + half ε :=
+        add_lt_add_of_lt_of_le hfε (le_of_lt hgε)
+      <span class="kw">rw</span> [half_add] <span class="kw">at</span> hsum
+      <span class="kw">have</span> ⟦c13-htri⟧ : abs (f x + g x - (<span class="bi">L</span> + <span class="bi">M</span>)) ≤
+          abs (f x - <span class="bi">L</span>) + abs (g x - <span class="bi">M</span>) := <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="bi">CommRing</span>.add_sub_add]
+        <span class="kw">exact</span> abs_triangle (f x - <span class="bi">L</span>) (g x - <span class="bi">M</span>)
+      <span class="kw">exact</span> lt_of_le_of_lt ⟦c13-htri2⟧ hsum
+@@@c_deriv
+<span class="cm">/-- `f` 在 `a` 的導數為 `f'`（差商的 ε-δ 極限）。 -/</span>
+<span class="kw">def</span> ⟦c14-HasDerivAt⟧ (⟦c14-f⟧ : ⟦c14-F⟧ → <span class="bi">F</span>) (⟦c14-a⟧ ⟦c14-fp⟧ : <span class="bi">F</span>) : Prop :=
+  <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; (f x - f a) / (x - a)) a f'
+
+<span class="cm">/-- 常函數導數為零。 -/</span>
+<span class="kw">theorem</span> deriv_const (⟦c14-c⟧ ⟦c14-ca⟧ : <span class="bi">F</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> _ =&gt; c) a <span class="num">0</span> := <span class="kw">by</span>
+  unfold <span class="bi">HasDerivAt</span>
+  <span class="kw">apply</span> tendsTo_congr (f := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">F</span>)) ?_ (lim_const <span class="num">0</span> a)
+  <span class="kw">intro</span> x _
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_self, <span class="bi">Field</span>.div_eq_mul_inv, <span class="bi">Ring</span>.zero_mul]
+
+<span class="cm">/-- 恆等函數導數為一。 -/</span>
+<span class="kw">theorem</span> deriv_id (⟦c14-ia⟧ : <span class="bi">F</span>) : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> x =&gt; x) a <span class="num">1</span> := <span class="kw">by</span>
+  unfold <span class="bi">HasDerivAt</span>
+  <span class="kw">apply</span> tendsTo_congr (f := <span class="kw">fun</span> _ =&gt; (<span class="num">1</span> : <span class="bi">F</span>)) ?_ (lim_const <span class="num">1</span> a)
+  <span class="kw">intro</span> ⟦c14-x⟧ hx
+  <span class="kw">exact</span> (<span class="bi">Field</span>.div_self (x - a)
+    (<span class="kw">by</span> <span class="kw">intro</span> h; <span class="kw">exact</span> hx (<span class="bi">Ring</span>.sub_eq_zero h))).symm
+@@@c_cont
+<span class="cm">/-- 函數在 `a` 連續。 -/</span>
+<span class="kw">def</span> ⟦c15-ContinuousAt⟧ (⟦c15-f⟧ : ⟦c15-X⟧ → ⟦c15-F⟧) (⟦c15-a⟧ : <span class="bi">X</span>) : Prop :=
+  <span class="bi">TendsTo</span> f a (f a)
+
+<span class="cm">/-- 函數在閉區間 `[a, b]` 上連續。 -/</span>
+<span class="kw">def</span> ⟦c15-ContinuousOn⟧ (⟦c15-f2⟧ : <span class="bi">F</span> → <span class="bi">F</span>) (⟦c15-a2⟧ ⟦c15-b⟧ : <span class="bi">F</span>) : Prop :=
+  ∀ x, a ≤ x → x ≤ b → <span class="bi">ContinuousAt</span> f x
+
+<span class="cm">/-- 常函數連續。 -/</span>
+<span class="kw">theorem</span> continuousAt_const (⟦c15-c⟧ : <span class="bi">F</span>) (⟦c15-ca⟧ : <span class="bi">X</span>) : <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> _ : <span class="bi">X</span> =&gt; c) a :=
+  lim_const c a
+
+<span class="cm">/-- 恆等函數連續。 -/</span>
+<span class="kw">theorem</span> continuousAt_id (a : <span class="bi">F</span>) : <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> x : <span class="bi">F</span> =&gt; x) a :=
+  lim_id a
+@@@c_evt
+<span class="kw">theorem</span> <span class="bi">EVT</span> {⟦c16-f⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>} {⟦c16-a⟧ ⟦c16-b⟧ : <span class="bi">Real</span>}
+    (⟦c16-hab⟧ : a ≤ b) (⟦c16-hcont⟧ : <span class="bi">ContinuousOn</span> f a b) :
+    ∃ ⟦c16-x⟧, a ≤ x ∧ x ≤ b ∧ ∀ y, a ≤ y → y ≤ b → f y ≤ f x := <span class="kw">by</span>
+  obtain ⟨<span class="bi">B</span>, hB⟩ := continuousOn_bddAbove hab hcont
+  <span class="kw">let</span> <span class="bi">R</span> : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> v =&gt; ∃ x, a ≤ x ∧ x ≤ b ∧ v = f x
+  <span class="kw">have</span> hRne : ∃ v, v ∈ <span class="bi">R</span> := ⟨f a, a, le_refl a, hab, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hRbd : ∃ <span class="bi">C</span>, ∀ v ∈ <span class="bi">R</span>, v ≤ <span class="bi">C</span> := ⟨<span class="bi">B</span>, <span class="kw">fun</span> v ⟨x, hax, hxb, hv⟩ =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hv]; <span class="kw">exact</span> hB x hax hxb⟩
+  obtain ⟨<span class="bi">M</span>, hM⟩ := completeness <span class="bi">R</span> hRne hRbd
+  <span class="kw">have</span> hattain : ∃ x, a ≤ x ∧ x ≤ b ∧ f x = <span class="bi">M</span> := <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hno =&gt; ?_
+    <span class="kw">have</span> hltM : ∀ x, a ≤ x → x ≤ b → f x &lt; <span class="bi">M</span> := <span class="kw">fun</span> x hax hxb =&gt;
+      ⟨hM.left (f x) ⟨x, hax, hxb, <span class="kw">rfl</span>⟩, <span class="kw">fun</span> heq =&gt; hno ⟨x, hax, hxb, heq⟩⟩
+    obtain ⟨<span class="bi">C</span>, hCM, hC⟩ := bound_extend (f := f) (· &lt; <span class="bi">M</span>)
+      (<span class="kw">fun</span> _ _ hB hC =&gt; max_lt hB hC) hab
+      (<span class="kw">fun</span> s hsa hsb =&gt; continuousAt_gap (hcont s hsa hsb) (hltM s hsa hsb))
+    <span class="kw">have</span> hub : ∀ v ∈ <span class="bi">R</span>, v ≤ <span class="bi">C</span> := <span class="kw">fun</span> v ⟨x, hax, hxb, hv⟩ =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [hv]; <span class="kw">exact</span> hC x hax hxb
+    <span class="kw">exact</span> lt_irrefl <span class="bi">C</span> (lt_of_lt_of_le hCM (hM.right <span class="bi">C</span> hub))
+  obtain ⟨x, hax, hxb, hx⟩ := hattain
+  <span class="kw">exact</span> ⟨x, hax, hxb, <span class="kw">fun</span> y hay hyb =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hx]; <span class="kw">exact</span> hM.left (f y) ⟨y, hay, hyb, <span class="kw">rfl</span>⟩⟩
+@@@c_mvt
+<span class="kw">theorem</span> <span class="bi">MVT</span> {⟦c17-f⟧ ⟦c17-fp⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>} {⟦c17-a⟧ ⟦c17-b⟧ : <span class="bi">Real</span>}
+    (⟦c17-hab⟧ : a &lt; b) (⟦c17-hcont⟧ : <span class="bi">ContinuousOn</span> f a b)
+    (⟦c17-hdiff⟧ : ∀ x, a &lt; x → x &lt; b → <span class="bi">HasDerivAt</span> f x (f' x)) :
+    ∃ ⟦c17-c⟧, a &lt; c ∧ c &lt; b ∧ f' c = (f b - f a) / (b - a) := <span class="kw">by</span>
+  <span class="kw">let</span> k : <span class="bi">Real</span> := (f b - f a) / (b - a)
+  <span class="kw">let</span> g : <span class="bi">Real</span> → <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; f x - k * x
+  <span class="kw">let</span> g' : <span class="bi">Real</span> → <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; f' x - k
+  <span class="kw">have</span> hba_ne : b - a ≠ <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> h
+    <span class="kw">exact</span> hab.right (<span class="bi">Ring</span>.sub_eq_zero h).symm
+  <span class="kw">have</span> hk : k * (b - a) = f b - f a := <span class="kw">by</span>
+    dsimp [k]
+    <span class="kw">exact</span> div_mul_cancel (f b - f a) (b - a) hba_ne
+  <span class="kw">have</span> hmul : k * b - k * a = f b - f a := <span class="kw">by</span>
+    <span class="kw">rw</span> [← <span class="bi">Ring</span>.mul_sub k b a]
+    <span class="kw">exact</span> hk
+  <span class="kw">have</span> hgend : g a = g b := <span class="kw">by</span>
+    dsimp [g]
+    <span class="kw">apply</span> <span class="bi">Ring</span>.add_right_cancel (f a - k * a) (k * b) (f b - k * b)
+    <span class="kw">have</span> hL : (f a - k * a) + k * b = f a + (k * b - k * a) := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_eq_add_neg, <span class="bi">Ring</span>.add_assoc,
+        <span class="bi">Ring</span>.add_comm (-(k * a)) (k * b), ← <span class="bi">Ring</span>.sub_eq_add_neg]
+    <span class="kw">rw</span> [hL, <span class="bi">Ring</span>.sub_add_cancel, hmul]
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.add_comm (f a) (f b - f a), <span class="bi">Ring</span>.sub_add_cancel]
+  <span class="kw">have</span> hcontg : <span class="bi">ContinuousOn</span> g a b := <span class="kw">by</span>
+    <span class="kw">intro</span> x hax hxb
+    dsimp [g]
+    <span class="kw">exact</span> continuousAt_sub (hcont x hax hxb)
+      (continuousAt_const_mul k (continuousAt_id x))
+  <span class="kw">have</span> hdiffg : ∀ x, a &lt; x → x &lt; b → <span class="bi">HasDerivAt</span> g x (g' x) := <span class="kw">by</span>
+    <span class="kw">intro</span> x hax hxb
+    dsimp [g, g']
+    <span class="kw">have</span> hkder : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> y =&gt; k * y) x k := <span class="kw">by</span>
+      simpa [<span class="bi">Ring</span>.mul_one] using deriv_const_mul k (deriv_id x)
+    <span class="kw">exact</span> deriv_sub (hdiff x hax hxb) hkder
+  <span class="kw">cases</span> rolle hab hcontg hdiffg hgend <span class="kw">with</span>
+  | <span class="kw">intro</span> c hc =&gt;
+    <span class="kw">refine</span> ⟨c, hc.left, hc.right.left, ?_⟩
+    <span class="kw">have</span> hzero : g' c = <span class="num">0</span> := hc.right.right
+    dsimp [g'] <span class="kw">at</span> hzero
+    <span class="kw">have</span> hh := congrArg (<span class="kw">fun</span> z =&gt; z + k) hzero
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel, <span class="bi">Ring</span>.zero_add] <span class="kw">at</span> hh
+    <span class="kw">exact</span> hh
+@@@c_ivt
+<span class="kw">theorem</span> <span class="bi">IVT</span> {⟦c18-f⟧ : <span class="bi">Real</span> → <span class="bi">Real</span>} {⟦c18-a⟧ ⟦c18-b⟧ ⟦c18-c⟧ : <span class="bi">Real</span>}
+    (⟦c18-hab⟧ : a ≤ b) (⟦c18-hcont⟧ : <span class="bi">ContinuousOn</span> f a b)
+    (⟦c18-hfa⟧ : f a ≤ c) (⟦c18-hfc⟧ : c ≤ f b) :
+    ∃ ⟦c18-x⟧, a ≤ x ∧ x ≤ b ∧ f x = c := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; a ≤ x ∧ x ≤ b ∧ f x ≤ c
+  <span class="kw">have</span> hSne : ∃ x, x ∈ <span class="bi">S</span> := ⟨a, le_refl a, hab, hfa⟩
+  <span class="kw">have</span> hSbd : ∃ <span class="bi">B</span>, ∀ x ∈ <span class="bi">S</span>, x ≤ <span class="bi">B</span> := ⟨b, <span class="kw">fun</span> x hx =&gt; hx.right.left⟩
+  <span class="kw">cases</span> completeness <span class="bi">S</span> hSne hSbd <span class="kw">with</span>
+  | <span class="kw">intro</span> s hs =&gt;
+    <span class="kw">have</span> hSA : a ≤ s := hs.left a ⟨le_refl a, hab, hfa⟩
+    <span class="kw">have</span> hSB : s ≤ b := hs.right b (<span class="kw">fun</span> x hx =&gt; hx.right.left)
+    <span class="kw">have</span> hfsle : f s ≤ c := <span class="kw">by</span>
+      <span class="kw">refine</span> by_contra <span class="kw">fun</span> hnot =&gt; ?_
+      <span class="kw">have</span> hcfs : c &lt; f s := <span class="kw">by</span>
+        <span class="kw">have</span> hle : c ≤ f s := <span class="kw">by</span>
+          <span class="kw">cases</span> le_total (f s) c <span class="kw">with</span>
+          | inl h =&gt; <span class="kw">exact</span> absurd h hnot
+          | inr h =&gt; <span class="kw">exact</span> h
+        <span class="kw">refine</span> ⟨hle, ?_⟩
+        <span class="kw">intro</span> hceq
+        <span class="kw">exact</span> hnot (<span class="kw">by</span> <span class="kw">rw</span> [hceq]; <span class="kw">exact</span> le_refl (f s))
+      <span class="kw">have</span> hcsT : <span class="bi">TendsTo</span> f s (f s) := hcont s hSA hSB
+      <span class="kw">cases</span> hcsT (f s - c) (sub_pos hcfs) <span class="kw">with</span>
+      | <span class="kw">intro</span> δ hδ =&gt;
+        <span class="kw">cases</span> exists_lt_of_sup hδ.left hSne hSbd hs <span class="kw">with</span>
+        | <span class="kw">intro</span> x hx =&gt;
+          <span class="kw">have</span> hxS : x ∈ <span class="bi">S</span> := hx.left
+          <span class="kw">have</span> hxlt : s - δ &lt; x := hx.right
+          <span class="kw">have</span> hfx : f x ≤ c := hxS.right.right
+          <span class="kw">have</span> hxs : x ≤ s := hs.left x hxS
+          <span class="kw">have</span> hxne : x ≠ s := <span class="kw">by</span>
+            <span class="kw">intro</span> heq
+            <span class="kw">have</span> hfsx : f s = f x := <span class="kw">by</span> <span class="kw">rw</span> [heq]
+            <span class="kw">exact</span> lt_irrefl c (lt_of_lt_of_le hcfs (<span class="kw">by</span> <span class="kw">rw</span> [hfsx]; <span class="kw">exact</span> hfx))
+          <span class="kw">have</span> hxd : abs (x - s) &lt; δ := <span class="kw">by</span>
+            <span class="kw">rw</span> [abs_sub_of_le hxs]
+            <span class="kw">have</span> h1 := add_lt_add_right hxlt δ
+            <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> h1
+            <span class="kw">have</span> h2 := add_lt_add_right h1 (-x)
+            <span class="kw">rw</span> [<span class="bi">Ring</span>.add_assoc, <span class="bi">Ring</span>.add_comm δ (-x), ← <span class="bi">Ring</span>.add_assoc,
+              <span class="bi">Ring</span>.add_right_neg, <span class="bi">Ring</span>.zero_add] <span class="kw">at</span> h2
+            rwa [← <span class="bi">Ring</span>.sub_eq_add_neg] <span class="kw">at</span> h2
+          <span class="kw">have</span> hlt2 := hδ.right x hxne hxd
+          <span class="kw">have</span> hle1 : f s - c ≤ f s - f x := <span class="kw">by</span>
+            <span class="kw">have</span> hh := add_le_add_left (neg_le_neg hfx) (f s)
+            rwa [← <span class="bi">Ring</span>.sub_eq_add_neg, ← <span class="bi">Ring</span>.sub_eq_add_neg] <span class="kw">at</span> hh
+          <span class="kw">have</span> hle2 : f s - f x ≤ abs (f x - f s) := <span class="kw">by</span>
+            <span class="kw">have</span> heq : f s - f x = -(f x - f s) := <span class="kw">by</span>
+              <span class="kw">rw</span> [<span class="bi">Ring</span>.neg_sub, <span class="bi">Ring</span>.sub_eq_add_neg, <span class="bi">Ring</span>.add_comm]
+            <span class="kw">rw</span> [heq]
+            <span class="kw">exact</span> neg_le_abs_self (f x - f s)
+          <span class="kw">exact</span> lt_irrefl (f s - c)
+            (lt_of_le_of_lt hle1 (lt_of_le_of_lt hle2 hlt2))
+    <span class="kw">have</span> hcfsle : c ≤ f s := <span class="kw">by</span>
+      <span class="kw">refine</span> by_contra <span class="kw">fun</span> hnot =&gt; ?_
+      <span class="kw">have</span> hfsc : f s &lt; c := <span class="kw">by</span>
+        <span class="kw">have</span> hle : f s ≤ c := <span class="kw">by</span>
+          <span class="kw">cases</span> le_total (f s) c <span class="kw">with</span>
+          | inl h =&gt; <span class="kw">exact</span> h
+          | inr h =&gt; <span class="kw">exact</span> absurd h hnot
+        <span class="kw">refine</span> ⟨hle, ?_⟩
+        <span class="kw">intro</span> hceq
+        <span class="kw">exact</span> hnot (<span class="kw">by</span> <span class="kw">rw</span> [hceq]; <span class="kw">exact</span> le_refl c)
+      <span class="kw">have</span> hcsT : <span class="bi">TendsTo</span> f s (f s) := hcont s hSA hSB
+      <span class="kw">cases</span> hcsT (c - f s) (sub_pos hfsc) <span class="kw">with</span>
+      | <span class="kw">intro</span> δ hδ =&gt;
+        <span class="kw">cases</span> em (s = b) <span class="kw">with</span>
+        | inl hsb =&gt;
+          <span class="kw">have</span> hcle : c ≤ f s := <span class="kw">by</span>
+            <span class="kw">rw</span> [← hsb] <span class="kw">at</span> hfc
+            <span class="kw">exact</span> hfc
+          <span class="kw">exact</span> lt_irrefl c (lt_of_le_of_lt hcle hfsc)
+        | inr hne =&gt;
+          <span class="kw">have</span> hsltb : s &lt; b := ⟨hSB, hne⟩
+          <span class="kw">have</span> hdpos : <span class="num">0</span> &lt; min (b - s) δ := lt_min (sub_pos hsltb) hδ.left
+          <span class="kw">let</span> x : <span class="bi">Real</span> := s + half (min (b - s) δ)
+          <span class="kw">have</span> hsx : s &lt; x := <span class="kw">by</span>
+            dsimp [x]
+            <span class="kw">have</span> hh := add_lt_add_left (half_pos hdpos) s
+            rwa [<span class="bi">Ring</span>.add_zero] <span class="kw">at</span> hh
+          <span class="kw">have</span> hxne : x ≠ s := <span class="kw">by</span>
+            <span class="kw">intro</span> h
+            <span class="kw">exact</span> lt_irrefl s (<span class="kw">by</span> rwa [h] <span class="kw">at</span> hsx)
+          <span class="kw">have</span> hxbound : x ≤ b := <span class="kw">by</span>
+            dsimp [x]
+            <span class="kw">have</span> h1 := add_lt_add_left (half_lt_self hdpos) s
+            <span class="kw">have</span> h2 := add_le_add_left (min_le_left (b - s) δ) s
+            <span class="kw">have</span> h3 : s + (b - s) = b := <span class="kw">by</span>
+              <span class="kw">rw</span> [<span class="bi">Ring</span>.add_comm s (b - s), <span class="bi">Ring</span>.sub_add_cancel]
+            <span class="kw">have</span> h2' : s + min (b - s) δ ≤ b := <span class="kw">by</span> rwa [h3] <span class="kw">at</span> h2
+            <span class="kw">exact</span> le_of_lt (lt_of_lt_of_le h1 h2')
+          <span class="kw">have</span> hxd : abs (x - s) &lt; δ := <span class="kw">by</span>
+            <span class="kw">have</span> hxsub : x - s = half (min (b - s) δ) := <span class="kw">by</span>
+              dsimp [x]
+              <span class="kw">apply</span> <span class="bi">Ring</span>.add_right_cancel (a := s)
+              <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel, <span class="bi">Ring</span>.add_comm (half (min (b - s) δ)) s]
+            <span class="kw">rw</span> [hxsub, abs_of_nonneg (le_of_lt (half_pos hdpos))]
+            <span class="kw">exact</span> lt_of_lt_of_le (half_lt_self hdpos) (min_le_right (b - s) δ)
+          <span class="kw">have</span> hlt2 := hδ.right x hxne hxd
+          <span class="kw">have</span> h1 : f x - f s &lt; c - f s :=
+            lt_of_le_of_lt (le_abs_self (f x - f s)) hlt2
+          <span class="kw">have</span> hfxc : f x ≤ c := <span class="kw">by</span>
+            <span class="kw">have</span> hh := add_lt_add_right h1 (f s)
+            <span class="kw">have</span> hx' : (f x - f s) + f s = f x := <span class="bi">Ring</span>.sub_add_cancel (f x) (f s)
+            <span class="kw">have</span> hc' : (c - f s) + f s = c := <span class="bi">Ring</span>.sub_add_cancel c (f s)
+            <span class="kw">rw</span> [hx', hc'] <span class="kw">at</span> hh
+            <span class="kw">exact</span> le_of_lt hh
+          <span class="kw">have</span> hxS : x ∈ <span class="bi">S</span> :=
+            ⟨le_trans a s x hSA (le_of_lt hsx), hxbound, hfxc⟩

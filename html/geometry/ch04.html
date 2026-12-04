@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　共線 — 幾何學：從座標到定理</title>
+<meta name="description" content="外積為零的判準、等價刻劃與退化情形">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 4 章　共線</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 共線的代數刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「三點在一直線上」有一個漂亮的代數判準。</p>
+
+    <div class="box def">
+      <div class="hd">定義（共線）</div>
+      <p>三點 $p, q, r$ <strong>共線</strong>，若</p>
+      <div class="math-block">$$(q-p)\times(r-p) = 0.$$</div>
+    </div>
+
+    <p>用白話說：從 $p$ 指向 $q$ 的向量，和從 $p$ 指向 $r$ 的向量，
+    它們張成的平行四邊形<strong>面積為零</strong>——也就是說它們平行（或其中一個是零向量）。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼這個判準好用？</div>
+      <ol style="margin:.2rem 0 0">
+        <li>它<strong>對三個點對稱</strong>（其實只對前兩個對稱，但加上其他性質就完全對稱了）；</li>
+        <li>它是<strong>一個等式</strong>，不是一個不等式或「存在 $\lambda$ 使……」；
+        <li>它<strong>不需要分類討論</strong>（不需要說「$q$ 在 $p$ 與 $r$ 之間」還是「在外面」）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 零向量的情況 <span class="tag">細節</span></h2>
+  <div class="body">
+    <p class="lead">三點共線的定義包含了「其中兩點重合」的情形。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\mathrm{collinear}(p,q,p)$、$\mathrm{collinear}(p,p,q)$、$\mathrm{collinear}(p,q,q)$ 都成立。</p>
+    </div>
+    <p>理由：$q - p = 0$ 或 $r - p = 0$ 時，外積自動為零。</p>
+
+    <details class="lean">
+<summary>對照：共線的退化情形<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">collinear_left</span> (p q : <span class="bi">Point</span>) : <span class="bi">collinear</span> p q p := <span class="kw">by</span>
+  <span class="kw">have</span> h : <span class="bi">subP</span> p p = <span class="bi">zero</span> := <span class="kw">by</span>
+    <span class="kw">simp</span> only [<span class="bi">subP</span>, sub_self]
+    <span class="kw">rfl</span>
+  <span class="kw">simp</span> only [<span class="bi">collinear</span>, h]
+  <span class="kw">exact</span> <span class="bi">cross_zero_right</span> (<span class="bi">subP</span> q p)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：向量與自身之差為零<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">subP_self</span> (p : <span class="bi">Point</span>) : <span class="bi">subP</span> p p = <span class="bi">zero</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">subP</span>, sub_self]
+  <span class="kw">rfl</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：零向量<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">subP_zero_left</span> (p : <span class="bi">Point</span>) : <span class="bi">subP</span> p <span class="bi">zero</span> = p := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">subP</span>, <span class="bi">zero</span>, sub_zero]
+  <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這是刻意的選擇</div>
+      <p>如果我們要求「三個<strong>相異</strong>的點共線」，
+      定義會變複雜（要寫「$p \ne q \wedge q \ne r \wedge p \ne r$」）。</p>
+      <p>而在<strong>幾何</strong>裡，「三點共線」通常<strong>允許</strong>重合——
+      兩點重合當然「在任何一直線上」。所以本庫的選擇符合幾何直覺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 共線的刻劃 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（共線的等價刻劃）</div>
+      <p>三點 $p,q,r$ 共線 $\iff$ 存在實數 $\lambda$ 使得 $r - p = \lambda\,(q - p)$。</p>
+    </div>
+
+    <p>這是「共線」最常見的用法形式。證明的 idea：</p>
+    <ul style="margin:.3rem 0">
+      <li>（$\Rightarrow$）若 $(q-p)\times(r-p)=0$，則兩個向量平行，
+      也就是其中一個是另一個的實數倍（這需要一個二維的引理：
+      行列式為零 $\iff$ 兩向量相依）。</li>
+      <li>（$\Leftarrow$）若 $r-p = \lambda(q-p)$，則外積對 $\lambda$ 線性，
+      所以 $(q-p)\times(r-p) = \lambda\,((q-p)\times(q-p)) = 0$。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">這個刻劃在 Lean 裡的形狀</div>
+      <p>本庫的 <code>collinear</code> 用的是<strong>行列式為零</strong>那一版——
+      因為它是可以<strong>直接計算</strong>的。</p>
+      <p>「$\exists\lambda$」那一版比較難在 Lean 裡寫（要處理 $\lambda=0$ 的情形），
+      但在<strong>敘述</strong>的時候更好用。兩者等價。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用法：求參數方程的交點</div>
+      <p>兩條直線 $p + \lambda u$ 與 $q + \mu v$ 相交，
+      就是要找 $\lambda,\mu$ 使 $p + \lambda u = q + \mu v$。
+      這是一個二元一次方程組——第 8 章求外心時正是這樣做的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>共線</strong> $\iff$ $(q-p)\times(r-p)=0$（外積為零）。</li>
+      <li>這個判準是<strong>一個等式</strong>，可直接計算，且不需分類討論。</li>
+      <li>它容許兩點重合（三點共線的退化情形），符合幾何直覺。</li>
+      <li>等價刻劃：$\exists\lambda,\ r-p = \lambda(q-p)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>距離與三角不等式</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>垂直與畢氏定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html" class="active"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

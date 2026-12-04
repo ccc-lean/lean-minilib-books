@@ -1,0 +1,118 @@
+<section class="sec" id="s1">
+  <h2>10.1 Cantor 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「沒有任何東西能列出所有集合」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Cantor 定理）</div>
+      <p>不存在滿射 $f:\alpha\to\mathcal{P}(\alpha)$。</p>
+    </div>
+
+    {{lean:fn_cantor|對照：Cantor 定理}}
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼是集合論的樞紐</div>
+      <p>它說：<strong>$\mathcal{P}(\alpha)$ 比 $\alpha$「更大」</strong>——
+      大到連「把 $\alpha$ 的元素全部列舉出來」都不可能。</p>
+      <p>這是 <strong>Russell 悖論</strong>的溫和版本：
+      羅素悖論說「所有集合的集合」會導致矛盾；
+      Cantor 定理則說明<strong>連</strong>「$\alpha$ 的所有子集」都無法用 $\alpha$ 的元素列舉。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">證明的 idea：對角線</div>
+      <p>假設有滿射 $f:\alpha\to\mathcal{P}(\alpha)$。構造</p>
+      <div class="math-block">$$D = \{a\in\alpha : a\notin f(a)\}.$$</div>
+      <p>則 $D\in\mathcal{P}(\alpha)$，所以 $D=f(d)$ 對某個 $d$ 成立。
+      於是 $d\in D\iff d\notin f(d)=D$——矛盾。</p>
+      <p>這個「對角線法」是集合論最著名的技巧。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">注意：這用的是原像，不是像</div>
+      <p>構造 $D$ 用的是「$a\notin f(a)$」——把 $f$ 從 $f(a)$ <strong>拉回來</strong>（原像）。
+      原像<strong>保持</strong>大小，所以 $D$ 與 $f(a)$ 有同樣的「複雜度」，
+      於是產生矛盾。</p>
+      <p>如果用「$f(a)$ 有 $a$ 嗎」這種<strong>像</strong>的寫法，
+      因為 $f$ 可能不單射，就會出問題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 $\mathcal{P}(\mathbb{N})$ 不可數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathcal{P}(\mathbb{N}) \text{ 不是可數的。}$$</p>
+    </div>
+
+    {{lean:sth_not_countable_set_nat|對照：P(N) 不可數}}
+
+    <h3>證明的 idea</h3>
+    <p>若 $\mathcal{P}(\mathbb{N})$ 可數，就存在單射 $g:\mathcal{P}(\mathbb{N})\to\mathbb{N}$。
+    於是可以構造函數</p>
+    <div class="math-block">$$h(n) = \{x\in\mathbb{N} : \exists s,\ g(s)=n \wedge x\in s\}.$$</div>
+    <p>這就是 Cantor 定理中的對角線構造，只是寫成「$h(n)$ 是<strong>那個</strong>被編號為 $n$ 的集合」。</p>
+
+    <div class="box note">
+      <div class="hd">這個證明的關鍵</div>
+      <p>$h(n)$ 是<strong>唯一</strong>被編號為 $n$ 的集合（因為 $g$ 是單射），
+      所以 $h$ 是一個<strong>確定的</strong>函數——不需要選擇公理。</p>
+      <p>然後 $g(\{x : x\notin h(x)\})$ 的編號會產生矛盾。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這個結果的直覺</div>
+      <p>$\mathbb{N}$ 的子集可以看成一個<strong>無窮長的二進位序列</strong>
+      （第 $n$ 位是 $1$ 當且僅當 $n\in S$）。</p>
+      <p>所以 $\mathcal{P}(\mathbb{N})$ 就像「所有無窮長的二進位字串」——
+      而這種東西顯然比「所有有限長的字串」多得多。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">$\mathbb{N}^{\mathbb{N}}$ 也不可數</div>
+      <p>$\mathbb{N}^{\mathbb{N}}$（所有無窮序列）與 $\mathcal{P}(\mathbb{N})$
+      透過「$n\in S \iff$ 第 $n$ 項是 $1$」一一對應，所以也<strong>不可數</strong>。</p>
+      <p>對照第 9 章：$\mathbb{N}^{\mathbb{N}}$ 不可數，
+      但 $\mathbb{N}^k$（$k$ 有限）可數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 對角線法的威力 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">「對角線法」的三個用法</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>Cantor 定理</strong>：不動點不可能有。</li>
+        <li><strong>不可數性</strong>：$\mathcal{P}(\mathbb{N})$ 不可數。</li>
+        <li><strong>停機問題</strong>（計算理論）：不存在能判斷「程式是否停機」的程式。</li>
+      </ol>
+      <p>三者都是同一個模式：<strong>用對角線把「所有」變成「有一個例外」</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的極限</div>
+      <p>本庫<strong>不</strong>證明連續統假設（CH）、不計算 $\mathfrak{c}$、
+      不證明 $\aleph_1$ 存在。</p>
+      <p>它證明的是<strong>可計算</strong>的那部分：
+      Cantor 定理、$\mathcal{P}(\mathbb{N})$ 不可數、Cantor 配對函數。</p>
+      <p>但這已經足夠讓人意識到「無窮的大小有層次」——
+      $\aleph_0 &lt; \mathfrak{c}$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Cantor 定理</strong>：不存在 $\alpha\to\mathcal{P}(\alpha)$ 的滿射。</li>
+      <li>證明用<strong>對角線</strong> $D=\{a : a\notin f(a)\}$——用的是<strong>原像</strong>。</li>
+      <li>$\mathcal{P}(\mathbb{N})$ <strong>不可數</strong>；$\mathbb{N}^{\mathbb{N}}$ 也不可數。</li>
+      <li>對角線法是集合論、計算理論共用的一個技巧。</li>
+    </ul>
+  </div>
+</section>

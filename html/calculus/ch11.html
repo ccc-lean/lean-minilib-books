@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 章　Taylor 定理與 L'Hôpital 法則 — 微積分：從直覺到形式化</title>
+<meta name="description" content="高階近似、餘項估計">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">微積分：從直覺到形式化</a></h1>
+  <span class="sub">第 11 章　Taylor 定理與 L'Hôpital 法則</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch11.html">第 11 章</a>
+  <a class="btn" href="ch10.html">← 上章</a>
+  <a class="btn" href="ch12.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>11.1 想法：用多項式去逼近曲線 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">多項式很單純：可以精確求導、可以精確積分。那就用它們來近似一般的函數。</p>
+
+    <p>Taylor 展開的想法是：選一個點 $a$，用在那裡的<strong>各階導數</strong>造一個多項式，
+    使得它和 $f$ 在 $a$ 處「吻合到最高可能的多階」。</p>
+
+    <div class="math-block">$$
+    T_n(x) \;=\; f(a) + f'(a)(x-a) + \frac{f''(a)}{2!}(x-a)^2 + \dots + \frac{f^{(n)}(a)}{n!}(x-a)^n
+    $$</div>
+
+    <div class="box note">
+      <div class="hd">吻合到第幾階？</div>
+      <p>$T_n$ 滿足 $T_n(a) = f(a)$、$T_n'(a) = f'(a)$、…、$T_n^{(n)}(a) = f^{(n)}(a)$。
+      也就是說 $f - T_n$ 在 $a$ 處有「高階零點」。</p>
+    </div>
+
+    <p>那麼誤差 $f(x) - T_n(x)$ 有多大？這才是重點——它決定了 Taylor 展開好不好用。</p>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 拉格朗日餘項 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Taylor 定理，Lagrange 餘項）</div>
+      <p>設 $f, f', \dots, f^{(n)}$ 在 $[a,x]$ 上可微，$f^{(n+1)}$ 在 $(a,x)$ 內存在。
+      則存在 $\xi \in (a,x)$ 使得</p>
+      <div class="math-block">$$
+      f(x) - T_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}\,(x-a)^{n+1}.
+      $$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這個定理的威力</div>
+      <p>它把「誤差」寫成「高階導數在<strong>某個</strong>點的值 × 一個已知的因子」。
+      如果 $f^{(n+1)}$ 有界（設 $\le M$），立刻得到</p>
+      <div class="math-block">$$|f(x) - T_n(x)| \le \frac{M\,|x-a|^{n+1}}{(n+1)!}.$$</div>
+      <p>這是一個<strong>可以計算的誤差上界</strong>——只要 $|x-a|$ 不太大，$n$ 稍大就能把誤差壓到任意小。</p>
+    </div>
+
+    <h3>證明的 idea：又一次 Rolle 定理</h3>
+    <ol style="margin:.3rem 0">
+      <li>令 $N = f(x) - T_n(x)$，取 $M = \dfrac{N}{(x-a)^{n+1}}$，構造</li>
+      <div class="math-block">$$g(t) = f(x) - T_n(t) - M\,(x-t)^{n+1}.$$</div>
+      <li>可以驗證 $g(a) = 0$（由 $M$ 的定義）且 $g(x) = 0$（$T_n(x)$ 的定義）。</li>
+      <li>對 $g$ 用 Rolle 定理：存在 $\xi\in(a,x)$ 使 $g'(\xi)=0$。</li>
+      <li>計算 $g'$：它含有因子 $(x-\xi)^n$，而 $x - \xi \ne 0$，所以可以約掉，得到
+      $f^{(n+1)}(\xi) = M(n+1)!$，代回 $M$ 的定義即得結論。$\blacksquare$</li>
+    </ol>
+
+    <details class="lean">
+<summary>對照：二階 Taylor 定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">taylor2</span> {f f' f'' : <span class="bi">Real</span> → <span class="bi">Real</span>} {a x : <span class="bi">Real</span>} (hax : a &lt; x)
+    (hf : ∀ t, a ≤ t → t ≤ x → <span class="bi">HasDerivAt</span> f t (f' t))
+    (hf2 : ∀ t, a ≤ t → t ≤ x → <span class="bi">HasDerivAt</span> f' t (f'' t)) :
+    ∃ ξ, a &lt; ξ ∧ ξ &lt; x ∧ <span class="num">2</span> * (f x - f a - f' a * (x - a)) = f'' ξ * ((x - a) * (x - a)) := <span class="kw">by</span>
+  <span class="kw">have</span> hD : (x - a) * (x - a) ≠ <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">have</span> h := sub_pos hax
+    <span class="kw">exact</span> <span class="bi">Ne</span>.symm (mul_pos h h).right
+  <span class="kw">let</span> <span class="bi">N</span> := f x - f a - f' a * (x - a)
+  <span class="kw">let</span> <span class="bi">M</span> := <span class="bi">N</span> * inv ((x - a) * (x - a))
+  <span class="kw">have</span> hMD : <span class="bi">M</span> * ((x - a) * (x - a)) = <span class="bi">N</span> := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">N</span> * inv ((x - a) * (x - a)) * ((x - a) * (x - a)) = <span class="bi">N</span>
+    <span class="kw">rw</span> [mul_assoc, <span class="bi">Field</span>.inv_mul_cancel _ hD, mul_one]
+  <span class="kw">let</span> g : <span class="bi">Real</span> → <span class="bi">Real</span> := <span class="kw">fun</span> t =&gt; f x - f t - f' t * (x - t) - <span class="bi">M</span> * ((x - t) * (x - t))
+  <span class="kw">let</span> g' : <span class="bi">Real</span> → <span class="bi">Real</span> := <span class="kw">fun</span> t =&gt; <span class="num">0</span> - f' t - (f'' t * (x - t) + f' t * (<span class="num">0</span> - <span class="num">1</span>))
+    - <span class="bi">M</span> * ((<span class="num">0</span> - <span class="num">1</span>) * (x - t) + (x - t) * (<span class="num">0</span> - <span class="num">1</span>))
+  <span class="kw">have</span> hg : ∀ t, a ≤ t → t ≤ x → <span class="bi">HasDerivAt</span> g t (g' t) := <span class="kw">fun</span> t h1 h2 =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hxt : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> s =&gt; x - s) t (<span class="num">0</span> - <span class="num">1</span>) := deriv_sub (deriv_const x t) (deriv_id t)
+    <span class="kw">exact</span> deriv_sub (deriv_sub (deriv_sub (deriv_const _ t) (hf t h1 h2))
+      (deriv_mul (hf2 t h1 h2) hxt)) (deriv_const_mul <span class="bi">M</span> (deriv_mul hxt hxt))
+  <span class="kw">have</span> hga : g a = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">show</span> f x - f a - f' a * (x - a) - <span class="bi">M</span> * ((x - a) * (x - a)) = <span class="num">0</span>
+    <span class="kw">rw</span> [hMD]; <span class="kw">exact</span> sub_self <span class="bi">N</span>
+  <span class="kw">have</span> hgx : g x = <span class="num">0</span> := <span class="kw">by</span> <span class="kw">show</span> f x - f x - f' x * (x - x) - <span class="bi">M</span> * ((x - x) * (x - x)) = <span class="num">0</span>; grind
+  obtain ⟨ξ, h1, h2, hξ⟩ := <span class="bi">rolle</span> hax (<span class="kw">fun</span> t ha hb =&gt; continuousAt_of_deriv (hg t ha hb))
+    (<span class="kw">fun</span> t ha hb =&gt; hg t (le_of_lt ha) (le_of_lt hb)) (<span class="kw">by</span> <span class="kw">rw</span> [hga, hgx])
+  <span class="cm">-- `g'(ξ) = (x − ξ)(2M − f''(ξ)) = 0`，而 `x − ξ ≠ 0`</span>
+  <span class="kw">have</span> hfac : g' ξ = (x - ξ) * (<span class="bi">M</span> + <span class="bi">M</span> - f'' ξ) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="num">0</span> - f' ξ - (f'' ξ * (x - ξ) + f' ξ * (<span class="num">0</span> - <span class="num">1</span>)) - <span class="bi">M</span> * ((<span class="num">0</span> - <span class="num">1</span>) * (x - ξ) + (x - ξ) * (<span class="num">0</span> - <span class="num">1</span>))
+      = (x - ξ) * (<span class="bi">M</span> + <span class="bi">M</span> - f'' ξ)
+    grind
+  <span class="kw">rw</span> [hfac] <span class="kw">at</span> hξ
+  <span class="kw">have</span> hxξ : x - ξ ≠ <span class="num">0</span> := <span class="bi">Ne</span>.symm (sub_pos h2).right
+  <span class="kw">have</span> h2M : <span class="bi">M</span> + <span class="bi">M</span> = f'' ξ := <span class="kw">by</span>
+    <span class="kw">cases</span> <span class="bi">Field</span>.mul_eq_zero _ _ hξ <span class="kw">with</span>
+    | inl h =&gt; <span class="kw">exact</span> absurd h hxξ
+    | inr h =&gt; <span class="kw">exact</span> sub_eq_zero h
+  <span class="kw">refine</span> ⟨ξ, h1, h2, ?_⟩
+  <span class="kw">show</span> <span class="num">2</span> * <span class="bi">N</span> = _
+  <span class="kw">rw</span> [← hMD, ← h2M, two_eq]
+  grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：$e^x$ 的誤差估計</div>
+      <p>對 $\exp$，$f^{(n+1)} = \exp$，所以</p>
+      <div class="math-block">$$\left|e^x - \sum_{k=0}^{n}\frac{x^k}{k!}\right| \le e^{|x|}\frac{|x|^{n+1}}{(n+1)!}.$$</div>
+      <p>取 $x=1$：$e \approx \sum_{k=0}^{n}\frac{1}{k!}$，誤差 $\le e\cdot\frac{1}{(n+1)!}$。
+      算到 $n = 10$，誤差已經小於 $10^{-6}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：exp 的 Taylor 展開誤差<span class="src">Minilib/TaylorN.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exp_taylor</span> {x : <span class="bi">Real</span>} (hx : <span class="num">0</span> &lt; x) (n : Nat) :
+    ∃ ξ, <span class="num">0</span> &lt; ξ ∧ ξ &lt; x ∧ exp x - partialSum (expTerm x) (n + <span class="num">1</span>) = exp ξ * expTerm x (n + <span class="num">1</span>) := <span class="kw">by</span>
+  obtain ⟨ξ, h1, h2, h⟩ := <span class="bi">taylor</span> (<span class="kw">fun</span> _ =&gt; exp) n hx (<span class="kw">fun</span> _ _ t _ _ =&gt; deriv_exp t)
+  <span class="kw">refine</span> ⟨ξ, h1, h2, ?_⟩
+  <span class="kw">have</span> e : <span class="bi">taylorSum</span> (<span class="kw">fun</span> _ =&gt; exp) x <span class="num">0</span> n = partialSum (expTerm x) (n + <span class="num">1</span>) := <span class="kw">by</span>
+    unfold <span class="bi">taylorSum</span>
+    <span class="kw">exact</span> partialSum_congr (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">show</span> exp <span class="num">0</span> * expTerm (x - <span class="num">0</span>) k = _; <span class="kw">rw</span> [exp_zero, <span class="kw">show</span> x - <span class="num">0</span> = x <span class="kw">by</span> grind]; grind) _
+  <span class="kw">rw</span> [← e, h, <span class="kw">show</span> x - <span class="num">0</span> = x <span class="kw">by</span> grind]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 高階 Taylor 定理 <span class="tag">一般化</span></h2>
+  <div class="body">
+    <p class="lead">前面的 $T_n$ 是用「$f, f', \dots, f^{(n)}$ 在同一個點 $a$ 的值」組成的。
+    更一般地，可以讓係數分散在整個區間上。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（$n$ 階 Taylor 定理）</div>
+      <p>設 $f, f', \dots, f^{(n)}$ 在 $[a,x]$ 上可微。則存在 $\xi \in (a,x)$ 使</p>
+      <div class="math-block">$$
+      f(x) - \sum_{k=0}^{n}\frac{f^{(k)}(a)}{k!}(x-a)^k
+      = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1}.
+      $$</div>
+    </div>
+
+    <p>證明的 idea 與 $n=1$ 完全平行，只是把「$f(t)$」換成「Taylor 部分和 $S(t)$」，
+    並用歸納法證明 $S'(t) = f'(t) + \dots + f^{(n)}(t)\dfrac{(x-t)^{n-1}}{(n-1)!}$。</p>
+
+    <details class="lean">
+<summary>對照：n 階 Taylor 定理<span class="src">Minilib/TaylorN.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">taylor</span> (f : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>) {a x : <span class="bi">Real</span>} (n : Nat) (hax : a &lt; x)
+    (hd : ∀ k, k ≤ n → ∀ t, a ≤ t → t ≤ x → <span class="bi">HasDerivAt</span> (f k) t (f (k + <span class="num">1</span>) t)) :
+    ∃ ξ, a &lt; ξ ∧ ξ &lt; x ∧
+      f <span class="num">0</span> x - <span class="bi">taylorSum</span> f x a n = f (n + <span class="num">1</span>) ξ * expTerm (x - a) (n + <span class="num">1</span>) := <span class="kw">by</span>
+  <span class="kw">have</span> hE := <span class="bi">expTerm_pos</span> (sub_pos hax) (n + <span class="num">1</span>)
+  <span class="kw">have</span> hEk := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="bi">Ne</span>.symm hE.right)
+  obtain ⟨<span class="bi">M</span>, hM⟩ : ∃ <span class="bi">M</span>, <span class="bi">M</span> = (f <span class="num">0</span> x - <span class="bi">taylorSum</span> f x a n) * <span class="bi">Field</span>.inv (expTerm (x - a) (n + <span class="num">1</span>)) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">let</span> g : <span class="bi">Real</span> → <span class="bi">Real</span> := <span class="kw">fun</span> t =&gt; f <span class="num">0</span> x - <span class="bi">taylorSum</span> f x t n - <span class="bi">M</span> * expTerm (x - t) (n + <span class="num">1</span>)
+  <span class="kw">have</span> hg : ∀ t, a ≤ t → t ≤ x → <span class="bi">HasDerivAt</span> g t (-(f (n + <span class="num">1</span>) t * expTerm (x - t) n) + <span class="bi">M</span> * expTerm (x - t) n) :=
+    <span class="kw">fun</span> t h1 h2 =&gt; deriv_eq_of (deriv_sub (deriv_sub (deriv_const _ t)
+      (<span class="bi">deriv_taylorSum</span> f x t n (<span class="kw">fun</span> k hk =&gt; hd k hk t h1 h2)))
+      (deriv_const_mul <span class="bi">M</span> (<span class="bi">deriv_expTerm_sub</span> x t n))) (<span class="kw">by</span> grind)
+  <span class="cm">-- `g(a) = 0 = g(x)`</span>
+  <span class="kw">have</span> hga : g a = <span class="num">0</span> := <span class="kw">by</span> <span class="kw">show</span> f <span class="num">0</span> x - <span class="bi">taylorSum</span> f x a n - <span class="bi">M</span> * _ = <span class="num">0</span>; <span class="kw">rw</span> [hM]; grind
+  <span class="kw">have</span> hgx : g x = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">show</span> f <span class="num">0</span> x - <span class="bi">taylorSum</span> f x x n - <span class="bi">M</span> * expTerm (x - x) (n + <span class="num">1</span>) = <span class="num">0</span>
+    <span class="kw">rw</span> [<span class="bi">taylorSum_self</span>, <span class="kw">show</span> x - x = <span class="num">0</span> <span class="kw">by</span> grind, <span class="bi">expTerm_zero_succ</span>]; grind
+  obtain ⟨ξ, h1, h2, hξ⟩ := rolle hax (<span class="kw">fun</span> t ht1 ht2 =&gt; continuousAt_of_deriv (hg t ht1 ht2))
+    (<span class="kw">fun</span> t ht1 ht2 =&gt; hg t (le_of_lt ht1) (le_of_lt ht2)) (<span class="kw">by</span> <span class="kw">rw</span> [hga, hgx])
+  <span class="cm">-- `g'(ξ) = (M − f⁽ⁿ⁺¹⁾(ξ))·(x − ξ)ⁿ/n! = 0` ⇒ `M = f⁽ⁿ⁺¹⁾(ξ)`</span>
+  <span class="kw">have</span> hEn := <span class="bi">expTerm_pos</span> (sub_pos h2) n
+  <span class="kw">have</span> hMf : <span class="bi">M</span> = f (n + <span class="num">1</span>) ξ := <span class="kw">by</span>
+    <span class="kw">have</span> hf : (<span class="bi">M</span> - f (n + <span class="num">1</span>) ξ) * expTerm (x - ξ) n = <span class="num">0</span> := <span class="kw">by</span> grind
+    rcases <span class="bi">Field</span>.mul_eq_zero _ _ hf <span class="kw">with</span> h | h
+    · grind
+    · <span class="kw">exact</span> absurd h (<span class="bi">Ne</span>.symm hEn.right)
+  <span class="kw">refine</span> ⟨ξ, h1, h2, ?_⟩
+  <span class="kw">rw</span> [← hMf, hM]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 L'Hôpital 法則 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">$0/0$ 型與 $\infty/\infty$ 型極限的萬能钥匙。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（L'Hôpital 法則）</div>
+      <p>設 $f(a) = g(a) = 0$，$f, g$ 在 $a$ 附近可微，$g'(x)\ne0$（$x \ne a$），
+      且 $\displaystyle\lim_{x\to a}\frac{f'(x)}{g'(x)} = L$。則</p>
+      <div class="math-block">$$\lim_{x\to a}\frac{f(x)}{g(x)} = L.$$</div>
+    </div>
+
+    <h3>證明的 idea：Cauchy 中值定理</h3>
+    <p>對 $x \ne a$，由 Cauchy 中值定理，存在 $c$ 介於 $a$ 和 $x$ 之間，使</p>
+    <div class="math-block">$$
+    \frac{f(x)-f(a)}{g(x)-g(a)} = \frac{f'(c)}{g'(c)}.
+    $$</div>
+    <p>（這裡用了 $f(a)=g(a)=0$。）右邊在 $c \to a$ 時趨近 $L$。$\blacksquare$</p>
+
+    <details class="lean">
+<summary>對照：L'Hôpital 法則<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lhopital</span> {f g f' g' : <span class="bi">Real</span> → <span class="bi">Real</span>} {a <span class="bi">L</span> δ0 : <span class="bi">Real</span>} (hδ0 : <span class="num">0</span> &lt; δ0)
+    (hf : ∀ t, abs (t - a) &lt; δ0 → <span class="bi">HasDerivAt</span> f t (f' t))
+    (hg : ∀ t, abs (t - a) &lt; δ0 → <span class="bi">HasDerivAt</span> g t (g' t))
+    (hg' : ∀ t, t ≠ a → abs (t - a) &lt; δ0 → g' t ≠ <span class="num">0</span>)
+    (hfa : f a = <span class="num">0</span>) (hga : g a = <span class="num">0</span>)
+    (hlim : <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f' x / g' x) a <span class="bi">L</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x / g x) a <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ1, hδ1, h1⟩ := hlim ε hε
+  <span class="kw">refine</span> ⟨min δ0 δ1, lt_min hδ0 hδ1, <span class="kw">fun</span> x hxa hd =&gt; ?_⟩
+  <span class="kw">have</span> hx0 : abs (x - a) &lt; δ0 := lt_of_lt_of_le hd (min_le_left _ _)
+  <span class="kw">have</span> hx1 : abs (x - a) &lt; δ1 := lt_of_lt_of_le hd (min_le_right _ _)
+  <span class="kw">show</span> abs (f x / g x - <span class="bi">L</span>) &lt; ε
+  <span class="kw">cases</span> le_total a x <span class="kw">with</span>
+  | inl hle =&gt;
+    obtain ⟨c, hac, hcx, hq⟩ :=
+      <span class="bi">lhopital_right</span> hf hg hg' hfa hga ⟨hle, <span class="bi">Ne</span>.symm hxa⟩ hx0
+    <span class="kw">rw</span> [hq]
+    <span class="kw">exact</span> h1 c (<span class="bi">Ne</span>.symm hac.right) (lt_trans (abs_sub_lt_right (le_of_lt hac) hcx) hx1)
+  | inr hle =&gt;
+    obtain ⟨c, hxc, hca, hq⟩ := <span class="bi">lhopital_left</span> hf hg hg' hfa hga ⟨hle, hxa⟩ hx0
+    <span class="kw">rw</span> [hq]
+    <span class="kw">exact</span> h1 c hca.right (lt_trans (abs_sub_lt_left hxc (le_of_lt hca)) hx1)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例 1：$0/0$ 型</div>
+      <p>$$\lim_{x\to0}\frac{\sin x}{x}
+      = \lim_{x\to0}\frac{\cos x}{1} = 1.$$</div>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 2：$0/0$ 型（需要合併）</div>
+      <p>$$\lim_{x\to0}\frac{\sin x - x}{x^3}
+      = \lim_{x\to0}\frac{\cos x - 1}{3x^2}
+      = \lim_{x\to0}\frac{-\sin x}{6x}
+      = \lim_{x\to0}\frac{-\cos x}{6} = -\frac16.$$</p>
+      <p>這裡連續用了三次 L'Hôpital；每一都要重新檢查條件（分子分母在 $0$ 都為 $0$，
+      分母的導數不為 $0$）。也可以用 $\cos x - 1 = -2\sin^2(x/2)$ 做一次手算再套一次 L'Hôpital。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例 3：$\infty/\infty$ 型</div>
+      <p>$$\lim_{x\to\infty}\frac{x}{\ln x}
+      = \lim_{x\to\infty}\frac{1}{1/x} = \lim_{x\to\infty} x = +\infty.$$</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">L'Hôpital 的常見誤用</div>
+      <p>它是<strong>充分</strong>條件，不是必要條件。而且要小心：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$\frac{f'}{g'}$ 的極限必須<strong>存在</strong>（否則不能用）。</li>
+        <li>分子分母同時趨近 $0$ 或同時趨近 $\pm\infty$ 才能用；
+        一個趨近 $0$、另一個趨近 $\infty$ 時<strong>不能用</strong>。</li>
+        <li>每次套用都要重新檢查條件。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>Taylor 多項式 $T_n$ 用 $a$ 處的各階導數組成，讓 $f - T_n$ 在 $a$ 處有高階零點。</li>
+      <li><strong>拉格朗日餘項</strong>：$f(x)-T_n(x) = \dfrac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1}$，
+      $\xi\in(a,x)$——證明用 Rolle 定理。</li>
+      <li>誤差估計 $\le \dfrac{M|x-a|^{n+1}}{(n+1)!}$ 是 Taylor 展開實用性的來源。</li>
+      <li><strong>L'Hôpital</strong>：$\frac{f'}{g'}$ 有極限 $L$ ⇒ $\frac fg$ 也有極限 $L$；
+      證明用 Cauchy 中值定理。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch10.html"><span class="lbl">← 第 10 章</span>黎曼積分</a>
+<a class="next" href="ch12.html"><span class="lbl">第 12 章 →</span>多元微積與學習地圖</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html" class="active"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html"><span class="n">12</span>多元微積與學習地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

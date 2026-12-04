@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　二項式定理與二項分布 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="二項式定理、吸收恆等式、E[X]=np、Var=np(1−p)">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 9 章　二項式定理與二項分布</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 二項式係數與二項式定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">二項分布的「數學引擎」。</p>
+
+    <details class="lean">
+<summary>對照：Binomial.lean 的檔頭<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Binomial</span>
+
+二項式係數與**二項式定理**（任意交換環）。**本層零公理**，只依賴 `<span class="bi">Algebra</span>`。
+
+- `<span class="bi">choose</span> n k`：<span class="bi">Pascal</span> 遞迴定義；`k &gt; n` 時為 `<span class="num">0</span>`。
+- `<span class="bi">nsmul</span> m x = x + ⋯ + x`（`m` 個）：把自然數係數乘到環元素上，不需要「自然數嵌入任意環」。
+- `<span class="bi">sumRange</span> f n = f <span class="num">0</span> + ⋯ + f (n − <span class="num">1</span>)`：有限和與其平移、線性性。
+- **等比數列求和**（`<span class="bi">geom_sum</span>`）：`(<span class="num">1</span> − r)·Σ_{k&lt;n} rᵏ = <span class="num">1</span> − rⁿ`。
+- **對稱性** `<span class="bi">C</span>(n, k) = <span class="bi">C</span>(n, n − k)`（`<span class="bi">choose_symm</span>`）、**二項式係數和** `Σ <span class="bi">C</span>(n, k) = 2ⁿ`（`<span class="bi">sum_choose</span>`）。
+- **二項式定理**（`<span class="bi">binomial</span>`）：`(a + b)ⁿ = Σ_{k=<span class="num">0</span>}^{n} <span class="bi">C</span>(n, k)·aᵏ·bⁿ⁻ᵏ`。
+- **吸收恆等式** `(k + <span class="num">1</span>)·<span class="bi">C</span>(n + <span class="num">1</span>, k + <span class="num">1</span>) = (n + <span class="num">1</span>)·<span class="bi">C</span>(n, k)`（`<span class="bi">succ_mul_choose</span>`）與
+  `Σ k·<span class="bi">C</span>(n+<span class="num">1</span>, k)·aᵏ·bⁿ⁺¹⁻ᵏ = (n+<span class="num">1</span>)·a·(a + b)ⁿ`（`<span class="bi">sum_nsmul_term</span>`，二項分布期望值的核心）；
+  二階版 `Σ k(k − <span class="num">1</span>)·<span class="bi">C</span>(n+<span class="num">2</span>, k)·aᵏ·bⁿ⁺²⁻ᵏ = (n+<span class="num">2</span>)(n+<span class="num">1</span>)·a²·(a + b)ⁿ`（`<span class="bi">sum_nsmul2_term</span>`，變異數的核心）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Grind</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（二項式係數）</div>
+      <p>由 Pascal 遞迴定義：$C(n,0)=1$，$C(0,k)=0\ (k>0)$，</p>
+      <div class="math-block">$$C(n+1,k+1) = C(n,k)+C(n,k+1).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項式係數（Pascal 遞迴）<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">choose</span> : Nat → Nat → Nat
+  | _, <span class="num">0</span> =&gt; <span class="num">1</span>
+  | <span class="num">0</span>, _ + <span class="num">1</span> =&gt; <span class="num">0</span>
+  | n + <span class="num">1</span>, k + <span class="num">1</span> =&gt; <span class="bi">choose</span> n k + <span class="bi">choose</span> n (k + <span class="num">1</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（對稱性）</div>
+      <p>$C(n,k) = C(n,n-k)$（$k\le n$）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項式係數的對稱性<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">choose_symm</span> : ∀ {n k : Nat}, k ≤ n → <span class="bi">choose</span> n k = <span class="bi">choose</span> n (n - k)
+  | n, <span class="num">0</span>, _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [Nat.sub_zero, <span class="bi">choose_zero_right</span>, <span class="bi">choose_self</span>]
+  | <span class="num">0</span>, _ + <span class="num">1</span>, h =&gt; absurd h (<span class="kw">by</span> <span class="kw">omega</span>)
+  | n + <span class="num">1</span>, j + <span class="num">1</span>, h =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">choose_succ_succ</span>, <span class="kw">show</span> n + <span class="num">1</span> - (j + <span class="num">1</span>) = n - j <span class="kw">by</span> <span class="kw">omega</span>]
+    <span class="kw">cases</span> Nat.lt_or_ge j n <span class="kw">with</span>
+    | inl hlt =&gt;
+      <span class="kw">rw</span> [<span class="kw">show</span> n - j = (n - (j + <span class="num">1</span>)) + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, <span class="bi">choose_succ_succ</span>,
+        <span class="bi">choose_symm</span> (<span class="kw">show</span> j ≤ n <span class="kw">by</span> <span class="kw">omega</span>), <span class="bi">choose_symm</span> (<span class="kw">show</span> j + <span class="num">1</span> ≤ n <span class="kw">by</span> <span class="kw">omega</span>),
+        <span class="kw">show</span> n - j = n - (j + <span class="num">1</span>) + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, Nat.add_comm]
+    | inr hge =&gt;
+      <span class="kw">have</span> hj : j = n := <span class="kw">by</span> <span class="kw">omega</span>
+      <span class="kw">rw</span> [hj, Nat.sub_self, <span class="bi">choose_self</span>, <span class="bi">choose_zero_right</span>,
+        <span class="bi">choose_eq_zero_of_lt</span> (Nat.lt_succ_self n)]</code></pre>
+</details>
+
+    <p>在 Lean 裡，「把 $m$ 個 $x$ 加起來」寫成 <code>nsmul</code>——
+    這樣就不需要假設自然數可以嵌入任意的環。</p>
+
+    <details class="lean">
+<summary>對照：環上的自然數倍<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">nsmul</span> (m : Nat) (x : <span class="bi">R</span>) : <span class="bi">R</span> :=
+  <span class="kw">match</span> m <span class="kw">with</span>
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | m + <span class="num">1</span> =&gt; <span class="bi">nsmul</span> m x + x</code></pre>
+</details>
+
+    <p>有限和則是 <code>sumRange</code>：</p>
+
+    <details class="lean">
+<summary>對照：有限和的定義<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">sumRange</span> (f : Nat → <span class="bi">R</span>) : Nat → <span class="bi">R</span>
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">sumRange</span> f n + f n</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：有限和的線性性<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sumRange_add</span> (f g : Nat → <span class="bi">R</span>) (n : Nat) :
+    <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; f k + g k) n = <span class="bi">sumRange</span> f n + <span class="bi">sumRange</span> g n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">R</span>) = <span class="num">0</span> + <span class="num">0</span>; <span class="kw">rw</span> [add_zero]
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; f k + g k) n + (f n + g n) = <span class="bi">sumRange</span> f n + f n + (<span class="bi">sumRange</span> g n + g n)
+    <span class="kw">rw</span> [ih]; grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（二項式定理）</div>
+      <p>在任意交換環中，</p>
+      <div class="math-block">$$(a+b)^n = \sum_{k=0}^{n} C(n,k)\,a^k b^{n-k}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項式定理<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binomial</span> (a b : <span class="bi">R</span>) (n : Nat) : npow (a + b) n = <span class="bi">sumRange</span> (<span class="bi">term</span> a b n) (n + <span class="num">1</span>) := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">R</span>) = <span class="num">0</span> + <span class="bi">nsmul</span> <span class="num">1</span> (<span class="bi">One</span>.one * <span class="bi">One</span>.one)
+    <span class="kw">rw</span> [<span class="bi">nsmul_one</span>, zero_add]; <span class="kw">exact</span> (<span class="bi">Ring</span>.mul_one _).symm
+  | succ n ih =&gt;
+    <span class="cm">-- 左邊：`(a + b)ⁿ⁺¹ = a·(a+b)ⁿ + b·(a+b)ⁿ`</span>
+    <span class="kw">have</span> hL : npow (a + b) (n + <span class="num">1</span>) = a * npow (a + b) n + b * npow (a + b) n := <span class="kw">by</span>
+      <span class="kw">rw</span> [npow_succ, mul_comm, right_distrib]
+    <span class="cm">-- `a·T(n,k)` 與 `b·T(n,k+1)` 都寫成 `C·aᵏ⁺¹bⁿ⁻ᵏ` 的形狀</span>
+    <span class="kw">let</span> <span class="bi">X</span> : Nat → <span class="bi">R</span> := <span class="kw">fun</span> k =&gt; <span class="bi">nsmul</span> (<span class="bi">choose</span> n k) (npow a (k + <span class="num">1</span>) * npow b (n - k))
+    <span class="kw">let</span> <span class="bi">Y</span> : Nat → <span class="bi">R</span> := <span class="kw">fun</span> k =&gt; <span class="bi">nsmul</span> (<span class="bi">choose</span> n (k + <span class="num">1</span>)) (npow a (k + <span class="num">1</span>) * npow b (n - k))
+    <span class="kw">have</span> hX : ∀ k, a * <span class="bi">term</span> a b n k = <span class="bi">X</span> k := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> a * <span class="bi">nsmul</span> _ _ = <span class="bi">nsmul</span> _ _
+      <span class="kw">rw</span> [<span class="bi">mul_nsmul</span>, ← mul_assoc, <span class="bi">mul_npow</span>]
+    <span class="kw">have</span> hY : ∀ k, k &lt; n + <span class="num">1</span> → b * <span class="bi">term</span> a b n (k + <span class="num">1</span>) = <span class="bi">Y</span> k := <span class="kw">fun</span> k hk =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> b * <span class="bi">nsmul</span> _ _ = <span class="bi">nsmul</span> _ _
+      <span class="kw">cases</span> Nat.lt_or_ge k n <span class="kw">with</span>
+      | inl hlt =&gt;
+        <span class="kw">rw</span> [<span class="bi">mul_nsmul</span>]
+        <span class="kw">have</span> e : n - k = n - (k + <span class="num">1</span>) + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">omega</span>
+        <span class="kw">rw</span> [e, ← <span class="bi">mul_npow</span> b (n - (k + <span class="num">1</span>)), ← mul_assoc, mul_comm b (npow a (k + <span class="num">1</span>)), mul_assoc]
+      | inr hge =&gt;
+        <span class="kw">have</span> hk' : k = n := <span class="kw">by</span> <span class="kw">omega</span>
+        <span class="kw">rw</span> [hk', <span class="bi">choose_eq_zero_of_lt</span> (Nat.lt_succ_self n), <span class="bi">nsmul_zero</span>, <span class="bi">nsmul_zero</span>, mul_zero]
+    <span class="kw">have</span> hb0 : b * <span class="bi">term</span> a b n <span class="num">0</span> = npow b (n + <span class="num">1</span>) := <span class="kw">by</span>
+      <span class="kw">show</span> b * <span class="bi">nsmul</span> (<span class="bi">choose</span> n <span class="num">0</span>) (npow a <span class="num">0</span> * npow b (n - <span class="num">0</span>)) = _
+      <span class="kw">rw</span> [<span class="bi">choose_zero_right</span>, <span class="bi">nsmul_one</span>, Nat.sub_zero, <span class="kw">show</span> (npow a <span class="num">0</span> : <span class="bi">R</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>,
+        one_mul, <span class="bi">mul_npow</span>]
+    <span class="kw">have</span> ht0 : <span class="bi">term</span> a b (n + <span class="num">1</span>) <span class="num">0</span> = npow b (n + <span class="num">1</span>) := <span class="kw">by</span>
+      <span class="kw">show</span> <span class="bi">nsmul</span> (<span class="bi">choose</span> (n + <span class="num">1</span>) <span class="num">0</span>) (npow a <span class="num">0</span> * npow b (n + <span class="num">1</span> - <span class="num">0</span>)) = _
+      <span class="kw">rw</span> [<span class="bi">choose_zero_right</span>, <span class="bi">nsmul_one</span>, Nat.sub_zero, <span class="kw">show</span> (npow a <span class="num">0</span> : <span class="bi">R</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, one_mul]
+    <span class="cm">-- Pascal：`T(n+1, k+1) = X k + Y k`</span>
+    <span class="kw">have</span> htk : ∀ k, <span class="bi">term</span> a b (n + <span class="num">1</span>) (k + <span class="num">1</span>) = <span class="bi">X</span> k + <span class="bi">Y</span> k := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> <span class="bi">nsmul</span> (<span class="bi">choose</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>)) (npow a (k + <span class="num">1</span>) * npow b (n + <span class="num">1</span> - (k + <span class="num">1</span>))) = _
+      <span class="kw">rw</span> [<span class="bi">choose_succ_succ</span>, <span class="bi">nsmul_add</span>, Nat.succ_sub_succ]
+    <span class="cm">-- `Y` 的最後一項是 0</span>
+    <span class="kw">have</span> hYn : <span class="bi">sumRange</span> <span class="bi">Y</span> (n + <span class="num">1</span>) = <span class="bi">sumRange</span> <span class="bi">Y</span> n := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">sumRange_succ</span>]
+      <span class="kw">show</span> _ + <span class="bi">nsmul</span> (<span class="bi">choose</span> n (n + <span class="num">1</span>)) _ = _
+      <span class="kw">rw</span> [<span class="bi">choose_eq_zero_of_lt</span> (Nat.lt_succ_self n), <span class="bi">nsmul_zero</span>, add_zero]
+    <span class="cm">-- 左邊</span>
+    <span class="kw">have</span> hA : a * <span class="bi">sumRange</span> (<span class="bi">term</span> a b n) (n + <span class="num">1</span>) = <span class="bi">sumRange</span> <span class="bi">X</span> (n + <span class="num">1</span>) := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">mul_sumRange</span>]; <span class="kw">exact</span> <span class="bi">sumRange_congr</span> (<span class="kw">fun</span> k _ =&gt; hX k)
+    <span class="kw">have</span> hB : b * <span class="bi">sumRange</span> (<span class="bi">term</span> a b n) (n + <span class="num">1</span>) = npow b (n + <span class="num">1</span>) + <span class="bi">sumRange</span> <span class="bi">Y</span> n := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">sumRange_shift</span>, left_distrib, <span class="bi">mul_sumRange</span>, hb0]
+      congr <span class="num">1</span>
+      <span class="kw">exact</span> <span class="bi">sumRange_congr</span> (<span class="kw">fun</span> k hk =&gt; hY k (<span class="kw">by</span> <span class="kw">omega</span>))
+    <span class="cm">-- 右邊</span>
+    <span class="kw">have</span> hR : <span class="bi">sumRange</span> (<span class="bi">term</span> a b (n + <span class="num">1</span>)) (n + <span class="num">1</span> + <span class="num">1</span>)
+        = npow b (n + <span class="num">1</span>) + (<span class="bi">sumRange</span> <span class="bi">X</span> (n + <span class="num">1</span>) + <span class="bi">sumRange</span> <span class="bi">Y</span> (n + <span class="num">1</span>)) := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">sumRange_shift</span>, ht0, ← <span class="bi">sumRange_add</span>]
+      congr <span class="num">1</span>
+      <span class="kw">exact</span> <span class="bi">sumRange_congr</span> (<span class="kw">fun</span> k _ =&gt; htk k)
+    <span class="kw">rw</span> [hL, ih, hA, hB, hR, hYn]
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">二項式展開的每一項</div>
+      <p>第 $k$ 項就是 <code>term a b n k</code>：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項式展開的第 k 項<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">term</span> (a b : <span class="bi">R</span>) (n k : Nat) : <span class="bi">R</span> := <span class="bi">nsmul</span> (<span class="bi">choose</span> n k) (npow a k * npow b (n - k))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">附帶一提：等比數列</div>
+      <p>同一層還證明了等比數列求和 $(1-r)\sum_{k&lt;n}r^k = 1-r^n$——
+      它在<strong>任何交換環</strong>裡都成立（不需要除法）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：等比數列求和<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">geom_sum</span> (r : <span class="bi">R</span>) (n : Nat) :
+    (<span class="num">1</span> - r) * <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; npow r k) n = <span class="num">1</span> - npow r n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">1</span> - r) * <span class="num">0</span> = <span class="num">1</span> - <span class="bi">One</span>.one; <span class="kw">rw</span> [mul_zero, <span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">R</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, sub_self]
+  | succ n ih =&gt;
+    <span class="kw">rw</span> [<span class="bi">sumRange_succ</span>, left_distrib, ih, npow_succ]
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「任意交換環」是很強的說法</div>
+      <p>二項式定理在實數、在複數、在任何模 $m$ 的環裡都成立。
+      本庫把它放在<strong>代數層</strong>（只依賴 <code>Algebra</code>，零公理），
+      因為它根本不需要機率。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（係數和）</div>
+      <p>$$\sum_{k=0}^{n} C(n,k) = 2^n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項式係數和等於 2ⁿ<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sum_choose</span> (n : Nat) :
+    <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; <span class="bi">nsmul</span> (<span class="bi">choose</span> n k) (<span class="num">1</span> : <span class="bi">R</span>)) (n + <span class="num">1</span>) = npow (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">R</span>) n := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">binomial</span>]
+  <span class="kw">apply</span> <span class="bi">sumRange_congr</span>
+  <span class="kw">intro</span> k _
+  <span class="kw">show</span> <span class="bi">nsmul</span> (<span class="bi">choose</span> n k) (<span class="num">1</span> : <span class="bi">R</span>) = <span class="bi">nsmul</span> (<span class="bi">choose</span> n k) (npow <span class="num">1</span> k * npow <span class="num">1</span> (n - k))
+  <span class="kw">rw</span> [<span class="bi">one_npow</span>, <span class="bi">one_npow</span>, <span class="bi">Ring</span>.mul_one]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 二項分布 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$n$ 次試驗中成功 $k$ 次」的機率。</p>
+
+    <div class="box def">
+      <div class="hd">定義（二項分布）</div>
+      <p>$$P(X = k) = C(n,k)\,p^k (1-p)^{n-k}, \qquad 0\le k\le n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的機率質量函數<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">binomPmf</span> (n : Nat) (p : <span class="bi">Real</span>) (k : Nat) : <span class="bi">Real</span> := term p (<span class="num">1</span> - p) n k</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>若 $0\le p\le 1$，則每個 $P(X=k)\ge 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的非負性<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binomPmf_nonneg</span> {p : <span class="bi">Real</span>} (hp0 : <span class="num">0</span> ≤ p) (hp1 : p ≤ <span class="num">1</span>) (n k : Nat) :
+    <span class="num">0</span> ≤ <span class="bi">binomPmf</span> n p k := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> ≤ nsmul (choose n k) (npow p k * npow (<span class="num">1</span> - p) (n - k))
+  <span class="kw">rw</span> [nsmul_eq_mul, ← <span class="bi">natCast_eq_nsmul</span>]
+  <span class="kw">exact</span> mul_nonneg (natCast_nonneg _)
+    (mul_nonneg (npow_nonneg hp0 k) (npow_nonneg (sub_nonneg hp1) (n - k)))</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（正規化）</div>
+      <p>$$\sum_{k=0}^{n} P(X=k) = 1.$$</p>
+    </div>
+
+    <p>證明的 idea：套用二項式定理，取 $a=p$、$b=1-p$：</p>
+    <div class="math-block">$$
+  \sum_{k=0}^{n}C(n,k)p^k(1-p)^{n-k} = (p+(1-p))^n = 1^n = 1.
+  $$</div>
+
+    <details class="lean">
+<summary>對照：二項分布的正規化<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binomPmf_sum</span> (n : Nat) (p : <span class="bi">Real</span>) : sumRange (<span class="bi">binomPmf</span> n p) (n + <span class="num">1</span>) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">show</span> sumRange (term p (<span class="num">1</span> - p) n) (n + <span class="num">1</span>) = <span class="num">1</span>
+  <span class="kw">rw</span> [← binomial, add_comm, sub_add_cancel, one_npow]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這一步的意義</div>
+      <p>「總和為 1」說明這些數字<strong>真的是</strong>一個機率分布。
+      而且它完全是<strong>代數</strong>的——不需要任何機率公理。</p>
+      <p>這也說明為什麼二項分布能從二項式定理「長」出來：
+      它本來就是 $(p+(1-p))^n$ 展開後各項的係數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 二項分布的平均與變異數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（平均數）</div>
+      <p>$$E[X] = np.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的平均數 np<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binom_mean</span> (n : Nat) (p : <span class="bi">Real</span>) :
+    sumRange (<span class="kw">fun</span> k =&gt; natCast k * <span class="bi">binomPmf</span> n p k) (n + <span class="num">1</span>) = natCast n * p := <span class="kw">by</span>
+  <span class="kw">cases</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + natCast <span class="num">0</span> * <span class="bi">binomPmf</span> <span class="num">0</span> p <span class="num">0</span> = natCast <span class="num">0</span> * p
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast <span class="num">0</span> = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, zero_mul, add_zero]
+  | succ m =&gt;
+    <span class="kw">have</span> h := sum_nsmul_term p (<span class="num">1</span> - p) m
+    <span class="kw">rw</span> [add_comm p (<span class="num">1</span> - p), sub_add_cancel, one_npow, mul_one] <span class="kw">at</span> h
+    <span class="kw">rw</span> [<span class="bi">natCast_eq_nsmul</span>, ← nsmul_eq_mul, ← h]
+    <span class="kw">apply</span> sumRange_congr
+    <span class="kw">intro</span> k _
+    <span class="kw">show</span> natCast k * term p (<span class="num">1</span> - p) (m + <span class="num">1</span>) k = nsmul k (term p (<span class="num">1</span> - p) (m + <span class="num">1</span>) k)
+    <span class="kw">rw</span> [<span class="bi">natCast_eq_nsmul</span>, ← nsmul_eq_mul]</code></pre>
+</details>
+
+    <h3>證明的 idea：吸收恆等式</h3>
+    <p>關鍵是這個恆等式：</p>
+    <div class="math-block">$$(k+1)\,C(n+1,k+1) = (n+1)\,C(n,k).$$</div>
+
+    <details class="lean">
+<summary>對照：吸收恆等式<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">succ_mul_choose</span> : ∀ (n k : Nat), (k + <span class="num">1</span>) * <span class="bi">choose</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) = (n + <span class="num">1</span>) * <span class="bi">choose</span> n k
+  | <span class="num">0</span>, <span class="num">0</span> =&gt; <span class="kw">rfl</span>
+  | <span class="num">0</span>, k + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">choose_eq_zero_of_lt</span> (<span class="kw">show</span> <span class="num">1</span> &lt; k + <span class="num">2</span> <span class="kw">by</span> <span class="kw">omega</span>), <span class="bi">choose_eq_zero_of_lt</span> (Nat.succ_pos k), Nat.mul_zero, Nat.mul_zero]
+  | n + <span class="num">1</span>, <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">choose_succ_succ</span>, <span class="bi">choose_zero_right</span>]
+    <span class="kw">have</span> h := <span class="bi">succ_mul_choose</span> n <span class="num">0</span>
+    <span class="kw">rw</span> [<span class="bi">choose_zero_right</span>] <span class="kw">at</span> h
+    <span class="kw">omega</span>
+  | n + <span class="num">1</span>, k + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">choose_succ_succ</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>), Nat.mul_add,
+      <span class="kw">show</span> (k + <span class="num">1</span> + <span class="num">1</span>) * <span class="bi">choose</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>)
+        = (k + <span class="num">1</span>) * <span class="bi">choose</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) + <span class="bi">choose</span> (n + <span class="num">1</span>) (k + <span class="num">1</span>) <span class="kw">by</span> <span class="kw">rw</span> [Nat.succ_mul],
+      <span class="bi">succ_mul_choose</span> n k, <span class="bi">succ_mul_choose</span> n (k + <span class="num">1</span>), <span class="bi">choose_succ_succ</span> n k]
+    <span class="kw">rw</span> [Nat.succ_mul (n + <span class="num">1</span>), Nat.mul_add]
+    <span class="kw">omega</span></code></pre>
+</details>
+
+    <p>它把「$k$ 乘上係數」變成「$(n+1)$ 乘上移一位的係數」，
+    於是求和時可以<strong>降一階</strong>，最後歸結到二項式定理。</p>
+
+    <div class="box note">
+      <div class="hd">本庫的引擎</div>
+      <p>這個「降一階」的步驟被抽成一個一般的引理
+      <code>sum_nsmul_term</code>：</p>
+      <div class="math-block">$$\sum_k k\,C(n+1,k)\,a^k b^{n+1-k} = (n+1)\,a\,(a+b)^n.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：一階動差的降階公式<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sum_nsmul_term</span> (a b : <span class="bi">R</span>) (n : Nat) :
+    <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; <span class="bi">nsmul</span> k (<span class="bi">term</span> a b (n + <span class="num">1</span>) k)) (n + <span class="num">2</span>)
+      = <span class="bi">nsmul</span> (n + <span class="num">1</span>) (a * npow (a + b) n) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">sumRange_shift</span>, <span class="bi">nsmul_zero</span>, zero_add, <span class="bi">binomial</span>, <span class="bi">nsmul_eq_mul</span>, <span class="bi">mul_sumRange</span>,
+    <span class="bi">mul_sumRange</span>]
+  <span class="kw">apply</span> <span class="bi">sumRange_congr</span>
+  <span class="kw">intro</span> j _
+  <span class="kw">show</span> <span class="bi">nsmul</span> (j + <span class="num">1</span>) (<span class="bi">nsmul</span> (<span class="bi">choose</span> (n + <span class="num">1</span>) (j + <span class="num">1</span>)) (npow a (j + <span class="num">1</span>) * npow b (n + <span class="num">1</span> - (j + <span class="num">1</span>))))
+    = <span class="bi">nsmul</span> (n + <span class="num">1</span>) <span class="num">1</span> * (a * <span class="bi">nsmul</span> (<span class="bi">choose</span> n j) (npow a j * npow b (n - j)))
+  <span class="kw">rw</span> [← <span class="bi">nsmul_mul</span>, <span class="bi">succ_mul_choose</span>, <span class="bi">nsmul_mul</span>, <span class="bi">nsmul_eq_mul</span> (n + <span class="num">1</span>),
+    <span class="kw">show</span> n + <span class="num">1</span> - (j + <span class="num">1</span>) = n - j <span class="kw">by</span> <span class="kw">omega</span>, ← <span class="bi">mul_npow</span>, mul_assoc, ← <span class="bi">mul_nsmul</span>, ← <span class="bi">mul_nsmul</span>]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（二階動差）</div>
+      <p>$$E[X(X-1)] = n(n-1)p^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的二階動差<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binom_fact2</span> (n : Nat) (p : <span class="bi">Real</span>) :
+    sumRange (<span class="kw">fun</span> k =&gt; natCast (k * (k - <span class="num">1</span>)) * <span class="bi">binomPmf</span> n p k) (n + <span class="num">1</span>) = natCast (n * (n - <span class="num">1</span>)) * (p * p) := <span class="kw">by</span>
+  <span class="kw">match</span> n <span class="kw">with</span>
+  | <span class="num">0</span> =&gt;
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + natCast (<span class="num">0</span> * (<span class="num">0</span> - <span class="num">1</span>)) * <span class="bi">binomPmf</span> <span class="num">0</span> p <span class="num">0</span> = natCast (<span class="num">0</span> * (<span class="num">0</span> - <span class="num">1</span>)) * (p * p)
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast (<span class="num">0</span> * (<span class="num">0</span> - <span class="num">1</span>)) = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, zero_mul, add_zero]
+  | <span class="num">1</span> =&gt;
+    <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + natCast (<span class="num">0</span> * (<span class="num">0</span> - <span class="num">1</span>)) * <span class="bi">binomPmf</span> <span class="num">1</span> p <span class="num">0</span> + natCast (<span class="num">1</span> * (<span class="num">1</span> - <span class="num">1</span>)) * <span class="bi">binomPmf</span> <span class="num">1</span> p <span class="num">1</span>
+      = natCast (<span class="num">1</span> * (<span class="num">1</span> - <span class="num">1</span>)) * (p * p)
+    <span class="kw">rw</span> [<span class="kw">show</span> natCast (<span class="num">0</span> * (<span class="num">0</span> - <span class="num">1</span>)) = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, zero_mul, zero_mul, zero_mul, add_zero,
+      add_zero]
+  | m + <span class="num">2</span> =&gt;
+    <span class="kw">have</span> h := sum_nsmul2_term p (<span class="num">1</span> - p) m
+    <span class="kw">rw</span> [add_comm p (<span class="num">1</span> - p), sub_add_cancel, one_npow, mul_one] <span class="kw">at</span> h
+    <span class="kw">rw</span> [<span class="kw">show</span> m + <span class="num">2</span> - <span class="num">1</span> = m + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, <span class="bi">natCast_eq_nsmul</span>, ← nsmul_eq_mul, ← h]
+    <span class="kw">apply</span> sumRange_congr
+    <span class="kw">intro</span> k _
+    <span class="kw">show</span> natCast (k * (k - <span class="num">1</span>)) * term p (<span class="num">1</span> - p) (m + <span class="num">2</span>) k = nsmul (k * (k - <span class="num">1</span>)) (term p (<span class="num">1</span> - p) (m + <span class="num">2</span>) k)
+    <span class="kw">rw</span> [<span class="bi">natCast_eq_nsmul</span>, ← nsmul_eq_mul]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（變異數）</div>
+      <p>$$\mathrm{Var}(X) = np(1-p).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的變異數 np(1−p)<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">binom_var</span> (n : Nat) (p : <span class="bi">Real</span>) :
+    sumRange (<span class="kw">fun</span> k =&gt; (natCast k - natCast n * p) * (natCast k - natCast n * p) * <span class="bi">binomPmf</span> n p k) (n + <span class="num">1</span>)
+      = natCast n * p * (<span class="num">1</span> - p) := <span class="kw">by</span>
+  <span class="kw">have</span> hpt : ∀ k, (natCast k - natCast n * p) * (natCast k - natCast n * p) * <span class="bi">binomPmf</span> n p k
+      = natCast (k * (k - <span class="num">1</span>)) * <span class="bi">binomPmf</span> n p k
+        + (<span class="num">1</span> + -(natCast n * p + natCast n * p)) * (natCast k * <span class="bi">binomPmf</span> n p k)
+        + natCast n * p * (natCast n * p) * <span class="bi">binomPmf</span> n p k := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := <span class="bi">natCast_sq_eq</span> k
+    grind
+  <span class="kw">rw</span> [sumRange_congr (<span class="kw">fun</span> k _ =&gt; hpt k), sumRange_add, sumRange_add, ← mul_sumRange, ← mul_sumRange,
+    <span class="bi">binom_fact2</span>, <span class="bi">binom_mean</span>, <span class="bi">binomPmf_sum</span>, mul_one]
+  <span class="kw">have</span> := <span class="bi">natCast_sq_eq</span> n
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把 $(k-np)^2$ 展開成 $k^2 - 2np\cdot k + n^2p^2$，再用</p>
+    <div class="math-block">$$k^2 = k(k-1)+k$$</div>
+    <p>（這是本庫的 <code>natCast_sq_eq</code> 引理），
+    於是只需要 $E[X(X-1)]$、$E[X]$ 與 $E[1]=1$ 三樣東西。</p>
+
+    <div class="box note">
+      <div class="hd">這就是第 5 章公式的威力</div>
+      <p>如果直接用 $\mathrm{Var} = E[X^2]-E[X]^2$，會需要算 $E[X^2]$——
+    而 $k^2$ 沒有那麼乾淨的吸收恆等式。</p>
+    <p>用 $k^2 = k(k-1)+k$ 把它拆成「二階動差」+「一階動差」，
+    兩者都有漂亮的吸收恆等式。這是<strong>技巧</strong>，不是巧合。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">二階版引理</div>
+      <p>本庫把它抽成 <code>sum_nsmul2_term</code>：</p>
+      <div class="math-block">$$\sum_k k(k-1)\,C(n+2,k)\,a^k b^{n+2-k} = (n+2)(n+1)\,a^2(a+b)^n.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：二階動差的降階公式<span class="src">Minilib/Binomial.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sum_nsmul2_term</span> (a b : <span class="bi">R</span>) (n : Nat) :
+    <span class="bi">sumRange</span> (<span class="kw">fun</span> k =&gt; <span class="bi">nsmul</span> (k * (k - <span class="num">1</span>)) (<span class="bi">term</span> a b (n + <span class="num">2</span>) k)) (n + <span class="num">3</span>)
+      = <span class="bi">nsmul</span> ((n + <span class="num">2</span>) * (n + <span class="num">1</span>)) (a * a * npow (a + b) n) := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">sumRange_shift</span>, <span class="bi">sumRange_shift</span>]
+  <span class="kw">show</span> <span class="bi">nsmul</span> <span class="num">0</span> _ + (<span class="bi">nsmul</span> <span class="num">0</span> _ + _) = _
+  <span class="kw">rw</span> [<span class="bi">nsmul_zero</span>, <span class="bi">nsmul_zero</span>, zero_add, zero_add, <span class="bi">binomial</span>, <span class="bi">nsmul_eq_mul</span>, <span class="bi">mul_sumRange</span>,
+    <span class="bi">mul_sumRange</span>]
+  <span class="kw">apply</span> <span class="bi">sumRange_congr</span>
+  <span class="kw">intro</span> j _
+  <span class="kw">show</span> <span class="bi">nsmul</span> ((j + <span class="num">1</span> + <span class="num">1</span>) * (j + <span class="num">1</span> + <span class="num">1</span> - <span class="num">1</span>))
+      (<span class="bi">nsmul</span> (<span class="bi">choose</span> (n + <span class="num">2</span>) (j + <span class="num">1</span> + <span class="num">1</span>)) (npow a (j + <span class="num">1</span> + <span class="num">1</span>) * npow b (n + <span class="num">2</span> - (j + <span class="num">1</span> + <span class="num">1</span>))))
+    = <span class="bi">nsmul</span> ((n + <span class="num">2</span>) * (n + <span class="num">1</span>)) <span class="num">1</span> * (a * a * <span class="bi">nsmul</span> (<span class="bi">choose</span> n j) (npow a j * npow b (n - j)))
+  <span class="kw">rw</span> [← <span class="bi">nsmul_mul</span>, <span class="kw">show</span> j + <span class="num">1</span> + <span class="num">1</span> - <span class="num">1</span> = j + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">show</span> j + <span class="num">1</span> + <span class="num">1</span> = j + <span class="num">2</span> <span class="kw">by</span> <span class="kw">omega</span>,
+    <span class="bi">succ_succ_mul_choose</span>, <span class="bi">nsmul_mul</span>, <span class="bi">nsmul_eq_mul</span> ((n + <span class="num">2</span>) * (n + <span class="num">1</span>)),
+    <span class="kw">show</span> n + <span class="num">2</span> - (j + <span class="num">2</span>) = n - j <span class="kw">by</span> <span class="kw">omega</span>, ← <span class="bi">mul_npow</span>, ← <span class="bi">mul_npow</span>, mul_assoc, mul_assoc,
+    ← <span class="bi">mul_nsmul</span>, ← <span class="bi">mul_nsmul</span>, mul_assoc]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 二項分布的 Chebyshev 不等式 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $0\le p\le 1$ 且 $c>0$，則</p>
+      <div class="math-block">$$c^2\,P\bigl(|X-np|\ge c\bigr)\le np(1-p).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：二項分布的 Chebyshev 不等式<span class="src">Minilib/DiscreteProb.lean</span></summary>
+<pre class="lean"><code><span class="kw">open</span> <span class="kw">scoped</span> <span class="bi">Classical</span> <span class="kw">in</span>
+<span class="cm">/-- **二項分布的 Chebyshev 不等式**：`c² · P(|X − np| ≥ c) ≤ np(1 − p)`。 -/</span>
+<span class="kw">theorem</span> <span class="bi">binom_chebyshev</span> {p c : <span class="bi">Real</span>} (hp0 : <span class="num">0</span> ≤ p) (hp1 : p ≤ <span class="num">1</span>) (hc : <span class="num">0</span> &lt; c) (n : Nat) :
+    c * c * sumRange (<span class="kw">fun</span> k =&gt; <span class="kw">if</span> c ≤ abs (natCast k - natCast n * p) <span class="kw">then</span> <span class="bi">binomPmf</span> n p k <span class="kw">else</span> <span class="num">0</span>) (n + <span class="num">1</span>)
+      ≤ natCast n * p * (<span class="num">1</span> - p) := <span class="kw">by</span>
+  <span class="kw">rw</span> [← <span class="bi">binom_var</span>, mul_sumRange]
+  <span class="kw">apply</span> <span class="bi">sumRange_le</span>
+  <span class="kw">intro</span> k
+  <span class="kw">have</span> hq := <span class="bi">binomPmf_nonneg</span> hp0 hp1 n k
+  generalize natCast k - natCast n * p = d
+  by_cases h : c ≤ abs d
+  · <span class="kw">rw</span> [ite_eq_left h]
+    <span class="kw">refine</span> mul_le_mul_right ?_ hq
+    <span class="kw">have</span> h1 : c * c ≤ abs d * abs d :=
+      le_trans _ _ _ (mul_le_mul_left h c (le_of_lt hc)) (mul_le_mul_right h (abs_nonneg d))
+    rwa [← abs_mul, abs_of_nonneg (sq_nonneg d)] <span class="kw">at</span> h1
+  · <span class="kw">rw</span> [ite_eq_right h, mul_zero]
+    <span class="kw">exact</span> mul_nonneg (sq_nonneg d) hq</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個不等式意味著什麼</div>
+      <p>把 $np(1-p)$ 換成 $\sigma^2 = np(1-p)$（二項分布的變異數），得</p>
+      <div class="math-block">$$P\bigl(|X-np|\ge c\bigr)\le \frac{\sigma^2}{c^2}.$$</div>
+      <p>也就是 Chebyshev 不等式對二項分布的版本。
+      它告訴我們：當 $n$ 變大時，$\sigma^2 \approx np$，
+      所以<strong>絕對偏差</strong>要達到固定大小 $c$ 會越來越難。</p>
+      <p>但這還不夠——我們想知道的是<strong>相對</strong>偏差（除以 $n$），
+      那正是第 10 章的大數法則。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>二項式定理</strong>在任意交換環成立（零公理層）。</li>
+      <li><strong>二項分布</strong> $P(X=k)=C(n,k)p^k(1-p)^{n-k}$；總和為 1（由二項式定理）。</li>
+      <li><strong>吸收恆等式</strong> $(k+1)C(n+1,k+1)=(n+1)C(n,k)$ 是求動差的引擎。</li>
+      <li>$E[X]=np$，$\mathrm{Var}(X)=np(1-p)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>期望值與不等式</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>弱大數法則</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html" class="active"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

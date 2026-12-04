@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　有限資料的統計 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="總和、平均數、變異數、Var = E[X²] − E[X]²">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 5 章　有限資料的統計</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 有限資料 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">先不談機率，只談「一列數字」。</p>
+
+    <details class="lean">
+<summary>對照：Stats.lean 的檔頭<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Stats</span>
+
+有限資料的統計：總和 `<span class="bi">listSum</span>`、平均數 `<span class="bi">mean</span>`、變異數 `<span class="bi">variance</span>`。**本層零公理**，
+只依賴實數（不需要機率空間）。
+
+定理：總和與平均數的線性、單調、非負；變異數非負、**`<span class="bi">Var</span> = <span class="bi">E</span>[<span class="bi">X</span>²] − <span class="bi">E</span>[<span class="bi">X</span>]²`**。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Stats.lean 的檔頭<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Stats</span>
+
+有限資料的統計：總和 `<span class="bi">listSum</span>`、平均數 `<span class="bi">mean</span>`、變異數 `<span class="bi">variance</span>`。**本層零公理**，
+只依賴實數（不需要機率空間）。
+
+定理：總和與平均數的線性、單調、非負；變異數非負、**`<span class="bi">Var</span> = <span class="bi">E</span>[<span class="bi">X</span>²] − <span class="bi">E</span>[<span class="bi">X</span>]²`**。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span></code></pre>
+</details>
+
+    <p>拿到有限的一列實數 $x_1, x_2, \dots, x_n$，我們想問：它們的「代表值」是什麼？
+    它們「散得有多開」？</p>
+
+    <div class="box def">
+      <div class="hd">定義（總和）</div>
+      <p>$$\textstyle\sum_{i=1}^{n} x_i := x_1 + x_2 + \cdots + x_n.$$</p>
+    </div>
+
+    <p>在 Lean 裡，資料是一個 <code>List Real</code>，總和是遞迴定義的：</p>
+
+    <details class="lean">
+<summary>對照：有限總和的定義<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">listSum</span> : List <span class="bi">Real</span> → <span class="bi">Real</span>
+  | [] =&gt; <span class="num">0</span>
+  | x :: xs =&gt; x + <span class="bi">listSum</span> xs</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\sum_{x\in xs} x + \sum_{x\in ys} x = \sum_{x\in xs\,+\,ys} x$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：總和對串接可拆<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">listSum_append</span> (xs ys : List <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs ++ ys) = <span class="bi">listSum</span> xs + <span class="bi">listSum</span> ys := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">show</span> <span class="bi">listSum</span> ys = (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="bi">listSum</span> ys
+    <span class="kw">rw</span> [<span class="bi">Ring</span>.zero_add]
+  | cons x xs ih =&gt;
+    <span class="kw">rw</span> [List.cons_append, <span class="bi">listSum</span>, <span class="bi">listSum</span>, ih, add_assoc]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>若每一項都 $\ge 0$，則總和 $\ge 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：總和的非負性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">listSum_nonneg</span> {xs : List <span class="bi">Real</span>} (h : ∀ x ∈ xs, <span class="num">0</span> ≤ x) : <span class="num">0</span> ≤ <span class="bi">listSum</span> xs := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons x xs ih =&gt;
+    <span class="kw">exact</span> add_nonneg (h x (List.<span class="bi">Mem</span>.head xs)) (ih <span class="kw">fun</span> y hy =&gt; h y (List.<span class="bi">Mem</span>.tail _ hy))</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 平均數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（平均數）</div>
+      <p>$$\mathrm{mean}(x_1,\dots,x_n) = \frac{x_1+\cdots+x_n}{n}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：平均數的定義<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">mean</span> (xs : List <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">listSum</span> xs / natCast xs.length</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>非負資料的平均數非負；逐點 $\le$ 的資料，平均數也 $\le$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：非負資料的平均數非負<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mean_nonneg</span> {xs : List <span class="bi">Real</span>} (hne : xs ≠ []) (h : ∀ x ∈ xs, <span class="num">0</span> ≤ x) :
+    <span class="num">0</span> ≤ <span class="bi">mean</span> xs := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> ≤ <span class="bi">listSum</span> xs * inv (natCast xs.length)
+  <span class="kw">exact</span> mul_nonneg (<span class="bi">listSum_nonneg</span> h)
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))</code></pre>
+</details>
+
+    <h3>總和層的線性性與單調性</h3>
+
+    <details class="lean">
+<summary>對照：總和的線性性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">listSum_add_map</span> (xs : List <span class="bi">Real</span>) (f g : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+      = <span class="bi">listSum</span> (xs.map f) + <span class="bi">listSum</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">0</span>; <span class="kw">rw</span> [<span class="bi">Ring</span>.add_zero]
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> f x + g x + <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+        = (f x + <span class="bi">listSum</span> (xs.map f)) + (g x + <span class="bi">listSum</span> (xs.map g))
+    <span class="kw">rw</span> [ih, <span class="bi">CommRing</span>.add_add_swap]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：總和的單調性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">listSum_mono</span> {xs : List <span class="bi">Real</span>} {f g : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (h : ∀ x ∈ xs, f x ≤ g x) : <span class="bi">listSum</span> (xs.map f) ≤ <span class="bi">listSum</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">induction</span> xs <span class="kw">with</span>
+  | nil =&gt; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons x xs ih =&gt;
+    <span class="kw">show</span> f x + <span class="bi">listSum</span> (xs.map f) ≤ g x + <span class="bi">listSum</span> (xs.map g)
+    <span class="kw">exact</span> add_le_add (h x (List.<span class="bi">Mem</span>.head xs))
+      (ih <span class="kw">fun</span> y hy =&gt; h y (List.<span class="bi">Mem</span>.tail _ hy))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：平均數的單調性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mean_mono</span> {xs : List <span class="bi">Real</span>} (hne : xs ≠ []) {f g : <span class="bi">Real</span> → <span class="bi">Real</span>}
+    (h : ∀ x ∈ xs, f x ≤ g x) : <span class="bi">mean</span> (xs.map f) ≤ <span class="bi">mean</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length)
+      ≤ <span class="bi">listSum</span> (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [List.length_map, List.length_map]
+  <span class="kw">exact</span> mul_le_mul_right (<span class="bi">listSum_mono</span> h)
+    (le_of_lt (inv_pos (natCast_pos _ (<span class="bi">list_length_pos</span> hne))))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">平均數的線性性</div>
+      <p>最重要的性質是<strong>線性</strong>：</p>
+      <div class="math-block">$$\mathrm{mean}(f+g) = \mathrm{mean}(f) + \mathrm{mean}(g), \qquad \mathrm{mean}(c\cdot f) = c\cdot\mathrm{mean}(f).$$</div>
+      <p>這是第 8 章「期望值的線性性」的原型。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：平均數的加法線性性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mean_add_map</span> {xs : List <span class="bi">Real</span>} (_hne : xs ≠ []) (f g : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x) = <span class="bi">mean</span> (xs.map f) + <span class="bi">mean</span> (xs.map g) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; f x + g x)
+      * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; f x + g x).length)
+      = <span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length)
+        + <span class="bi">listSum</span> (xs.map g) * inv (natCast (xs.map g).length)
+  <span class="kw">rw</span> [<span class="bi">listSum_add_map</span>, List.length_map, List.length_map, List.length_map,
+    <span class="bi">Ring</span>.right_distrib]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：平均數的取負線性性<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mean_neg_map</span> {xs : List <span class="bi">Real</span>} (_hne : xs ≠ []) (f : <span class="bi">Real</span> → <span class="bi">Real</span>) :
+    <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x)) = -(<span class="bi">mean</span> (xs.map f)) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x)) * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(f x)).length)
+      = -(<span class="bi">listSum</span> (xs.map f) * inv (natCast (xs.map f).length))
+  <span class="kw">have</span> h1 : <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(f x))
+      = <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="num">1</span> * f x)) :=
+    <span class="bi">listSum_congr</span> <span class="kw">fun</span> x _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">Ring</span>.one_mul]
+  <span class="kw">rw</span> [h1, <span class="bi">listSum_map_mul_neg_left</span> xs <span class="num">1</span> f, List.length_map, List.length_map,
+    <span class="bi">Ring</span>.one_mul, ← <span class="bi">Ring</span>.neg_mul]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 變異數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「散得有多開」——用「離平均數的距離的平方」衡量。</p>
+
+    <div class="box def">
+      <div class="hd">定義（變異數）</div>
+      <p>$$\mathrm{Var}(x_1,\dots,x_n) = \frac1n\sum_{i=1}^n \bigl(x_i - \mathrm{mean}(x)\bigr)^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：變異數的定義<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">variance</span> (xs : List <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>$$\mathrm{Var}\ge 0.$$</p>
+    </div>
+
+    <p>因為每一個平方都 $\ge 0$，而平方的平均也 $\ge 0$。</p>
+
+    <details class="lean">
+<summary>對照：變異數非負<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">variance_nonneg</span> (xs : List <span class="bi">Real</span>) : <span class="num">0</span> ≤ <span class="bi">variance</span> xs := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="num">0</span> ≤ <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+  <span class="kw">cases</span> xs <span class="kw">with</span>
+  | nil =&gt;
+    <span class="kw">have</span> hmap : ([] : List <span class="bi">Real</span>).map
+        (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> ([] : List <span class="bi">Real</span>))) = [] := <span class="kw">rfl</span>
+    <span class="kw">have</span> h0 : <span class="bi">mean</span> ([] : List <span class="bi">Real</span>) = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">show</span> <span class="bi">listSum</span> ([] : List <span class="bi">Real</span>) * inv (natCast ([] : List <span class="bi">Real</span>).length) = <span class="num">0</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">listSum</span> ([] : List <span class="bi">Real</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">Ring</span>.zero_mul]
+    <span class="kw">rw</span> [hmap, h0]
+    <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | cons x xs =&gt;
+    <span class="kw">refine</span> <span class="bi">mean_nonneg</span> (<span class="kw">by</span> <span class="kw">rw</span> [List.map_cons]; <span class="kw">exact</span> List.cons_ne_nil _ _) ?_
+    <span class="kw">intro</span> y hy
+    <span class="kw">have</span> ⟨z, _hz, hyz⟩ := List.mem_map.mp hy
+    <span class="kw">rw</span> [← hyz]
+    <span class="kw">exact</span> sq_nonneg _</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要「平方」</div>
+      <p>因為<strong>偏差有正負</strong>。若不平方，$+3$ 與 $-3$ 會互相抵消，
+      「很整齊但平均值兩邊都有」的資料會顯得沒有變異。</p>
+      <p>平方之後，距離只增不減；而且平方讓「偏差大小」和「機率大小」可以相乘——
+      這是第 8 章 Chebyshev 不等式的關鍵。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 教科書上的變異數公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{Var}(X) = E[X^2] - E[X]^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Var = E[X²] − E[X]²<span class="src">Minilib/Stats.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">variance_eq</span> (xs : List <span class="bi">Real</span>) (hne : xs ≠ []) :
+    <span class="bi">variance</span> xs
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) - <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) - <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)
+  <span class="kw">have</span> e1 : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (x - <span class="bi">mean</span> xs))
+      = <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt;
+          <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)) + (-(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))) :=
+    <span class="bi">mean_congr</span> hne <span class="kw">fun</span> x _ =&gt; <span class="bi">Ring</span>.sq_sub x (<span class="bi">mean</span> xs)
+  <span class="kw">have</span> e2 : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt;
+          <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)) + (-(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)))
+      = (<span class="bi">mean</span> (xs.map <span class="bi">Ring</span>.sq) + <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)))
+        + (<span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs))
+          + <span class="bi">mean</span> (xs.map <span class="kw">fun</span> _ =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x + (-(<span class="bi">mean</span> xs * x)))
+          (<span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs) + <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)),
+      <span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq x) (<span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)),
+      <span class="bi">mean_add_map</span> hne (<span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)) (<span class="kw">fun</span> x =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs))]
+  <span class="kw">have</span> e3 : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)) = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x))
+        * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(<span class="bi">mean</span> xs * x)).length)
+        = -(<span class="bi">mean</span> xs * (<span class="bi">listSum</span> xs * inv (natCast xs.length)))
+    <span class="kw">rw</span> [<span class="bi">listSum_map_mul_neg_left</span> xs (<span class="bi">mean</span> xs) (<span class="kw">fun</span> x =&gt; x), List.length_map,
+      <span class="bi">Ring</span>.neg_mul, <span class="bi">listSum_map_id</span>, mul_assoc]
+  <span class="kw">have</span> e4 : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)) = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs) := <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">listSum</span> (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs))
+        * inv (natCast (xs.map <span class="kw">fun</span> x =&gt; -(x * <span class="bi">mean</span> xs)).length)
+        = -(<span class="bi">mean</span> xs * <span class="bi">mean</span> xs)
+    <span class="kw">rw</span> [<span class="bi">listSum_map_mul_neg_right</span> xs (<span class="bi">mean</span> xs) (<span class="kw">fun</span> x =&gt; x), List.length_map,
+      <span class="bi">Ring</span>.neg_mul, <span class="bi">listSum_map_id</span>, <span class="bi">CommRing</span>.mul_comm (<span class="bi">listSum</span> xs) (<span class="bi">mean</span> xs),
+      mul_assoc]
+    <span class="kw">rfl</span>
+  <span class="kw">have</span> e5 : <span class="bi">mean</span> (xs.map <span class="kw">fun</span> _ =&gt; <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs)) = <span class="bi">Ring</span>.sq (<span class="bi">mean</span> xs) :=
+    <span class="bi">mean_map_const</span> hne _
+  <span class="kw">rw</span> [e1, e2, e3, e4, e5]
+  <span class="kw">simp</span> only [<span class="bi">Ring</span>.sq]
+  <span class="kw">rw</span> [<span class="bi">Ring</span>.add_left_neg (<span class="bi">mean</span> xs * <span class="bi">mean</span> xs), <span class="bi">Ring</span>.add_zero]
+
+  <span class="kw">rfl</span></code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>展開平方：</p>
+    <div class="math-block">$$
+  (x-\mu)^2 = x^2 - 2\mu x + \mu^2.
+  $$</div>
+    <p>然後用平均數的<strong>線性性</strong>逐項處理：</p>
+    <div class="math-block">$$
+  \mathrm{Var} = \frac1n\sum x_i^2 - \frac{2\mu}{n}\sum x_i + \mu^2
+  = E[X^2] - 2\mu\cdot\mu + \mu^2 = E[X^2] - \mu^2.
+  $$</div>
+
+    <div class="box note">
+      <div class="hd">這個公式為什麼重要</div>
+      <p>因為它把變異數寫成<strong>兩個可以直接算的量</strong>：$E[X^2]$ 與 $E[X]$。</p>
+      <p>而期望值是可以用<strong>線性性</strong>算出來的（第 8 章），
+      不需要真的展開平方——這在第 9 章計算二項分布的變異數時是決定性的簡化。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本層零公理</div>
+      <p>整個 <code>Stats</code> 層<strong>沒有任何公理</strong>——
+      它只依賴實數。這就是說：平均數與變異數純粹是實數代數的產物，
+      完全不需要機率空間。</p>
+      <p>第 8 章會看到，一旦有了機率空間，這些式子就升格成<strong>期望值</strong>與<strong>變異數</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>有限資料：<strong>總和</strong>、<strong>平均數</strong>、<strong>變異數</strong>。</li>
+      <li>平均數與總和都是<strong>線性</strong>的。</li>
+      <li>變異數 $\ge 0$；用<strong>平方</strong>是為了避免正負偏差互相抵消。</li>
+      <li><strong>Var = E[X²] − E[X]²</strong>——把變異數化為兩個可算的量。</li>
+      <li>本層<strong>零公理</strong>，只是實數代數。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>獨立性</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>測度與可數可加性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html" class="active"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

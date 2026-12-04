@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章　現代科學中的泛函與頻譜 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="變分法與弱解、量子力學的數學語言、濾波與小波">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 12 章　現代科學中的泛函與頻譜</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch12.html">第 12 章</a>
+  <a class="btn" href="ch11.html">← 上章</a>
+  <a class="btn" href="appA.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>12.1 偏微分方程的弱解與變分法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「求一個解」換成「最小化一個能量」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（能量泛函）</div>
+      <p>對邊界條件 $u|_{\partial\Omega}=0$ 的函數 $u$，定義</p>
+      <div class="math-block">$$E[u]=\frac12\int_\Omega|\nabla u|^2\,dx-\int_\Omega fu\,dx.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（變分原理）</div>
+      <p>$u$ 是 $E$ 的臨界點 $\iff$ $u$ 滿足弱形式</p>
+      <div class="math-block">$$\int_\Omega\nabla u\cdot\nabla v\,dx=\int_\Omega fv\,dx
+      \qquad\forall v\in H_0^1(\Omega).$$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼變分法是「對」的框架</div>
+      <p>弱形式只要求 $u\in H_0^1$（平方可積的梯度），<strong>不要求</strong>二階導數存在。</p>
+      <p>這讓拉普拉斯方程的解在任意域上都存在（唯一性由 Lax–Milgram 給出，
+      它正是第 6 章開映射定理的應用）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">泛函的導數</div>
+      <p>Hilbert 空間上的泛函 $E:H\to\mathbb{R}$ 可微，若存在 $E'(u)\in H$ 使</p>
+      <div class="math-block">$$E(u+h)=E(u)+\langle E'(u),h\rangle+o(\|h\|).$$</div>
+      <p>對上式的 $E$，$$E'(u)=-\Delta u-f$$（在弱意义下）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasGrad</span> (f : <span class="bi">Point</span> → <span class="bi">Real</span>) (p : <span class="bi">Point</span>) (g : <span class="bi">Point</span>) : Prop :=
+  <span class="bi">HasPartialX</span> f p g.<span class="num">1</span> ∧ <span class="bi">HasPartialY</span> f p g.<span class="num">2</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">grad_mul</span> {f g : <span class="bi">Point</span> → <span class="bi">Real</span>} {p a b : <span class="bi">Point</span>} (hf : <span class="bi">HasGrad</span> f p a) (hg : <span class="bi">HasGrad</span> g p b) :
+    <span class="bi">HasGrad</span> (<span class="kw">fun</span> q =&gt; f q * g q) p (scale (g p) a + scale (f p) b) :=
+  ⟨deriv_eq_of (deriv_mul hf.left hg.left) (<span class="kw">by</span> <span class="kw">show</span> _ = g (p.<span class="num">1</span>, p.<span class="num">2</span>) * a.<span class="num">1</span> + f (p.<span class="num">1</span>, p.<span class="num">2</span>) * b.<span class="num">1</span>; grind),
+    deriv_eq_of (deriv_mul hf.right hg.right) (<span class="kw">by</span> <span class="kw">show</span> _ = g (p.<span class="num">1</span>, p.<span class="num">2</span>) * a.<span class="num">2</span> + f (p.<span class="num">1</span>, p.<span class="num">2</span>) * b.<span class="num">2</span>; grind)⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasDiv</span> (<span class="bi">F</span> : <span class="bi">Point</span> → <span class="bi">Point</span>) (p : <span class="bi">Point</span>) (d : <span class="bi">Real</span>) : Prop :=
+  ∃ a b, <span class="bi">HasPartialX</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">1</span>) p a ∧ <span class="bi">HasPartialY</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">2</span>) p b ∧ d = a + b</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasCurl</span> (<span class="bi">F</span> : <span class="bi">Point</span> → <span class="bi">Point</span>) (p : <span class="bi">Point</span>) (c : <span class="bi">Real</span>) : Prop :=
+  ∃ a b, <span class="bi">HasPartialX</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">2</span>) p a ∧ <span class="bi">HasPartialY</span> (<span class="kw">fun</span> q =&gt; (<span class="bi">F</span> q).<span class="num">1</span>) p b ∧ c = a - b</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">向量微積分的恆等式</div>
+      <p>在適當光滑性下：</p>
+      <div class="math-block">$$\nabla\times\nabla f=0,\qquad \nabla\cdot(\nabla\times F)=0.$$</div>
+      <p>第一個說明「梯度是無旋的」——這是 $\Delta=\nabla\cdot\nabla$ 能被寫成
+      <strong>自伴</strong>算子的原因。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/VectorCalculus.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">curl_grad</span> {f fx fy fxy fyx : <span class="bi">Point</span> → <span class="bi">Real</span>} {p : <span class="bi">Point</span>} {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r)
+    (hfx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> f q (fx q))
+    (hfy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> f q (fy q))
+    (hfxy : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialY</span> fx q (fxy q))
+    (hfyx : ∀ q, <span class="bi">boxDist</span> q p &lt; r → <span class="bi">HasPartialX</span> fy q (fyx q))
+    (hc1 : <span class="bi">ContinuousAt</span> fxy p) (hc2 : <span class="bi">ContinuousAt</span> fyx p) :
+    <span class="bi">HasCurl</span> (<span class="kw">fun</span> q =&gt; (fx q, fy q)) p <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hp : <span class="bi">boxDist</span> p p &lt; r := <span class="bi">boxDist_lt</span> (abs_sub_self_lt hr) (abs_sub_self_lt hr)
+  <span class="kw">refine</span> ⟨fyx p, fxy p, hfyx p hp, hfxy p hp, ?_⟩
+  <span class="kw">rw</span> [<span class="bi">schwarz</span> hr hfx hfy hfxy hfyx hc1 hc2, sub_self]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">$-\Delta$ 是自伴正算子</div>
+      <p>在 $L^2(\Omega)$ 上，$A=-\Delta$ 滿足 $\langle Au,v\rangle=\langle u,Av\rangle$
+      （分部積分，邊界項為零）且 $\langle Au,u\rangle=\|\nabla u\|^2\ge0$。</p>
+      <p>於是 $A$ 有平方根 $A^{1/2}$——這正是能量 $\frac12\|\nabla u\|^2$
+      能在泛函分析語言裡被寫成 $\frac12\langle A^{1/2}u,A^{1/2}u\rangle$ 的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 量子力學的數學語言 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「態」是向量，「可觀測量」是自伴算子。</p>
+
+    <div class="box def">
+      <div class="hd">定義（量子力學的字典）</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>態空間</strong>：Hilbert 空間 $\mathcal{H}$。</li>
+        <li><strong>態</strong>：$\|\psi\|=1$ 的向量（純態）。</li>
+        <li><strong>可觀測量</strong>：自伴算子 $A$。</li>
+        <li><strong>測量值</strong>：$A$ 的譜 $\sigma(A)$。</li>
+        <li><strong>期望值</strong>：$\langle\psi,A\psi\rangle$。</li>
+        <li><strong>演化的時間</strong>：酉群 $U(t)=e^{-itH/\hbar}$。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">BoundedLinear</span> (<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>) (<span class="bi">C</span> : <span class="bi">Real</span>) : Prop <span class="kw">where</span>
+  <span class="bi">map_add</span> : ∀ u v, <span class="bi">T</span> (<span class="bi">add</span> u v) = <span class="bi">add</span> (<span class="bi">T</span> u) (<span class="bi">T</span> v)
+  <span class="bi">map_smul</span> : ∀ (c : <span class="bi">Real</span>) u, <span class="bi">T</span> (<span class="bi">smul</span> c u) = <span class="bi">smul</span> c (<span class="bi">T</span> u)
+  <span class="bi">bound</span> : ∀ u, <span class="bi">norm</span> (<span class="bi">T</span> u) ≤ <span class="bi">C</span> * <span class="bi">norm</span> u</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼可觀測量必須自伴</div>
+      <p>自伴保證期望值 $\langle\psi,A\psi\rangle$ 是<strong>實數</strong>——量測結果必須是實的。</p>
+      <p>更深刻的理由：自伴算子的譜是實數，而物理上所有可觀測量的值都必須是實數。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">不確定性原理是 Cauchy–Schwarz</div>
+      <p>位置算子 $Q$ 與動量算子 $P=-i\hbar\nabla$ 滿足</p>
+      <div class="math-block">$$[Q,P]=i\hbar.$$</div>
+      <p>由此得到 Robertson 不確定性關係：</p>
+      <div class="math-block">$$\Delta Q\cdot\Delta P\ge\frac{\hbar}{2}.$$</div>
+      <p>證明只用兩行：對任意 $u\in\mathcal H$，
+      $0\le\|\big(Q-\langle Q\rangle\big)u\|^2$ 與其對偶式，
+      再用 Cauchy–Schwarz——<strong>第 7 章的定理</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">有限維的對照</div>
+      <p>有限維量子力學裡，Hilbert 空間就是 $\mathbb{C}^n$，自伴算子就是 Hermite 矩陣，
+      譜就是特徵值。這是本庫已形式化的部分。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_eigenvalue</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>) :
+    ∃ l : <span class="bi">Complex</span>, det (n + <span class="num">1</span>) (<span class="kw">fun</span> i j =&gt; (<span class="kw">if</span> i = j <span class="kw">then</span> l <span class="kw">else</span> <span class="num">0</span>) - <span class="bi">A</span> i j) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hmon := charPoly_monic (n + <span class="num">1</span>) <span class="bi">A</span>
+  <span class="kw">have</span> h1 : charPoly <span class="bi">A</span> (n + <span class="num">1</span>) ≠ <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [hmon]; <span class="kw">exact</span> <span class="kw">fun</span> h =&gt; zero_ne_one h.symm
+  <span class="kw">have</span> hne : <span class="bi">coeffs</span> (charPoly <span class="bi">A</span>) (n + <span class="num">1</span>) ≠ [] := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := congrArg List.length h; <span class="kw">rw</span> [<span class="bi">length_coeffs</span>] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">simp</span> <span class="kw">at</span> <span class="kw">this</span>
+  obtain ⟨l, hl⟩ := <span class="bi">Complex</span>.fta h1 hne
+  <span class="kw">refine</span> ⟨l, ?_⟩
+  <span class="kw">rw</span> [← ev_charPoly, ← hl, <span class="bi">Complex</span>.eval_append_single, <span class="bi">eval_coeffs</span>, <span class="bi">length_coeffs</span>]
+  <span class="kw">show</span> sumRange _ (n + <span class="num">1</span>) + _ * _ + charPoly <span class="bi">A</span> (n + <span class="num">1</span> + <span class="num">1</span>) * npow l (n + <span class="num">1</span> + <span class="num">1</span>) = _
+  <span class="kw">rw</span> [degLe_charPoly <span class="bi">A</span> (n + <span class="num">1</span> + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)]
+  <span class="kw">show</span> _ = sumRange _ (n + <span class="num">1</span>) + charPoly <span class="bi">A</span> (n + <span class="num">1</span>) * npow l (n + <span class="num">1</span>)
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Eigen.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">not_invertible_eigen</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>) :
+    ∃ l : <span class="bi">Complex</span>, ¬ ∃ <span class="bi">B</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">Complex</span>, <span class="bi">eigMat</span> <span class="bi">A</span> l * <span class="bi">B</span> = one := <span class="kw">by</span>
+  obtain ⟨l, hl⟩ := <span class="bi">exists_eigenvalue</span> <span class="bi">A</span>
+  <span class="kw">exact</span> ⟨l, <span class="kw">fun</span> h =&gt; (exists_right_inv_iff _).mp h hl⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 訊號處理、濾波與小波 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「頻率」當成第一等的座標。</p>
+
+    <div class="box note">
+      <div class="hd">濾波 = 頻域乘法</div>
+      <p>在時域，濾波器是卷積 $y=h*f$；在頻域，它只是<strong>逐點相乘</strong>：</p>
+      <div class="math-block">$$\hat y(\xi)=\hat h(\xi)\hat f(\xi).$$</div>
+      <p>所以設計濾波器 = 設計頻域乘積因子 $\hat h$。這是 Fourier 理論最直接的工業應用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">窗函數 = Fejér 平均</div>
+      <p>截斷訊號（加矩形窗）會產生吉布斯現象；Fejér 平均（第 10 章）
+      或平滑窗（如高斯窗、Hann 窗）能抑制它。</p>
+      <p>這就是「視窗化」的數學根據：窗函數在頻域對應<strong>捲積</strong>，
+      而非負窗的頻譜有助於控制振盪。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FejerKernel.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fejer_nonneg</span> {x : <span class="bi">Real</span>} (hx : sin (<span class="bi">hf</span> * x) ≠ <span class="num">0</span>) (<span class="bi">N</span> : Nat) : <span class="num">0</span> ≤ partialSum (<span class="kw">fun</span> n =&gt; <span class="bi">dirichlet</span> n x) <span class="bi">N</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := <span class="bi">fejer_closed</span> x <span class="bi">N</span>
+  <span class="kw">have</span> hp : <span class="num">0</span> &lt; ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) * ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) := <span class="kw">by</span>
+    <span class="kw">have</span> : (<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x) ≠ <span class="num">0</span> := <span class="kw">fun</span> e =&gt; hx (<span class="kw">by</span> grind)
+    rcases le_total <span class="num">0</span> ((<span class="num">1</span> + <span class="num">1</span>) * sin (<span class="bi">hf</span> * x)) <span class="kw">with</span> h' | h'
+    · <span class="kw">exact</span> mul_pos ⟨h', <span class="kw">fun</span> e =&gt; <span class="kw">this</span> e.symm⟩ ⟨h', <span class="kw">fun</span> e =&gt; <span class="kw">this</span> e.symm⟩
+    · <span class="kw">exact</span> mul_pos_of_neg ⟨h', <span class="kw">this</span>⟩ ⟨h', <span class="kw">this</span>⟩
+  <span class="kw">have</span> hc : cos (natCast <span class="bi">N</span> * x) ≤ <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := sin_sq_add_cos_sq (natCast <span class="bi">N</span> * x); <span class="kw">have</span> := sq_nonneg (sin (natCast <span class="bi">N</span> * x))
+    <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+    <span class="kw">have</span> := mul_lt_mul_right hlt (lt_trans zero_lt_one hlt); grind
+  <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+  <span class="kw">have</span> := mul_lt_mul_left hlt hp; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">小波：固定窗 vs. 可變窗</div>
+      <p>傅立葉分析用固定解析度的窗，只適合<strong>平移不變</strong>的訊號（音樂、影像）。</p>
+      <p>小波改用同時在時域與頻域<strong>局部化</strong>的基：短窗高頻、
+      長窗低頻。它是 $L^2$ 上的另一組標準正交系——</p>
+      <div class="math-block">$$\psi_{a,b}(x)=a^{-1/2}\psi\!\left(\frac{x-b}{a}\right).$$</div>
+      <p>「小波」在數學上就是 <strong>$L^2$ 上的一組標準正交基</strong>，
+      只要求它能同時分辨位置與尺度。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「過完备」的代價</div>
+      <p>傅立葉基是<strong>過完备</strong>的：它不是 $L^2$ 的基底，
+      但 Parseval 給出等距映射 $\mathcal{F}:L^2\to L^2$。</p>
+      <p>小波基是<strong>恰完备</strong>的（每個 $f$ 有唯一展開），
+      但展開的數學處理更麻煩。</p>
+      <p>這個取捨在第 8 章已經出現：Parseval 恆等式正是「過完备」的等價條件。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Parseval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">parseval_iff</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, inner (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) :
+    <span class="bi">Tendsto</span> (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e) u ↔ <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) (norm u * norm u) := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := h (<span class="bi">LinearOrderedField</span>.min <span class="num">1</span> ε) (lt_min zero_lt_one hε)
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> a := hN n hn
+    <span class="kw">have</span> d := <span class="bi">dist_sq_partial</span> e horth u n
+    <span class="kw">rw</span> [norm_sub_comm] <span class="kw">at</span> a
+    <span class="kw">have</span> b1 := lt_of_lt_of_le a (min_le_left _ _); <span class="kw">have</span> b2 := lt_of_lt_of_le a (min_le_right _ _)
+    <span class="kw">have</span> sq := sq_le_sq' (norm_nonneg _) (le_of_lt b1)
+    <span class="kw">have</span> := mul_le_mul_right (le_of_lt b1) (norm_nonneg (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)))
+    <span class="kw">have</span> := norm_nonneg (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))
+    generalize norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) = <span class="bi">X</span> <span class="kw">at</span> *
+    <span class="kw">have</span> := sq_nonneg <span class="bi">X</span>
+    grind [<span class="bi">LinearOrderedField</span>.abs]
+  · <span class="kw">intro</span> h ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := h (ε * ε) (mul_pos hε hε)
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> a := hN n hn
+    <span class="kw">have</span> d := <span class="bi">dist_sq_partial</span> e horth u n
+    <span class="kw">rw</span> [norm_sub_comm]
+    <span class="kw">have</span> hsq : norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) * norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) &lt; ε * ε := <span class="kw">by</span>
+      grind [<span class="bi">LinearOrderedField</span>.abs]
+    rcases le_total ε (norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))) <span class="kw">with</span> h' | h'
+    · exfalso; <span class="kw">have</span> := sq_le_sq' (le_of_lt hε) h'; grind
+    · rcases em (norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) = ε) <span class="kw">with</span> e' | e'
+      · exfalso; <span class="kw">rw</span> [e'] <span class="kw">at</span> hsq; grind
+      · <span class="kw">exact</span> ⟨h', e'⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 收斂定理：整本書的技術核心 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">前面各章的工具，最後都匯入三條收斂定理。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（單調收斂定理 MCT）</div>
+      <p>若 $0\le F_j\uparrow f$ 且 $\int F_j$ 有界，則 $f$ 可測、可積，且
+      $\int F_j\to\int f$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MCT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mct</span> {<span class="bi">F</span> : Nat → α → <span class="bi">Real</span>} {f : α → <span class="bi">Real</span>} (hF : ∀ j, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="bi">F</span> j)) (hmono : ∀ j x, <span class="bi">F</span> j x ≤ <span class="bi">F</span> (j + <span class="num">1</span>) x)
+    (hlim : ∀ x, <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> j =&gt; <span class="bi">F</span> j x) (f x)) {<span class="bi">I</span> : Nat → <span class="bi">Real</span>} (hI : ∀ j, <span class="bi">HasLInt</span> m (<span class="bi">F</span> j) (<span class="bi">I</span> j))
+    {<span class="bi">C</span> : <span class="bi">Real</span>} (hC : ∀ j, <span class="bi">I</span> j ≤ <span class="bi">C</span>) : <span class="bi">Measurable</span> <span class="bi">M</span> f ∧ ∃ <span class="bi">J</span>, <span class="bi">HasLInt</span> m f <span class="bi">J</span> ∧ <span class="bi">SeqTendsTo</span> <span class="bi">I</span> <span class="bi">J</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hmeas : <span class="bi">Measurable</span> <span class="bi">M</span> f := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; c &lt; f x) = above f c <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">above_iUnion</span> hmono hlim c]
+    <span class="kw">exact</span> <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> j =&gt; hF j c)
+  <span class="kw">refine</span> ⟨hmeas, ?_⟩
+  <span class="cm">-- `Lₙ Fⱼ → Lₙ f`（測度的連續性）</span>
+  <span class="kw">have</span> hLn : ∀ n, <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> j =&gt; <span class="bi">L</span> m n (<span class="bi">F</span> j)) (<span class="bi">L</span> m n f) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    unfold <span class="bi">L</span>
+    <span class="kw">refine</span> <span class="bi">partialSum_tendsTo</span> (<span class="kw">fun</span> k =&gt; ?_) _
+    <span class="kw">have</span> := m.tendsTo_mono (<span class="bi">A</span> := <span class="kw">fun</span> j =&gt; above (<span class="bi">F</span> j) (natCast (k + <span class="num">1</span>) * dy n)) (<span class="kw">fun</span> j =&gt; hF j _)
+      (<span class="kw">fun</span> j x hx =&gt; lt_of_lt_of_le hx (hmono j x))
+    <span class="kw">rw</span> [← <span class="bi">above_iUnion</span> hmono hlim] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> seq_const_mul (dy n) <span class="kw">this</span>
+  <span class="cm">-- `Iⱼ` 遞增</span>
+  <span class="kw">have</span> hFF : ∀ j x, <span class="bi">F</span> j x ≤ <span class="bi">F</span> (j + <span class="num">1</span>) x := hmono
+  <span class="kw">have</span> hImono : ∀ j, <span class="bi">I</span> j ≤ <span class="bi">I</span> (j + <span class="num">1</span>) := <span class="kw">fun</span> j =&gt; <span class="bi">hasLInt_mono</span> m (hF j) (hF (j + <span class="num">1</span>)) (hFF j) (hI j) (hI (j + <span class="num">1</span>))
+  obtain ⟨<span class="bi">Js</span>, hJs⟩ := monotone_convergence hImono ⟨<span class="bi">C</span>, hC⟩
+  <span class="kw">have</span> hJs' := hJs.<span class="num">1</span>
+  <span class="cm">-- `Lₙ f ≤ lim Iⱼ`</span>
+  <span class="kw">have</span> hLf : ∀ n, <span class="bi">L</span> m n f ≤ <span class="bi">Js</span> := <span class="kw">fun</span> n =&gt;
+    lim_le_of_le (<span class="kw">fun</span> j =&gt; le_trans _ _ _ (<span class="bi">L_le_int</span> m (hF j) (hI j) n) (le_lim_of_mono hImono hJs' j)) (hLn n)
+  obtain ⟨<span class="bi">J</span>, hJ, _⟩ := hasLInt_of_bdd m hmeas hLf
+  <span class="kw">refine</span> ⟨<span class="bi">J</span>, hJ, ?_⟩
+  <span class="cm">-- `J = lim Iⱼ`</span>
+  <span class="kw">have</span> hFf : ∀ j x, <span class="bi">F</span> j x ≤ f x := <span class="kw">fun</span> j x =&gt; le_lim_of_mono (<span class="kw">fun</span> j =&gt; hmono j x) (hlim x) j
+  <span class="kw">have</span> h1 : <span class="bi">Js</span> ≤ <span class="bi">J</span> := lim_le_of_le (<span class="kw">fun</span> j =&gt; <span class="bi">hasLInt_mono</span> m (hF j) hmeas (hFf j) (hI j) hJ) hJs'
+  <span class="kw">have</span> h2 : <span class="bi">J</span> ≤ <span class="bi">Js</span> := lim_le_of_le hLf hJ
+  <span class="kw">rw</span> [<span class="bi">LinearOrderedField</span>.le_antisymm _ _ h2 h1]; <span class="kw">exact</span> hJs'</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（控制收斂定理 DCT）</div>
+      <p>若 $0\le F_n\le g$、$g$ 可積、$F_n\to f$ 逐點，則
+      $\int F_n\to\int f$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/DCT.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dct</span> {<span class="bi">F</span> : Nat → α → <span class="bi">Real</span>} {f g : α → <span class="bi">Real</span>} (hF : ∀ n, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="bi">F</span> n)) (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f)
+    (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) (h0 : ∀ n x, <span class="num">0</span> ≤ <span class="bi">F</span> n x) (hdom : ∀ n x, <span class="bi">F</span> n x ≤ g x)
+    (hlim : ∀ x, <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">F</span> n x) (f x)) {<span class="bi">G</span> : <span class="bi">Real</span>} (hG : <span class="bi">HasLInt</span> m g <span class="bi">G</span>) :
+    ∃ <span class="bi">I</span> : Nat → <span class="bi">Real</span>, ∃ <span class="bi">J</span>, (∀ n, <span class="bi">HasLInt</span> m (<span class="bi">F</span> n) (<span class="bi">I</span> n)) ∧ <span class="bi">HasLInt</span> m f <span class="bi">J</span> ∧ <span class="bi">SeqTendsTo</span> <span class="bi">I</span> <span class="bi">J</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hf0 : ∀ x, <span class="num">0</span> ≤ f x := <span class="kw">fun</span> x =&gt; <span class="bi">lim_nonneg</span> (<span class="kw">fun</span> n =&gt; h0 n x) (hlim x)
+  <span class="kw">have</span> hfg : ∀ x, f x ≤ g x := <span class="kw">fun</span> x =&gt; lim_le_of_le (<span class="kw">fun</span> n =&gt; hdom n x) (hlim x)
+  <span class="kw">have</span> hg0 : ∀ x, <span class="num">0</span> ≤ g x := <span class="kw">fun</span> x =&gt; le_trans _ _ _ (hf0 x) (hfg x)
+  <span class="cm">-- 差與上確界</span>
+  <span class="kw">have</span> hD : ∀ k, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; abs (<span class="bi">F</span> k x - f x)) := <span class="kw">fun</span> k =&gt; meas_abs (meas_sub (hF k) hf)
+  <span class="kw">have</span> hDb : ∀ k x, abs (<span class="bi">F</span> k x - f x) ≤ g x + g x := <span class="kw">fun</span> k x =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := h0 k x; <span class="kw">have</span> := hdom k x; <span class="kw">have</span> := hf0 x; <span class="kw">have</span> := hfg x; grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="kw">have</span> hb : ∀ n x, ∃ b, ∀ k, abs (<span class="bi">F</span> (n + k) x - f x) ≤ b := <span class="kw">fun</span> n x =&gt; ⟨g x + g x, <span class="kw">fun</span> k =&gt; hDb (n + k) x⟩
+  obtain ⟨<span class="bi">Gs</span>, hGsd⟩ : ∃ <span class="bi">Gs</span> : Nat → α → <span class="bi">Real</span>, <span class="bi">Gs</span> = <span class="kw">fun</span> n x =&gt; supSeq (<span class="kw">fun</span> k =&gt; abs (<span class="bi">F</span> (n + k) x - f x)) (hb n x) :=
+    ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hGs : ∀ n, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="bi">Gs</span> n) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hGsd]; <span class="kw">exact</span> meas_sup (<span class="bi">F</span> := <span class="kw">fun</span> k x =&gt; abs (<span class="bi">F</span> (n + k) x - f x)) (<span class="kw">fun</span> k =&gt; hD (n + k)) (hb n)
+  <span class="kw">have</span> spec : ∀ n x, (∀ k, abs (<span class="bi">F</span> (n + k) x - f x) ≤ <span class="bi">Gs</span> n x) ∧ (∀ b, (∀ k, abs (<span class="bi">F</span> (n + k) x - f x) ≤ b) → <span class="bi">Gs</span> n x ≤ b) :=
+    <span class="kw">fun</span> n x =&gt; <span class="kw">by</span> <span class="kw">rw</span> [hGsd]; <span class="kw">exact</span> supSeq_spec _ (hb n x)
+  <span class="kw">have</span> hG0 : ∀ n x, <span class="num">0</span> ≤ <span class="bi">Gs</span> n x := <span class="kw">fun</span> n x =&gt; le_trans _ _ _ (<span class="bi">LinearOrderedField</span>.abs_nonneg _) ((spec n x).<span class="num">1</span> <span class="num">0</span>)
+  <span class="kw">have</span> hG2 : ∀ n x, <span class="bi">Gs</span> n x ≤ g x + g x := <span class="kw">fun</span> n x =&gt; (spec n x).<span class="num">2</span> _ (<span class="kw">fun</span> k =&gt; hDb (n + k) x)
+  <span class="kw">have</span> hGanti : ∀ n x, <span class="bi">Gs</span> (n + <span class="num">1</span>) x ≤ <span class="bi">Gs</span> n x := <span class="kw">fun</span> n x =&gt;
+    (spec (n + <span class="num">1</span>) x).<span class="num">2</span> _ (<span class="kw">fun</span> k =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">show</span> n + <span class="num">1</span> + k = n + (k + <span class="num">1</span>) <span class="kw">by</span> <span class="kw">omega</span>]; <span class="kw">exact</span> (spec n x).<span class="num">1</span> (k + <span class="num">1</span>))
+  <span class="kw">have</span> hGlim : ∀ x, <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">Gs</span> n x) <span class="num">0</span> := <span class="kw">fun</span> x ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hlim x (ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos (<span class="kw">by</span> grind)))
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> i2 := <span class="bi">Field</span>.mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+    <span class="kw">have</span> hb2 := (spec n x).<span class="num">2</span> (ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) (<span class="kw">fun</span> k =&gt; le_of_lt (hN (n + k) (<span class="kw">by</span> <span class="kw">omega</span>)))
+    <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">Gs</span> n x - <span class="num">0</span> = <span class="bi">Gs</span> n x <span class="kw">by</span> grind, abs_of_nonneg (hG0 n x)]
+    <span class="kw">have</span> e2 : ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) + ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) + ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, i2, mul_one]
+    <span class="kw">have</span> := mul_pos hε (inv_pos (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind)); grind
+  <span class="cm">-- `2g − Gₙ ↑ 2g`</span>
+  <span class="kw">have</span> h2g : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; g x + g x) := meas_add hg hg
+  <span class="kw">have</span> hH : ∀ n, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; (g x + g x) - <span class="bi">Gs</span> n x) := <span class="kw">fun</span> n =&gt; meas_sub h2g (hGs n)
+  <span class="kw">have</span> hHint : ∀ n, ∃ <span class="bi">A</span>, <span class="bi">HasLInt</span> m (<span class="kw">fun</span> x =&gt; (g x + g x) - <span class="bi">Gs</span> n x) <span class="bi">A</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">A</span>, hA, _⟩ := <span class="bi">hasLInt_dom</span> m (hH n) h2g (<span class="kw">fun</span> x =&gt; <span class="kw">by</span> <span class="kw">have</span> := hG0 n x; grind) (hasLInt_add m hg hg h2g hg0 hg0 hG hG)
+    <span class="kw">exact</span> ⟨<span class="bi">A</span>, hA⟩
+  <span class="kw">have</span> hGint : ∀ n, ∃ <span class="bi">B</span>, <span class="bi">HasLInt</span> m (<span class="bi">Gs</span> n) <span class="bi">B</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">B</span>, hB, _⟩ := <span class="bi">hasLInt_dom</span> m (hGs n) h2g (hG2 n) (hasLInt_add m hg hg h2g hg0 hg0 hG hG)
+    <span class="kw">exact</span> ⟨<span class="bi">B</span>, hB⟩
+  obtain ⟨<span class="bi">A</span>, hA⟩ : ∃ <span class="bi">A</span> : Nat → <span class="bi">Real</span>, ∀ n, <span class="bi">HasLInt</span> m (<span class="kw">fun</span> x =&gt; (g x + g x) - <span class="bi">Gs</span> n x) (<span class="bi">A</span> n) :=
+    ⟨<span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (hHint n), <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (hHint n)⟩
+  obtain ⟨<span class="bi">B</span>, hBn⟩ : ∃ <span class="bi">B</span> : Nat → <span class="bi">Real</span>, ∀ n, <span class="bi">HasLInt</span> m (<span class="bi">Gs</span> n) (<span class="bi">B</span> n) :=
+    ⟨<span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (hGint n), <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (hGint n)⟩
+  <span class="cm">-- `Aₙ + Bₙ = 2G`</span>
+  <span class="kw">have</span> hAB : ∀ n, <span class="bi">A</span> n + <span class="bi">B</span> n = <span class="bi">G</span> + <span class="bi">G</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := hasLInt_add m (hH n) (hGs n) (<span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; (g x + g x) - <span class="bi">Gs</span> n x + <span class="bi">Gs</span> n x) = <span class="kw">fun</span> x =&gt; g x + g x <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind]; <span class="kw">exact</span> h2g)
+      (<span class="kw">fun</span> x =&gt; <span class="kw">by</span> <span class="kw">have</span> := hG2 n x; grind) (hG0 n) (hA n) (hBn n)
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; (g x + g x) - <span class="bi">Gs</span> n x + <span class="bi">Gs</span> n x) = <span class="kw">fun</span> x =&gt; g x + g x <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> hasLInt_unique m <span class="kw">this</span> (hasLInt_add m hg hg h2g hg0 hg0 hG hG)
+  <span class="cm">-- 單調收斂：`Aₙ → 2G`</span>
+  <span class="kw">have</span> hAle : ∀ n, <span class="bi">A</span> n ≤ <span class="bi">G</span> + <span class="bi">G</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := hAB n; <span class="kw">have</span> b0 := <span class="bi">lim_nonneg</span> (<span class="kw">fun</span> k =&gt; <span class="bi">L_nonneg</span> m k (<span class="bi">Gs</span> n) (hGs n)) (hBn n); grind
+  <span class="kw">have</span> hHlim : ∀ x, <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; (g x + g x) - <span class="bi">Gs</span> n x) (g x + g x) := <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := seq_add (seq_const (g x + g x)) (seq_neg (hGlim x))
+    <span class="kw">intro</span> ε hε; obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> ε hε
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h1 := hN n hn
+      <span class="kw">show</span> abs ((g x + g x) - <span class="bi">Gs</span> n x - (g x + g x)) &lt; ε
+      <span class="kw">rw</span> [<span class="kw">show</span> (g x + g x) - <span class="bi">Gs</span> n x - (g x + g x) = (g x + g x) + -<span class="bi">Gs</span> n x - ((g x + g x) + -<span class="num">0</span>) <span class="kw">by</span> grind]; <span class="kw">exact</span> h1⟩
+  obtain ⟨_, <span class="bi">J2</span>, hJ2, hAJ⟩ := mct m hH (<span class="kw">fun</span> n x =&gt; <span class="kw">by</span> <span class="kw">have</span> := hGanti n x; grind) hHlim hA hAle
+  <span class="kw">have</span> hJ2' : <span class="bi">J2</span> = <span class="bi">G</span> + <span class="bi">G</span> := hasLInt_unique m hJ2 (hasLInt_add m hg hg h2g hg0 hg0 hG hG)
+  <span class="kw">have</span> hBlim : <span class="bi">SeqTendsTo</span> <span class="bi">B</span> <span class="num">0</span> := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hAJ ε hε
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h1 := hN n hn; <span class="kw">have</span> h2 := hAB n; <span class="kw">rw</span> [hJ2'] <span class="kw">at</span> h1
+      <span class="kw">show</span> abs (<span class="bi">B</span> n - <span class="num">0</span>) &lt; ε; grind [<span class="bi">LinearOrderedField</span>.abs]⟩
+  <span class="cm">-- `Fₙ`、`f` 可積</span>
+  <span class="kw">have</span> hFint : ∀ n, ∃ <span class="bi">I</span>, <span class="bi">HasLInt</span> m (<span class="bi">F</span> n) <span class="bi">I</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">I</span>, hI, _⟩ := <span class="bi">hasLInt_dom</span> m (hF n) hg (hdom n) hG; <span class="kw">exact</span> ⟨<span class="bi">I</span>, hI⟩
+  obtain ⟨<span class="bi">J</span>, hJ, _⟩ := <span class="bi">hasLInt_dom</span> m hf hg hfg hG
+  obtain ⟨<span class="bi">I</span>, hI⟩ : ∃ <span class="bi">I</span> : Nat → <span class="bi">Real</span>, ∀ n, <span class="bi">HasLInt</span> m (<span class="bi">F</span> n) (<span class="bi">I</span> n) :=
+    ⟨<span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose (hFint n), <span class="kw">fun</span> n =&gt; <span class="bi">Classical</span>.choose_spec (hFint n)⟩
+  <span class="kw">refine</span> ⟨<span class="bi">I</span>, <span class="bi">J</span>, hI, hJ, <span class="kw">fun</span> ε hε =&gt; ?_⟩
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hBlim ε hε
+  <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> hBn' := hN n hn
+  <span class="cm">-- `Iₙ ≤ J + Bₙ` 與 `J ≤ Iₙ + Bₙ`</span>
+  <span class="kw">have</span> hfG : <span class="bi">HasLInt</span> m (<span class="kw">fun</span> x =&gt; f x + <span class="bi">Gs</span> n x) (<span class="bi">J</span> + <span class="bi">B</span> n) := hasLInt_add m hf (hGs n) (meas_add hf (hGs n)) hf0 (hG0 n) hJ (hBn n)
+  <span class="kw">have</span> hFG : <span class="bi">HasLInt</span> m (<span class="kw">fun</span> x =&gt; <span class="bi">F</span> n x + <span class="bi">Gs</span> n x) (<span class="bi">I</span> n + <span class="bi">B</span> n) :=
+    hasLInt_add m (hF n) (hGs n) (meas_add (hF n) (hGs n)) (h0 n) (hG0 n) (hI n) (hBn n)
+  <span class="kw">have</span> u1 := hasLInt_mono m (hF n) (meas_add hf (hGs n)) (<span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := (spec n x).<span class="num">1</span> <span class="num">0</span>; <span class="kw">rw</span> [Nat.add_zero] <span class="kw">at</span> <span class="kw">this</span>; grind [<span class="bi">LinearOrderedField</span>.abs]) (hI n) hfG
+  <span class="kw">have</span> u2 := hasLInt_mono m hf (meas_add (hF n) (hGs n)) (<span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := (spec n x).<span class="num">1</span> <span class="num">0</span>; <span class="kw">rw</span> [Nat.add_zero] <span class="kw">at</span> <span class="kw">this</span>; grind [<span class="bi">LinearOrderedField</span>.abs]) hJ hFG
+  <span class="kw">have</span> b0 : <span class="num">0</span> ≤ <span class="bi">B</span> n := <span class="bi">lim_nonneg</span> (<span class="kw">fun</span> k =&gt; <span class="bi">L_nonneg</span> m k (<span class="bi">Gs</span> n) (hGs n)) (hBn n)
+  <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">B</span> n - <span class="num">0</span> = <span class="bi">B</span> n <span class="kw">by</span> grind, abs_of_nonneg b0] <span class="kw">at</span> hBn'
+  grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Hölder 不等式）</div>
+      <p>若 $\frac1p+\frac1q=1$，則 $\sum a_kb_k\le\big(\sum a_k^p\big)^{1/p}\big(\sum b_k^q\big)^{1/q}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Holder.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">holder</span> {a b : Nat → <span class="bi">Real</span>} (ha : ∀ k, <span class="num">0</span> &lt; a k) (hb : ∀ k, <span class="num">0</span> &lt; b k) {p q : <span class="bi">Real</span>}
+    (hp : <span class="num">0</span> &lt; p) (hq : <span class="num">0</span> &lt; q) (hpq : inv p + inv q = <span class="num">1</span>) (n : Nat) :
+    partialSum (<span class="kw">fun</span> k =&gt; a k * b k) (n + <span class="num">1</span>)
+      ≤ rpow (partialSum (<span class="kw">fun</span> k =&gt; rpow (a k) p) (n + <span class="num">1</span>)) (inv p)
+        * rpow (partialSum (<span class="kw">fun</span> k =&gt; rpow (b k) q) (n + <span class="num">1</span>)) (inv q) := <span class="kw">by</span>
+  generalize hP : partialSum (<span class="kw">fun</span> k =&gt; rpow (a k) p) (n + <span class="num">1</span>) = <span class="bi">P</span>
+  generalize hQ : partialSum (<span class="kw">fun</span> k =&gt; rpow (b k) q) (n + <span class="num">1</span>) = <span class="bi">Q</span>
+  <span class="kw">have</span> hP0 : <span class="num">0</span> &lt; <span class="bi">P</span> := <span class="kw">by</span> <span class="kw">rw</span> [← hP]; <span class="kw">exact</span> partialSum_pos (<span class="kw">fun</span> k =&gt; rpow_pos _ _) n
+  <span class="kw">have</span> hQ0 : <span class="num">0</span> &lt; <span class="bi">Q</span> := <span class="kw">by</span> <span class="kw">rw</span> [← hQ]; <span class="kw">exact</span> partialSum_pos (<span class="kw">fun</span> k =&gt; rpow_pos _ _) n
+  obtain ⟨α, hα⟩ : ∃ α, α = rpow <span class="bi">P</span> (inv p) := ⟨_, <span class="kw">rfl</span>⟩
+  obtain ⟨β, hβ⟩ : ∃ β, β = rpow <span class="bi">Q</span> (inv q) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">rw</span> [← hα, ← hβ]
+  <span class="kw">have</span> hα0 : <span class="num">0</span> &lt; α := <span class="kw">by</span> <span class="kw">rw</span> [hα]; <span class="kw">exact</span> rpow_pos _ _
+  <span class="kw">have</span> hβ0 : <span class="num">0</span> &lt; β := <span class="kw">by</span> <span class="kw">rw</span> [hβ]; <span class="kw">exact</span> rpow_pos _ _
+  <span class="kw">have</span> hαp : rpow α p = <span class="bi">P</span> := <span class="kw">by</span> <span class="kw">rw</span> [hα]; <span class="kw">exact</span> <span class="bi">rpow_inv_pow</span> hP0 hp
+  <span class="kw">have</span> hβq : rpow β q = <span class="bi">Q</span> := <span class="kw">by</span> <span class="kw">rw</span> [hβ]; <span class="kw">exact</span> <span class="bi">rpow_inv_pow</span> hQ0 hq
+  <span class="kw">have</span> iα := inv_pos hα0; <span class="kw">have</span> iβ := inv_pos hβ0
+  <span class="cm">-- 逐項 Young</span>
+  <span class="kw">have</span> hterm : ∀ k, a k * b k * (inv α * inv β)
+      ≤ inv p * (rpow (a k) p * inv <span class="bi">P</span>) + inv q * (rpow (b k) q * inv <span class="bi">Q</span>) := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> y := young (mul_pos (ha k) iα) (mul_pos (hb k) iβ) hp hq hpq
+    <span class="kw">rw</span> [mul_rpow (ha k) iα, mul_rpow (hb k) iβ, <span class="bi">inv_rpow</span> hα0, <span class="bi">inv_rpow</span> hβ0, hαp, hβq] <span class="kw">at</span> y
+    <span class="kw">have</span> e : a k * inv α * (b k * inv β) = a k * b k * (inv α * inv β) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [e] <span class="kw">at</span> y; <span class="kw">exact</span> y
+  <span class="kw">have</span> hs := <span class="bi">Exp</span>.partialSum_le hterm (n + <span class="num">1</span>)
+  <span class="kw">rw</span> [partialSum_add, partialSum_const_mul, partialSum_const_mul] <span class="kw">at</span> hs
+  <span class="kw">have</span> e1 : partialSum (<span class="kw">fun</span> k =&gt; rpow (a k) p * inv <span class="bi">P</span>) (n + <span class="num">1</span>) = <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := partialSum_const_mul (inv <span class="bi">P</span>) (<span class="kw">fun</span> k =&gt; rpow (a k) p) (n + <span class="num">1</span>)
+    <span class="kw">rw</span> [hP, <span class="bi">CommRing</span>.mul_comm (inv <span class="bi">P</span>), mul_inv_cancel <span class="bi">P</span> (<span class="kw">fun</span> e =&gt; hP0.<span class="num">2</span> e.symm)] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [← <span class="kw">this</span>]; congr <span class="num">1</span>; funext k; <span class="kw">exact</span> <span class="bi">CommRing</span>.mul_comm _ _
+  <span class="kw">have</span> e2 : partialSum (<span class="kw">fun</span> k =&gt; rpow (b k) q * inv <span class="bi">Q</span>) (n + <span class="num">1</span>) = <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := partialSum_const_mul (inv <span class="bi">Q</span>) (<span class="kw">fun</span> k =&gt; rpow (b k) q) (n + <span class="num">1</span>)
+    <span class="kw">rw</span> [hQ, <span class="bi">CommRing</span>.mul_comm (inv <span class="bi">Q</span>), mul_inv_cancel <span class="bi">Q</span> (<span class="kw">fun</span> e =&gt; hQ0.<span class="num">2</span> e.symm)] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [← <span class="kw">this</span>]; congr <span class="num">1</span>; funext k; <span class="kw">exact</span> <span class="bi">CommRing</span>.mul_comm _ _
+  <span class="kw">have</span> e3 : partialSum (<span class="kw">fun</span> k =&gt; a k * b k * (inv α * inv β)) (n + <span class="num">1</span>)
+      = partialSum (<span class="kw">fun</span> k =&gt; a k * b k) (n + <span class="num">1</span>) * (inv α * inv β) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">CommRing</span>.mul_comm _ (inv α * inv β), ← partialSum_const_mul]; congr <span class="num">1</span>; funext k
+    <span class="kw">exact</span> <span class="bi">CommRing</span>.mul_comm _ _
+  <span class="kw">rw</span> [e1, e2, mul_one, mul_one, hpq, e3] <span class="kw">at</span> hs
+  <span class="cm">-- 乘回 `αβ`</span>
+  <span class="kw">have</span> hab := mul_pos hα0 hβ0
+  <span class="kw">have</span> h := mul_le_mul_right hs (le_of_lt hab)
+  <span class="kw">have</span> ea : inv α * inv β * (α * β) = <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> inv α * inv β * (α * β) = (α * inv α) * (β * inv β) <span class="kw">by</span> grind,
+      mul_inv_cancel α (<span class="kw">fun</span> e =&gt; hα0.<span class="num">2</span> e.symm), mul_inv_cancel β (<span class="kw">fun</span> e =&gt; hβ0.<span class="num">2</span> e.symm), one_mul]
+  <span class="kw">rw</span> [mul_assoc, ea, mul_one, one_mul] <span class="kw">at</span> h
+  <span class="kw">exact</span> h</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">三條定理的分工</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>MCT</strong>：不要求收斂速度，但要求單調——用來「脫掉」極限。</li>
+        <li><strong>DCT</strong>：要求有可積的控制函數 $g$——用來交換極限與積分。</li>
+        <li><strong>Hölder</strong>：$p=2$ 就是 Cauchy–Schwarz，$p=\infty$ 給出 $\sup$ 估計。</li>
+      </ul>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_mono</span> {f g : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    (hg : <span class="bi">ContinuousOn</span> g a b) (hfg : ∀ x, a ≤ x → x ≤ b → f x ≤ g x) :
+    <span class="bi">integral</span> f a b ≤ <span class="bi">integral</span> g a b := <span class="kw">by</span>
+  <span class="kw">have</span> hlim := seq_add (<span class="bi">R_tendsTo</span> hab hf) (seq_neg (<span class="bi">R_tendsTo</span> hab hg))
+  <span class="kw">have</span> hn : ∀ n, <span class="bi">R</span> f a b n + -<span class="bi">R</span> g a b n ≤ <span class="num">0</span> := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hm := <span class="bi">rsum_mono</span> a _ (<span class="bi">unif_sorted'</span> hab n)
+      (<span class="kw">fun</span> p hp =&gt; hfg p (<span class="bi">unif_bounds</span> hab n p hp).<span class="num">1</span> (<span class="bi">unif_bounds</span> hab n p hp).<span class="num">2</span>)
+    <span class="kw">have</span> := add_le_add_right hm (-<span class="bi">R</span> g a b n)
+    <span class="kw">exact</span> le_trans _ _ _ <span class="kw">this</span> (le_of_eq (add_right_neg (<span class="bi">R</span> g a b n)))
+  <span class="kw">have</span> h := <span class="bi">Series</span>.lim_le_of_le hn hlim
+  <span class="kw">have</span> := add_le_add_right h (<span class="bi">integral</span> g a b)
+  rwa [zero_add, add_assoc, add_left_neg, add_zero] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Integral.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_approx</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    {ε : <span class="bi">Real</span>} (hε : <span class="num">0</span> &lt; ε) : ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ ps : List <span class="bi">Real</span>,
+    List.<span class="bi">Pairwise</span> (· ≤ ·) (a :: ps) → <span class="bi">Fine</span> δ a ps → <span class="bi">lastPt</span> a ps = b →
+    abs (<span class="bi">rsum</span> f a ps - <span class="bi">integral</span> f a b) ≤ (ε + ε) * (b - a) := <span class="kw">by</span>
+  obtain ⟨δ, hδ, hclose⟩ := <span class="bi">close_of_cont</span> hab hf hε
+  obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="bi">step_small</span> a b hδ
+  <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> ps hp hpf hpl =&gt; ?_⟩
+  <span class="kw">have</span> hlim := seq_add (seq_const (<span class="bi">rsum</span> f a ps)) (seq_neg (<span class="bi">seq_shift'</span> <span class="bi">N</span> (<span class="bi">R_tendsTo</span> hab hf)))
+  <span class="kw">refine</span> <span class="bi">abs_le_of_tendsTo</span> hlim (<span class="kw">fun</span> n =&gt; ?_)
+  <span class="kw">exact</span> hclose ps _ hp (<span class="bi">unif_sorted'</span> hab (n + <span class="bi">N</span>)) hpf
+    (<span class="bi">unif_fine</span> (lt_of_le_of_lt (le_abs_self _) (hN (n + <span class="bi">N</span>) (Nat.le_add_left <span class="bi">N</span> n))) a _) hpl
+    (<span class="bi">unif_last</span> a b _)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼 Fourier 收斂要用它們</div>
+      <p>第 10 章要從「傅立葉係數是投影」走到「級數逼近 $f$」，需要控制
+      $\|f-S_n\|_2\to0$。這類估計在本質上就是 DCT + Hölder 的聯手。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 全書的地圖 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">一條線：從「集合」到「頻譜」。</p>
+
+    <div class="math-block">$$
+    \underbrace{\sigma\text{-代數與測度}}_{\text{第 2 章}}
+    \longrightarrow
+    \underbrace{L^p\text{ 空間}}_{\text{第 3 章}}
+    \longrightarrow
+    \underbrace{\text{Banach 空間}}_{\text{第 4 章}}
+    \longrightarrow
+    \underbrace{\text{泛函與對偶}}_{\text{第 5 章}}
+    \longrightarrow
+    \underbrace{\text{三大定理}}_{\text{第 6 章}}
+    \longrightarrow
+    \underbrace{\text{Hilbert 空間}}_{\text{第 7、8 章}}
+    \longrightarrow
+    \underbrace{\text{傅立葉分析}}_{\text{第 10、11 章}}
+    $$</div>
+
+    <ul>
+      <li><strong>第一部的貢獻</strong>：給出「哪些函數可以被積分、哪些集合可以被量」。</li>
+      <li><strong>第二部的貢獻</strong>：給出「極限、連續、完备」的語言與三大定理。</li>
+      <li><strong>第三部的貢獻</strong>：給回「垂直、角度、投影」，並讓對偶空間回到自身。</li>
+      <li><strong>第四部的貢獻</strong>：把抽象理論落到「頻率」這個可測、可畫、可算的座標上。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">本庫的邊界</div>
+      <p>已經形式化的：測度與 Lebesgue 積分、$L^p$ 的核心機制、賦範與 Banach 空間、
+      線性泛函、對偶空間、Riesz 表示定理、正交投影、Bessel 與 Parseval、
+      傅立葉級數的 Bessel 不等式、Baire 與三大定理、向量微積分 basics。</p>
+      <p><strong>還沒有的</strong>：伴隨算子、譜理論、傅立葉轉換、分布理論、
+      $L^p$ 的完整理論、Sobolev 空間。</p>
+      <p>這張清單本身就是一張<strong>研究路線圖</strong>——每一項都是
+      「已經有 ingredients、只差整合」的狀態。</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch11.html"><span class="lbl">← 第 11 章</span>傅立葉轉換與分布</a>
+<a class="next" href="appA.html"><span class="lbl">附錄 A →</span>集合論與點集拓撲</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html" class="active"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

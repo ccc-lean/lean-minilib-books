@@ -1,0 +1,180 @@
+<section class="sec" id="s1">
+  <h2>1.1 分析學在處理什麼 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">把「趨近」變成可以計算的東西。</p>
+
+    <p>初等幾何裡的「越來越接近」是直覺；分析學要做的是把它<strong>定義</strong>出來，
+    然後問：這個定義能推出什麼？</p>
+
+    <div class="box note">
+      <div class="hd">三個核心問題</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>極限</strong>：$f(x)\to L$ 到底是什麼意思？它能怎麼運算？</li>
+        <li><strong>連續</strong>：怎麼用極限刻劃「沒有跳躍」？</li>
+        <li><strong>存在性</strong>：連續函數在閉區間上真的有最大值嗎？</li>
+      </ol>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的取捨</div>
+      <p>本庫做的是<strong>一元實分析</strong>（$f:\mathbb{R}\to\mathbb{R}$）——
+      這是分析學的核心，也是所有多變數分析的基礎。</p>
+      <p>它<strong>不做</strong>：Riemann 積分的完整理論（在別的模組裡）、
+      Lebesgue 積分（見《測度論》）、多變數分析、泛函分析的完整版。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 距離空間 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">先把「多近」這件事抽象掉。</p>
+
+    <div class="box def">
+      <div class="hd">定義（距離空間）</div>
+      <p>一個<strong>距離空間</strong> $(X,F)$ 是一個集合 $X$ 與一個「距離」
+      $d:X\times X\to F$，其中 $F$ 是有序域（最常見的是 $\mathbb{R}$）。</p>
+    </div>
+
+    {{lean:li_distspace|對照：距離空間的類別}}
+
+    {{lean:li_file_head|對照：Limits.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">本庫的定義有多「弱」</div>
+      <p><code>DistSpace</code> <strong>只要求</strong>距離是個函數——
+      它<strong>不</strong>要求 $d(x,x)=0$、不要求對稱、不要求三角不等式！</p>
+      <p>因為下游只用得到「$d(x,a)&lt;\delta$」這個形狀。
+      真正的度量公理在 <code>MetricCompact.lean</code> 的 <code>MetricSp</code> 裡
+      （第 8 章會看到）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">特例：實數</div>
+      <p>任何有序域 $F$ 都是它自己的距離空間，距離就是絕對值：</p>
+    </div>
+
+    {{lean:li_instdistself|對照：有序域是它自己的距離空間}}
+
+    <div class="box ex">
+      <div class="hd">為什麼值得抽象</div>
+      <p>因為 $\mathbb{R}^n$、$\mathbb{C}$、矩陣空間、函數空間都可以用同一套「$\delta$-球」的語言。
+      本書的每一個極限定理都<strong>同時</strong>對所有這些空間成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 ε–δ 極限 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（極限）</div>
+      <p>$$f(x)\to L \quad (x\to a)$$</p>
+      <p>是指：對每個 $\varepsilon>0$，存在 $\delta>0$，使得只要 $x\ne a$ 且 $d(x,a)&lt;\delta$，
+      就有 $|f(x)-L|&lt;\varepsilon$。</p>
+    </div>
+
+    {{lean:li_tendsto|對照：極限的定義（ε–δ）}}
+
+    <div class="box note">
+      <div class="hd">讀法：「夠近就夠準」</div>
+      <p>$x$ 靠近 $a$ 的程度（用 $\delta$ 控制）與 $f(x)$ 靠近 $L$ 的程度（用 $\varepsilon$ 控制）
+      之間的<strong>對應關係</strong>。</p>
+      <p>注意 $\delta$ 可以<strong>依賴</strong> $\varepsilon$——這是關鍵：
+      要求越精確，就要離 $a$ 越近。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（極限的運算律）</div>
+      <p>若 $f\to L$、$g\to M$，則</p>
+      <div class="math-block">$$f+g\to L+M, \qquad f-g\to L-M, \qquad fg\to LM, \qquad \frac1g\to\frac1M\ \ (M\ne0).$$</div>
+    </div>
+
+    {{lean:li_lim_const|對照：常數函數的極限}}
+
+    {{lean:li_lim_add|對照：極限的加法律}}
+
+    {{lean:li_lim_neg|對照：極限的取負律}}
+
+    {{lean:li_lim_sub|對照：極限的減法律}}
+
+    {{lean:li_lim_mul|對照：極限的乘法律}}
+
+    {{lean:li_lim_id|對照：恆等函數的極限}}
+
+    {{lean:li_lim_sub_id|對照：lim (x − a) = 0}}
+
+    {{lean:li_tendsto_eventually_pos|對照：極限的最終正性}}
+
+    {{lean:li_lim_inv|對照：極限的取倒數律}}
+
+    <div class="box note">
+      <div class="hd">「$fg\to LM$」的證明想法</div>
+      <p>把差拆開：</p>
+      <div class="math-block">$$fg - LM = (f-L)g + L(g-M).$$</div>
+      <p>第一項要控制 $g$ 的大小——$g$ 在 $a$ 附近<strong>有界</strong>
+      （因為 $g\to M$，所以 $g$ 接近 $M$）。第二項直接由 $g\to M$ 控制。</p>
+      <p>這是分析裡第一個需要「局部有界性」的技巧。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 極限的唯一性與夾擠 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（唯一性）</div>
+      <p>若 $f$ 在 $a$ 處同時 $\to L$ 與 $\to M$，則 $L=M$。</p>
+    </div>
+
+    {{lean:li_lim_unique|對照：極限的唯一性}}
+
+    <div class="box note">
+      <div class="hd">為什麼需要「$a$ 不是孤立點」</div>
+      <p>在一般的度量空間裡，如果 $a$ 是孤立點（附近沒有別的點），
+      那麼「$f\to L$」這個條件永遠不會被用到——$f$ 在 $a$ 附近是空的。</p>
+      <p>所以此時 $f\to L$ 與 $f\to M$ 對任何 $L,M$ 都成立，唯一性就失敗了。</p>
+    </div>
+
+    {{lean:li_notisolated|對照：非孤立點的定義}}
+
+    {{lean:li_notisolated_self|對照：有序域中沒有孤立點}}
+
+    <div class="box thm">
+      <div class="hd">定理（夾擠定理）</div>
+      <p>若 $f\le g\le h$（$x\ne a$），且 $f\to L$、$h\to L$，則 $g\to L$。</p>
+    </div>
+
+    {{lean:li_tendsto_squeeze|對照：夾擠定理}}
+
+    <div class="box ex">
+      <div class="hd">例：$\lim\limits_{x\to0}\frac{\sin x}{x}=1$</div>
+      <p>用 $\sin x\le x\le\tan x$（$x>0$）夾住 $\sin x$，
+      再除以 $x$，用 $\cos x\le\frac{\sin x}{x}\le1$，最後由 $\cos x\to1$ 得。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">其他兩個工具</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>合成</strong>：$f\to b$、$h\to L$ 且 $h(b)=L$ ⇒ $h\circ f\to L$。</li>
+        <li><strong>一致性</strong>：若 $f$ 與 $g$ 在 $a$ 附近相等，則它們的極限相同。</li>
+      </ul>
+    </div>
+
+    {{lean:li_tendsto_comp|對照：極限的合成}}
+
+    {{lean:li_tendsto_congr|對照：極限的一致性}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>距離空間</strong>：把「多近」抽象化（$d:X\times X\to F$）。</li>
+      <li><strong>ε–δ 極限</strong>：$\delta$ 可依賴 $\varepsilon$。</li>
+      <li>極限的<strong>運算律</strong>：加、減、乘、反（需分母非零）。</li>
+      <li><strong>唯一性</strong>（需 $a$ 非孤立點）與<strong>夾擠定理</strong>。</li>
+    </ul>
+  </div>
+</section>

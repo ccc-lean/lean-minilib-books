@@ -1,0 +1,168 @@
+<section class="sec" id="s1">
+  <h2>12.1 在矩陣上求值 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">把多項式代入矩陣。</p>
+
+    {{lean:po_file_head|對照：Polynomial.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{aeval}\,(c_k)\,A\,N = \sum_{k&lt;N} c_k A^k.$$</div>
+    </div>
+
+    {{lean:ch_aeval|對照：在矩陣上求值多項式}}
+
+    <div class="box note">
+      <div class="hd">多項式求值的兩種版本</div>
+      <p>本庫有兩套多項式求值：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><code>Poly.eval</code>（在 <code>Polynomial.lean</code>）：係數是<strong>列表</strong>，
+        求值成一個<strong>環元素</strong>。它有很好的結構（因式定理、根數上界）。</li>
+        <li><code>PS.ev</code>（在 <code>CharPoly.lean</code>）：係數是<strong>冪級數</strong>，
+        求值成一個<strong>冪級數元素</strong>。它是環同態，所以能和行列式交換。</li>
+      </ul>
+    </div>
+
+    {{lean:po_eval|對照：多項式求值}}
+
+    {{lean:po_C|對照：常數多項式}}
+
+    {{lean:po_X|對照：變數多項式}}
+
+    <div class="box note">
+      <div class="hd">求值與乘法相容</div>
+      <p>多項式求值把乘法變成乘法——這是「因式定理」等結果的基礎。</p>
+    </div>
+
+    {{lean:po_eval_mul|對照：求值與乘法相容}}
+
+    {{lean:po_divLin|對照：除以一次因子}}
+
+    {{lean:po_eval_eq_divLin|對照：因式定理的證明工具}}
+
+    <div class="box thm">
+      <div class="hd">定理（因式定理）</div>
+      <p>若 $p(a) = 0$，則 $p$ 含有因子 $(x-a)$。</p>
+    </div>
+
+    {{lean:po_factor_of_root|對照：因式定理}}
+
+    <p>而且域上多項式的根數不超過次數：</p>
+
+    {{lean:po_card_roots_le|對照：根數不超過次數}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 Cayley–Hamilton 定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Cayley–Hamilton）</div>
+      <p>$$\chi_A(A) = 0.$$</p>
+      <p>也就是說：把特徵多項式代入矩陣 $A$，得到<strong>零矩陣</strong>。</p>
+    </div>
+
+    {{lean:ch_cayley_hamilton|對照：Cayley–Hamilton 定理}}
+
+    <h3>證明的 idea：逐係數比較 + 伸縮和</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>寫 $\mathrm{adj}(tI-A) = \sum_k B_k t^k$（每個 $B_k$ 是矩陣）。</li>
+      <li>把伴隨矩陣恆等式 $(tI-A)\cdot\mathrm{adj}(tI-A) = \chi_A I$ 代入，
+      <strong>逐係數比較</strong>，得到遞迴：</li>
+    </ol>
+
+    <div class="math-block">$$B_{k-1} = A\cdot B_k + c_k I.$$</div>
+
+    {{lean:ch_adjCoeff|對照：伴隨矩陣的係數矩陣}}
+
+    {{lean:ch_adjCoeff_rec|對照：逐係數比較的遞迴}}
+
+    <p>這個遞迴可以「展開成和」：</p>
+
+    <div class="box thm">
+      <div class="hd">引理（伸縮和）</div>
+      <p>若 $B'_k = A\cdot B_k + c_k$ 且 $B'_0 = 0$、$B'_{k+1} = B_k$，則</p>
+      <div class="math-block">$$\sum_{k\le N} A^k c_k + A^{N+1}B_N = 0.$$</div>
+    </div>
+
+    <p>最後，由於 $\chi_A$ 的次數 $\le n+1$，取 $N = n+1$ 時 $B_{n+1} = 0$，
+    於是得到 $\chi_A(A) = 0$。</p>
+
+    <div class="box note">
+      <div class="hd">這個證明的三個零件</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>伴隨矩陣恆等式</strong>（第 7 章）——把 $\mathrm{adj}(tI-A)$ 寫成冪級數；</li>
+        <li><strong>逐係數比較</strong>——得到一階遞迴；</li>
+        <li><strong>伸縮和</strong>——把遞迴展開成有限和。</li>
+      </ol>
+      <p>這是一個「把無窮的東西壓縮成有限」的漂亮技巧：
+      雖然 $\mathrm{adj}(tI-A)$ 是無窮冪級數，但因為 $\chi_A$ 的次數有限，
+      尾巴項會是零。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 特徵值存在 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（每個複方陣都有特徵值）</div>
+      <p>存在 $\lambda\in\mathbb{C}$ 使</p>
+      <div class="math-block">$$\det(\lambda I - A) = 0.$$</p>
+    </div>
+
+    {{lean:ei_exists_eigenvalue|對照：每個複方陣都有特徵值}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>$\chi_A$ 是<strong>首一</strong>的 $n+1$ 次多項式（且 $n+1\ge 1$）；</li>
+      <li><strong>代數基本定理</strong>給出根 $\lambda$；</li>
+      <li>由 $\chi_A(\lambda) = \det(\lambda I-A)$，得 $\det(\lambda I-A) = 0$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼要「複數」</div>
+      <p>因為<strong>實數上不一定有特徵值</strong>：例如旋轉矩陣
+      $\begin{pmatrix}0&amp;-1\\1&amp;0\end{pmatrix}$ 的特徵多項式是 $t^2+1$，
+      在實數上沒有根。</p>
+      <p>在複數上，代數基本定理保證<strong>永遠有 $n$ 個根</strong>（算重數）。
+      這是「把實數擴大到複數」最重要的理由之一。</p>
+    </div>
+
+    {{lean:ei_file_head|對照：Eigen.lean 的檔頭}}
+
+    {{lean:ei_coeffs|對照：冪級數的前 n 個係數}}
+
+    {{lean:ei_eval_coeffs|對照：截斷求值與多項式求值一致}}
+
+    <div class="box thm">
+      <div class="hd">推論（在特徵值處不可逆）</div>
+      <p>若 $\det(\lambda I - A) = 0$，則 $\lambda I - A$ 沒有右反矩陣。</p>
+    </div>
+
+    {{lean:ei_eigMat|對照：λI − A}}
+
+    {{lean:ei_not_invertible_eigen|對照：特徵值處不可逆}}
+
+    <div class="box note">
+      <div class="hd">這個推論的意義</div>
+      <p>它把「特徵值」和「<strong>退化</strong>」連結起來：
+      在特徵值處，$\lambda I - A$ 把某個非零向量送到零——
+      這個方向被「壓扁」了。</p>
+      <p>用第 8 章的判準：$\det(\lambda I-A)=0$ ⟺ 不可逆 ⟺ 方程組
+      $(\lambda I-A)x = 0$ 有非零解——這個非零解就是<strong>特徵向量</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><code>aeval</code>：把多項式代入矩陣 $\sum c_kA^k$。</li>
+      <li><strong>Cayley–Hamilton</strong>：$\chi_A(A) = 0$——用「逐係數比較 + 伸縮和」證。</li>
+      <li><strong>每個複方陣都有特徵值</strong>：首一多項式 + 代數基本定理。</li>
+      <li>在特徵值處 $\lambda I - A$ <strong>不可逆</strong>（= 有非零解被送到零）。</li>
+    </ul>
+  </div>
+</section>

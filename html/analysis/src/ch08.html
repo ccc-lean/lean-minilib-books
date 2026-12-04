@@ -1,0 +1,206 @@
+<section class="sec" id="s1">
+  <h2>8.1 度量空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">真正的「度量」：三條公理。</p>
+
+    <div class="box def">
+      <div class="hd">定義（度量空間）</div>
+      <p>$d:X\times X\to\mathbb{R}$ 是<strong>度量</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$d(x,x)=0$；</li>
+        <li>$d(x,y)=d(y,x)$；</li>
+        <li>$d(x,z)\le d(x,y)+d(y,z)$（三角不等式）。</li>
+      </ol>
+    </div>
+
+    {{lean:mc_metricsp|對照：度量空間的類別}}
+
+    {{lean:mc_file_head|對照：MetricCompact.lean 的檔頭}}
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>$$0\le d(x,y).$$</p>
+    </div>
+
+    {{lean:mc_d_nonneg|對照：距離非負}}
+
+    <div class="box note">
+      <div class="hd">非負性是「推導」出來的</div>
+      <p>由三角不等式 $d(x,y)\le d(x,x)+d(x,y)=d(x,y)$，
+      配合 $d(x,x)=0$ 與對稱性可得 $0\le2d(x,y)$。</p>
+      <p>這是「公理之間的關係」的漂亮例子：非負性<strong>不是</strong>公理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 序列緊緻 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>數列 $(u_n)$ <strong>收斂</strong>到 $L$：對每個 $\varepsilon>0$，
+      存在 $N$ 使 $n\ge N\Rightarrow d(u_n,L)&lt;\varepsilon$。</p>
+      <p>數列 $(u_n)$ 是 <strong>Cauchy 數列</strong>：對每個 $\varepsilon>0$，
+      存在 $N$ 使 $m,n\ge N\Rightarrow d(u_m,u_n)&lt;\varepsilon$。</p>
+      <p>$K$ 是 <strong>序列緊緻</strong>的：$K$ 中每個數列都有<strong>收斂子序列</strong>
+      收斂到 $K$ 中的點。</p>
+    </div>
+
+    {{lean:mc_conv|對照：度量空間中的收斂}}
+
+    {{lean:mc_cauchym|對照：Cauchy 數列}}
+
+    {{lean:mc_seqcompact|對照：序列緊緻}}
+
+    <div class="box note">
+      <div class="hd">三個概念的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li>收斂 $\Rightarrow$ Cauchy（容易）。</li>
+        <li>Cauchy $\Rightarrow$ 收斂 <strong>只在完备空間成立</strong>。</li>
+        <li>序列緊緻 $\Rightarrow$ 完备（且更強）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 緊緻性的兩個後果 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完全有界）</div>
+      <p>若 $K$ 序列緊緻，則 $K$ 可被有限多個 $\varepsilon$-球覆蓋。</p>
+    </div>
+
+    {{lean:mc_totbdd|對照：完全有界}}
+
+    {{lean:mc_seqcompact_totbdd|對照：序列緊緻 ⇒ 完全有界}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea（貪婪法）</div>
+      <p>反證：若 $K$ 不能被有限多個 $\varepsilon$-球覆蓋，
+      就貪婪地挑出 $x_1,x_2,\dots$ 使它們<strong>兩兩距離 $\ge\varepsilon$</strong>。</p>
+      <p>這個數列不可能有收斂子序列——因為收斂子序列的後段全都擠在一個小球裡，
+    距離趨近 $0$，與「兩兩距離 $\ge\varepsilon$」矛盾。</p>
+      <p>這是數學中典型的「<strong>貪婪構造 + 緊緻性反證</strong>」技巧。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完備）</div>
+      <p>$K$ 中的 Cauchy 數列收斂到 $K$ 中的點。</p>
+    </div>
+
+    {{lean:mc_seqcompact_complete|對照：序列緊緻 ⇒ 完備}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>Cauchy 數列有收斂子序列（由緊緻性），
+      而 Cauchy 數列的<strong>每個</strong>收斂子序列都收斂到<strong>同一個</strong>極限
+      （這是 Cauchy 數列的標準性質）。於是原數列也收斂到那個點。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 Heine–Borel 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Heine–Borel，數列形式）</div>
+      <p>若 $S\subseteq\mathbb{R}$ 是<strong>閉</strong>且<strong>有界</strong>，
+      則 $S$ 中每個數列都有<strong>聚點</strong>落在 $S$ 內。</p>
+    </div>
+
+    {{lean:tp_heine_borel|對照：Heine–Borel 定理}}
+
+    <div class="box thm">
+      <div class="hd">定理（有界閉集上的最大值定理）</div>
+      <p>若 $S$ 是有界閉集且非空，$f$ 在 $S$ 上連續，則 $f$ 在 $S$ 上取到最大值。</p>
+    </div>
+
+    {{lean:tp_exists_max|對照：有界閉集上的最大值定理}}
+
+    <div class="box note">
+      <div class="hd">緊緻性的兩個性質</div>
+      <p>在 Hausdorff 空間中：緊緻集是閉集；緊緻集的閉子集是緊緻的。</p>
+    </div>
+
+    {{lean:gt_compact_of_closed_subset|對照：緊緻集的閉子集是緊緻的}}
+
+    {{lean:gt_closed_of_compact|對照：Hausdorff 空間中緊緻集是閉集}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>$f$ 在 $S$ 上有界（因為 $S$ 有界 + $f$ 連續 + EVT 的推廣）。</li>
+      <li>取 $M=\sup f(S)$，並取逼近數列 $x_n$ 使 $f(x_n)\to M$。</li>
+      <li>由 Heine–Borel，$(x_n)$ 有聚點 $L\in S$。</li>
+      <li>由閉集包含極限，$L\in S$；由連續性，$f(L)=M$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">這個定理的地位</div>
+      <p>它是「緊緻 $\Rightarrow$ 各種存在性」的典型代表：
+      有界閉集 = $\mathbb{R}$ 中的緊緻集，而緊緻性帶來最大值的存在。</p>
+      <p>而且它把「閉」與「有界」這兩個<strong>初等</strong>條件，
+      翻譯成「緊緻」這個<strong>拓撲</strong>概念。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 閉區間的緊緻性 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>閉區間 $[a,b]$ 在度量拓樸中是<strong>緊緻</strong>的。</p>
+    </div>
+
+    {{lean:ci_compact_icc|對照：閉區間是緊緻的}}
+
+    <div class="box note">
+      <div class="hd">附帶：Heine–Cantor</div>
+      <p>「閉區間上連續 $\Rightarrow$ 一致連續」是本庫的另一個大定理，
+      它用<strong>區間歸納原理</strong>證明。</p>
+    </div>
+
+    {{lean:ra_heine_cantor|對照：Heine–Cantor 定理}}
+
+    {{lean:ci_file_head|對照：CompactInterval.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">證明用了「區間歸納」</div>
+      <p>令 $P(x)$ =「$[a,x]$ 可被給定的開覆蓋用有限個成員蓋住」，
+      用第 4 章的<strong>區間歸納原理</strong>從 $a$ 推到 $b$。</p>
+      <p>這是第 4 章的技術<strong>第二次</strong>派上用場。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">子空間拓樸</div>
+      <p>給定 $A\subseteq\alpha$，可以在 $A$ 上裝上「子空間拓樸」：
+      開集是 $\alpha$ 的某個開集與 $A$ 的交。</p>
+    </div>
+
+    {{lean:ci_subspace|對照：子空間拓樸}}
+
+    <div class="box note">
+      <div class="hd">本庫在這裡的極限</div>
+      <p>本庫<strong>不做</strong>：任意度量空間的緊緻性一般理論、
+      Bolzano–Weierstrass 定理的一般形式、
+      $\mathbb{R}^n$ 的緊緻性、Arzelà–Ascoli。</p>
+      <p>它做的是最核心的部分：<strong>度量空間的定義</strong>、
+      <strong>序列緊緻</strong>與它的兩個後果、
+      <strong>Heine–Borel</strong>、<strong>閉區間緊緻</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>8.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>度量空間</strong>：$d(x,x)=0$、對稱、三角不等式（非負性是推論）。</li>
+      <li><strong>序列緊緻</strong> = 每個數列有收斂子序列。</li>
+      <li>序列緊緻 $\Rightarrow$ <strong>完全有界</strong>與<strong>完備</strong>。</li>
+      <li><strong>Heine–Borel</strong>：有界閉集中的數列有聚點落在其中。</li>
+      <li><strong>閉區間緊緻</strong>（用區間歸納證）。</li>
+    </ul>
+  </div>
+</section>

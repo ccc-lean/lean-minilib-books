@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　有界線性算子與三大定理 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="Baire 範疇、一致有界、開映射與閉圖、Banach 不動點">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 6 章　有界線性算子與三大定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 Baire 範疇定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一個完备空間不能被 countable 個閉的、都不含開球的集合吃掉」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（序列閉、含球）</div>
+      <p>$F\subseteq V$ <strong>序列閉</strong>若 $F$ 中數列的極限仍在 $F$。</p>
+      <p>$F$ <strong>含球</strong>若存在 $c\in V$、$r>0$ 使 $B(c,r)\subseteq F$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Baire.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">SeqClosed</span> (<span class="bi">F</span> : <span class="bi">V</span> → Prop) : Prop := ∀ (u : Nat → <span class="bi">V</span>) (<span class="bi">L</span> : <span class="bi">V</span>), (∀ n, <span class="bi">F</span> (u n)) → <span class="bi">Tendsto</span> u <span class="bi">L</span> → <span class="bi">F</span> <span class="bi">L</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Baire.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasBall</span> (<span class="bi">F</span> : <span class="bi">V</span> → Prop) : Prop := ∃ c r, <span class="num">0</span> &lt; r ∧ ∀ v, norm (sub v c) &lt; r → <span class="bi">F</span> v</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Baire 範疇定理）</div>
+      <p>若 $V$ 完备，$(F_n)$ 是序列閉集族，且 $V=\bigcup_nF_n$，
+      則<strong>某個</strong> $F_n$ 含球。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Baire.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">baire</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) {<span class="bi">F</span> : Nat → <span class="bi">V</span> → Prop} (hF : ∀ n, <span class="bi">SeqClosed</span> (<span class="bi">F</span> n)) (hcov : ∀ v, ∃ n, <span class="bi">F</span> n v) :
+    ∃ n, <span class="bi">HasBall</span> (<span class="bi">F</span> n) := <span class="kw">by</span>
+  rcases em (∃ n, <span class="bi">HasBall</span> (<span class="bi">F</span> n)) <span class="kw">with</span> h | h
+  · <span class="kw">exact</span> h
+  exfalso
+  <span class="kw">have</span> hnb : ∀ n, ¬ <span class="bi">HasBall</span> (<span class="bi">F</span> n) := <span class="kw">fun</span> n hn =&gt; h ⟨n, hn⟩
+  <span class="kw">let</span> c : Nat → <span class="bi">V</span> := <span class="kw">fun</span> k =&gt; (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span>
+  <span class="kw">let</span> r : Nat → <span class="bi">Real</span> := <span class="kw">fun</span> k =&gt; (<span class="bi">baireSeq</span> hF hnb k).<span class="num">2</span>
+  <span class="kw">have</span> hpos : ∀ k, <span class="num">0</span> &lt; r k := <span class="kw">by</span>
+    <span class="kw">intro</span> k; <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> zero_lt_one
+    | succ k ih =&gt;
+      <span class="kw">show</span> <span class="num">0</span> &lt; (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">2</span>
+      <span class="kw">rw</span> [<span class="bi">baireSeq</span>, dite_eq_left ih]
+      <span class="kw">exact</span> (<span class="bi">Classical</span>.choose_spec (<span class="bi">Classical</span>.choose_spec (<span class="bi">avoid_ball</span> (hF k) (hnb k) (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span> ih))).<span class="num">1</span>
+  <span class="kw">have</span> step : ∀ k, r (k + <span class="num">1</span>) + r (k + <span class="num">1</span>) ≤ r k ∧ norm (sub (c (k + <span class="num">1</span>)) (c k)) + norm (sub (c (k + <span class="num">1</span>)) (c k)) &lt; r k ∧
+      ∀ v, norm (sub v (c (k + <span class="num">1</span>))) ≤ r (k + <span class="num">1</span>) → ¬ <span class="bi">F</span> k v := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hk := hpos k
+    <span class="kw">have</span> e : <span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>) = (<span class="bi">Classical</span>.choose (<span class="bi">avoid_ball</span> (hF k) (hnb k) (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span> hk),
+        <span class="bi">Classical</span>.choose (<span class="bi">Classical</span>.choose_spec (<span class="bi">avoid_ball</span> (hF k) (hnb k) (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span> hk))) := <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">baireSeq</span>, dite_eq_left hk]
+    <span class="kw">have</span> sp := (<span class="bi">Classical</span>.choose_spec (<span class="bi">Classical</span>.choose_spec (<span class="bi">avoid_ball</span> (hF k) (hnb k) (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span> hk))).<span class="num">2</span>
+    <span class="kw">show</span> (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">2</span> + (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">2</span> ≤ (<span class="bi">baireSeq</span> hF hnb k).<span class="num">2</span> ∧
+      norm (sub (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">1</span> (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span>) + norm (sub (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">1</span> (<span class="bi">baireSeq</span> hF hnb k).<span class="num">1</span>)
+        &lt; (<span class="bi">baireSeq</span> hF hnb k).<span class="num">2</span> ∧ ∀ v, norm (sub v (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">1</span>) ≤ (<span class="bi">baireSeq</span> hF hnb (k + <span class="num">1</span>)).<span class="num">2</span> → ¬ <span class="bi">F</span> k v
+    <span class="kw">rw</span> [e]; <span class="kw">exact</span> sp
+  <span class="cm">-- 套疊：`‖c_{k+j} − c_k‖ + r_{k+j} ≤ r_k`</span>
+  <span class="kw">have</span> nest : ∀ k j, norm (sub (c (k + j)) (c k)) + r (k + j) ≤ r k := <span class="kw">by</span>
+    <span class="kw">intro</span> k j; <span class="kw">induction</span> j <span class="kw">with</span>
+    | zero =&gt; <span class="kw">rw</span> [Nat.add_zero, sub_self', norm_zero'']; grind
+    | succ j ih =&gt;
+      obtain ⟨s1, s2, _⟩ := step (k + j)
+      <span class="kw">have</span> t := norm_sub_le (c (k + j + <span class="num">1</span>)) (c (k + j)) (c k)
+      <span class="kw">have</span> := norm_nonneg (sub (c (k + j + <span class="num">1</span>)) (c (k + j)))
+      <span class="kw">show</span> norm (sub (c (k + j + <span class="num">1</span>)) (c k)) + r (k + j + <span class="num">1</span>) ≤ r k
+      grind
+  <span class="cm">-- `rₖ·2ᵏ ≤ 1`</span>
+  <span class="kw">have</span> hr : ∀ k, r k * <span class="bi">pow2R</span> k ≤ <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> k; <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">show</span> (<span class="num">1</span> : <span class="bi">Real</span>) * <span class="num">1</span> ≤ <span class="num">1</span>; grind
+    | succ k ih =&gt;
+      obtain ⟨s1, _, _⟩ := step k
+      <span class="kw">have</span> := mul_le_mul_right s1 (le_of_lt (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="bi">pow2R</span> k <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">pow2R_ge</span> k; <span class="kw">have</span> := natCast_nonneg k; grind))
+      <span class="kw">show</span> r (k + <span class="num">1</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">pow2R</span> k) ≤ <span class="num">1</span>; grind
+  <span class="cm">-- 球心是 Cauchy 數列</span>
+  <span class="kw">have</span> hcau : <span class="bi">Cauchy</span> c := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">K</span>, hK⟩ := archimedean ((<span class="num">1</span> + <span class="num">1</span>) * inv ε)
+    <span class="kw">refine</span> ⟨<span class="bi">K</span>, <span class="kw">fun</span> m n hm hn =&gt; ?_⟩
+    obtain ⟨j1, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hm
+    obtain ⟨j2, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hn
+    <span class="kw">have</span> a := nest <span class="bi">K</span> j1; <span class="kw">have</span> b := nest <span class="bi">K</span> j2
+    <span class="kw">have</span> t := norm_sub_le (c (<span class="bi">K</span> + j1)) (c <span class="bi">K</span>) (c (<span class="bi">K</span> + j2))
+    <span class="kw">rw</span> [norm_sub_comm (c <span class="bi">K</span>) (c (<span class="bi">K</span> + j2))] <span class="kw">at</span> t
+    <span class="kw">have</span> := hpos (<span class="bi">K</span> + j1); <span class="kw">have</span> := hpos (<span class="bi">K</span> + j2)
+    <span class="cm">-- `2 r_K &lt; ε`</span>
+    <span class="kw">have</span> h2 : r <span class="bi">K</span> + r <span class="bi">K</span> &lt; ε := <span class="kw">by</span>
+      <span class="kw">have</span> hp := <span class="bi">pow2R_ge</span> <span class="bi">K</span>
+      <span class="kw">have</span> ie := mul_inv_cancel ε (<span class="kw">fun</span> e =&gt; hε.<span class="num">2</span> e.symm)
+      <span class="kw">have</span> m := mul_lt_mul_left (lt_of_lt_of_le hK (<span class="kw">show</span> natCast <span class="bi">K</span> ≤ <span class="bi">pow2R</span> <span class="bi">K</span> <span class="kw">by</span> grind)) hε
+      <span class="kw">rw</span> [<span class="kw">show</span> ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv ε) = (<span class="num">1</span> + <span class="num">1</span>) * (ε * inv ε) <span class="kw">by</span> grind, ie] <span class="kw">at</span> m
+      <span class="kw">have</span> := hr <span class="bi">K</span>
+      <span class="kw">have</span> hpK : <span class="num">0</span> &lt; <span class="bi">pow2R</span> <span class="bi">K</span> := <span class="kw">by</span> <span class="kw">have</span> := natCast_nonneg <span class="bi">K</span>; grind
+      rcases le_total ε (r <span class="bi">K</span> + r <span class="bi">K</span>) <span class="kw">with</span> h' | h'
+      · exfalso; <span class="kw">have</span> := mul_le_mul_right h' (le_of_lt hpK); grind
+      · rcases em (r <span class="bi">K</span> + r <span class="bi">K</span> = ε) <span class="kw">with</span> e | e
+        · exfalso; <span class="kw">rw</span> [← e] <span class="kw">at</span> m; grind
+        · <span class="kw">exact</span> ⟨h', e⟩
+    grind
+  obtain ⟨<span class="bi">L</span>, hL⟩ := hC c hcau
+  obtain ⟨n, hn⟩ := hcov <span class="bi">L</span>
+  obtain ⟨_, _, s3⟩ := step n
+  <span class="kw">refine</span> s3 <span class="bi">L</span> ?_ hn
+  <span class="kw">have</span> := norm_le_of_tendsto (x := c (n + <span class="num">1</span>)) (a := r (n + <span class="num">1</span>)) hL ⟨n + <span class="num">1</span>, <span class="kw">fun</span> m hm =&gt; <span class="kw">by</span>
+    obtain ⟨j, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hm
+    <span class="kw">have</span> := nest (n + <span class="num">1</span>) j; <span class="kw">have</span> := hpos (n + <span class="num">1</span> + j)
+    <span class="kw">rw</span> [norm_sub_comm]; grind⟩
+  <span class="kw">rw</span> [norm_sub_comm]; <span class="kw">exact</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：套疊球</div>
+      <p>反證：每個 $F_n$ 都不含球。於是可以逐步構造球 $B(c_0,r_0)\supseteq B(c_1,r_1)\supseteq\cdots$，
+      使得 $B(c_{n+1},r_{n+1})$ <strong>避開</strong> $F_n$，且 $r_{n+1}\le r_n/2$。</p>
+      <p>球心 $(c_n)$ 是 Cauchy 數列；由<strong>完备性</strong>它收斂到 $c$。
+      對每個 $n$，$c$ 落在所有後續球裡，所以 $c\notin F_n$——與 $V=\bigcup_nF_n$ 矛盾。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Baire.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">avoid_ball</span> {<span class="bi">F</span> : <span class="bi">V</span> → Prop} (hF : <span class="bi">SeqClosed</span> <span class="bi">F</span>) (hnb : ¬ <span class="bi">HasBall</span> <span class="bi">F</span>) (c : <span class="bi">V</span>) {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r) :
+    ∃ c' r', <span class="num">0</span> &lt; r' ∧ r' + r' ≤ r ∧ norm (sub c' c) + norm (sub c' c) &lt; r ∧ ∀ v, norm (sub v c') ≤ r' → ¬ <span class="bi">F</span> v := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> hr2 : <span class="num">0</span> &lt; r * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos hr (inv_pos h2)
+  <span class="kw">have</span> e2 : r * inv (<span class="num">1</span> + <span class="num">1</span>) + r * inv (<span class="num">1</span> + <span class="num">1</span>) = r := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> r * inv (<span class="num">1</span> + <span class="num">1</span>) + r * inv (<span class="num">1</span> + <span class="num">1</span>) = r * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, <span class="kw">this</span>, mul_one]
+  <span class="cm">-- `B(c, r/2) ⊄ F`</span>
+  <span class="kw">have</span> : ∃ p, norm (sub p c) &lt; r * inv (<span class="num">1</span> + <span class="num">1</span>) ∧ ¬ <span class="bi">F</span> p := <span class="kw">by</span>
+    rcases em (∃ p, norm (sub p c) &lt; r * inv (<span class="num">1</span> + <span class="num">1</span>) ∧ ¬ <span class="bi">F</span> p) <span class="kw">with</span> h | h
+    · <span class="kw">exact</span> h
+    · <span class="kw">exact</span> absurd ⟨c, r * inv (<span class="num">1</span> + <span class="num">1</span>), hr2, <span class="kw">fun</span> v hv =&gt; <span class="kw">by</span>
+        rcases em (<span class="bi">F</span> v) <span class="kw">with</span> h' | h'
+        · <span class="kw">exact</span> h'
+        · <span class="kw">exact</span> absurd ⟨v, hv, h'⟩ h⟩ hnb
+  obtain ⟨p, hp, hpF⟩ := <span class="kw">this</span>
+  obtain ⟨s, hs, hsF⟩ := <span class="bi">open_compl</span> hF hpF
+  <span class="kw">have</span> hs2 : <span class="num">0</span> &lt; s * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos hs (inv_pos h2)
+  <span class="kw">have</span> es : s * inv (<span class="num">1</span> + <span class="num">1</span>) + s * inv (<span class="num">1</span> + <span class="num">1</span>) = s := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> s * inv (<span class="num">1</span> + <span class="num">1</span>) + s * inv (<span class="num">1</span> + <span class="num">1</span>) = s * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, <span class="kw">this</span>, mul_one]
+  obtain ⟨r', hr'⟩ : ∃ r', r' = <span class="bi">LinearOrderedField</span>.min (s * inv (<span class="num">1</span> + <span class="num">1</span>)) (r * inv (<span class="num">1</span> + <span class="num">1</span>)) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> a1 : r' ≤ s * inv (<span class="num">1</span> + <span class="num">1</span>) := <span class="kw">by</span> <span class="kw">rw</span> [hr']; <span class="kw">exact</span> min_le_left _ _
+  <span class="kw">have</span> a2 : r' ≤ r * inv (<span class="num">1</span> + <span class="num">1</span>) := <span class="kw">by</span> <span class="kw">rw</span> [hr']; <span class="kw">exact</span> min_le_right _ _
+  <span class="kw">have</span> a0 : <span class="num">0</span> &lt; r' := <span class="kw">by</span> <span class="kw">rw</span> [hr']; <span class="kw">exact</span> lt_min hs2 hr2
+  <span class="kw">exact</span> ⟨p, r', a0, <span class="kw">by</span> grind, <span class="kw">by</span> grind, <span class="kw">fun</span> v hv =&gt; hsF v (<span class="kw">by</span> grind)⟩</code></pre>
+</details>
+
+    <div class="box warn">
+      <div class="hd">為什麼「完备性」不可省</div>
+      <p>在 $\mathbb{Q}\subset\mathbb{R}$ 裡，$\mathbb{Q}=\bigcup_{p\in\mathbb{Q}}\{p\}$，
+      每個 $\{p\}$ 都是閉的且不含球——但 $\mathbb{Q}$ 不完备。</p>
+      <p>所以 Baire 定理的真正力量是：<strong>完备性 ⇔ 非空完备度量空間不是可數個閉集的並</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 一致有界原理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">逐點有界的算子族，若參數空間完备，就有一致的界。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Banach–Steinhaus）</div>
+      <p>若 $V$ 完备，$(T_i)_{i\in I}$ 是有界線性算子族 $V\to W$，且對每個 $v$ 都有
+      $\sup_i\|T_iv\|<\infty$，則存在 $K$ 使</p>
+      <div class="math-block">$$\|T_iv\|\le K\|v\|\qquad\text{對所有 }i,v.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/UniformBound.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">uniform_boundedness</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) {ι : Type} {<span class="bi">T</span> : ι → <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : ι → <span class="bi">Real</span>}
+    (hT : ∀ i, <span class="bi">BoundedLinear</span> (<span class="bi">T</span> i) (<span class="bi">C</span> i)) (hpt : ∀ v, ∃ <span class="bi">M</span>, ∀ i, norm (<span class="bi">T</span> i v) ≤ <span class="bi">M</span>) :
+    ∃ <span class="bi">K</span>, ∀ i v, norm (<span class="bi">T</span> i v) ≤ <span class="bi">K</span> * norm v := <span class="kw">by</span>
+  obtain ⟨<span class="bi">N</span>, c, r, hr, hball⟩ := baire hC (<span class="bi">F</span> := <span class="kw">fun</span> n v =&gt; ∀ i, norm (<span class="bi">T</span> i v) ≤ natCast n)
+    (<span class="kw">fun</span> n =&gt; <span class="bi">level_closed</span> hT _) (<span class="kw">fun</span> v =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">M</span>, hM⟩ := hpt v
+      obtain ⟨n, hn⟩ := archimedean <span class="bi">M</span>
+      <span class="kw">exact</span> ⟨n, <span class="kw">fun</span> i =&gt; le_trans _ _ _ (hM i) (le_of_lt hn)⟩)
+  <span class="cm">-- `‖u‖ &lt; r ⇒ ‖Tᵢ u‖ ≤ 2N`</span>
+  <span class="kw">have</span> small : ∀ i u, norm u &lt; r → norm (<span class="bi">T</span> i u) ≤ natCast <span class="bi">N</span> + natCast <span class="bi">N</span> := <span class="kw">fun</span> i u hu =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> a := hball (add c u) (<span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_sub_cancel''</span>]; <span class="kw">exact</span> hu) i
+    <span class="kw">have</span> b := hball c (<span class="kw">by</span> <span class="kw">rw</span> [sub_self', norm_zero'']; <span class="kw">exact</span> hr) i
+    <span class="kw">have</span> e : <span class="bi">T</span> i u = sub (<span class="bi">T</span> i (add c u)) (<span class="bi">T</span> i c) := <span class="kw">by</span> <span class="kw">rw</span> [← (hT i).map_sub, <span class="bi">add_sub_cancel''</span>]
+    <span class="kw">rw</span> [e]
+    <span class="kw">have</span> t := norm_sub_le (<span class="bi">T</span> i (add c u)) zero (<span class="bi">T</span> i c)
+    <span class="kw">have</span> e1 : ∀ w : <span class="bi">W</span>, sub w zero = w := <span class="kw">fun</span> w =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> := sub_add_cancel' w (zero : <span class="bi">W</span>); <span class="kw">rw</span> [<span class="bi">NormedVS</span>.add_zero] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [e1, norm_sub_comm zero (<span class="bi">T</span> i c), e1] <span class="kw">at</span> t
+    grind
+  <span class="kw">refine</span> ⟨(<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r, <span class="kw">fun</span> i v =&gt; ?_⟩
+  <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+  <span class="cm">-- 取 `δ`，伸縮 `s = r/(2(‖v‖ + δ))`</span>
+  <span class="kw">have</span> hv := norm_nonneg v
+  <span class="kw">have</span> hN0 := natCast_nonneg <span class="bi">N</span>
+  <span class="kw">have</span> ir := mul_inv_cancel r (<span class="kw">fun</span> e =&gt; hr.<span class="num">2</span> e.symm)
+  obtain ⟨<span class="bi">D</span>, hD, hDdef⟩ : ∃ <span class="bi">D</span>, <span class="num">0</span> &lt; <span class="bi">D</span> ∧ <span class="bi">D</span> = norm (<span class="bi">T</span> i v) - (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r * norm v :=
+    ⟨_, <span class="kw">by</span> grind, <span class="kw">rfl</span>⟩
+  <span class="cm">-- `δ = D·r/(4N + 1)`</span>
+  <span class="kw">have</span> hq : <span class="num">0</span> &lt; (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  obtain ⟨δ, hδ, hδd⟩ : ∃ δ, <span class="num">0</span> &lt; δ ∧ δ = <span class="bi">D</span> * r * inv ((<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> + <span class="num">1</span>) :=
+    ⟨_, mul_pos (mul_pos hD hr) (inv_pos hq), <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hw : <span class="num">0</span> &lt; (<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ) := <span class="kw">by</span> grind
+  obtain ⟨s, hs, hsd⟩ : ∃ s, <span class="num">0</span> &lt; s ∧ s = r * inv ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ)) := ⟨_, mul_pos hr (inv_pos hw), <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> iw := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hw.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hsw : s * ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ)) = r := <span class="kw">by</span>
+    <span class="kw">rw</span> [hsd, <span class="kw">show</span> r * inv ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ)) * ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ))
+      = r * ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ) * inv ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ))) <span class="kw">by</span> grind, iw, mul_one]
+  <span class="kw">have</span> hsv : norm (smul s v) &lt; r := <span class="kw">by</span>
+    <span class="kw">rw</span> [norm_smul, abs_of_nonneg (le_of_lt hs)]
+    <span class="kw">have</span> := mul_le_mul_left (<span class="kw">show</span> norm v ≤ (<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ) <span class="kw">by</span> grind) s (le_of_lt hs)
+    <span class="kw">have</span> := mul_lt_mul_left (<span class="kw">show</span> norm v &lt; (<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ) <span class="kw">by</span> grind) hs
+    grind
+  <span class="kw">have</span> hsm := small i (smul s v) hsv
+  <span class="kw">rw</span> [(hT i).map_smul, norm_smul, abs_of_nonneg (le_of_lt hs)] <span class="kw">at</span> hsm
+  <span class="cm">-- `‖Tᵢ v‖ ≤ 2N/s = 4N(‖v‖ + δ)/r`</span>
+  <span class="kw">have</span> m1 := mul_le_mul_left hsm ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ)) (le_of_lt hw)
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ) * (s * norm (<span class="bi">T</span> i v)) = (s * ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ))) * norm (<span class="bi">T</span> i v) <span class="kw">by</span> grind, hsw] <span class="kw">at</span> m1
+  <span class="kw">have</span> m2 := mul_le_mul_right m1 (le_of_lt (inv_pos hr))
+  <span class="kw">rw</span> [<span class="kw">show</span> r * norm (<span class="bi">T</span> i v) * inv r = norm (<span class="bi">T</span> i v) * (r * inv r) <span class="kw">by</span> grind, ir, mul_one] <span class="kw">at</span> m2
+  <span class="cm">-- `4Nδ/r &lt; D`</span>
+  <span class="kw">have</span> iq := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hq.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hbound : (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r * δ &lt; <span class="bi">D</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [hδd, <span class="kw">show</span> (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r * (<span class="bi">D</span> * r * inv ((<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> + <span class="num">1</span>))
+      = <span class="bi">D</span> * ((<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv ((<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> + <span class="num">1</span>)) * (r * inv r) <span class="kw">by</span> grind, ir, mul_one]
+    <span class="kw">have</span> := mul_lt_mul_right (<span class="kw">show</span> (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> &lt; (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> + <span class="num">1</span> <span class="kw">by</span> grind) (inv_pos hq)
+    <span class="kw">rw</span> [iq] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">have</span> := mul_lt_mul_left <span class="kw">this</span> hD; grind
+  <span class="kw">have</span> : (natCast <span class="bi">N</span> + natCast <span class="bi">N</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * (norm v + δ)) * inv r
+      = (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r * norm v + (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * natCast <span class="bi">N</span> * inv r * δ := <span class="kw">by</span> grind
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：把 Baire 拿來用</div>
+      <p>令 $F_n=\{v:\forall i\,\|T_iv\|\le n\}$。每個 $F_n$ 是閉的（因為 $\|T_i\cdot\|$ 連續），
+      且由逐點有界，$V=\bigcup_nF_n$。</p>
+      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$。於是對 $\|u\|<r$：</p>
+      <div class="math-block">$$\|T_iu\|\le\|T_i(c+u)\|+\|T_ic\|\le 2N.$$</div>
+      <p>再用伸縮（把 $v$ 換成 $sv$，令 $s\to r/\|v\|$）就得到 $\|T_iv\|\le K\|v\|$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/UniformBound.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">level_closed</span> {ι : Type} {<span class="bi">T</span> : ι → <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : ι → <span class="bi">Real</span>} (hT : ∀ i, <span class="bi">BoundedLinear</span> (<span class="bi">T</span> i) (<span class="bi">C</span> i)) (b : <span class="bi">Real</span>) :
+    <span class="bi">SeqClosed</span> (<span class="kw">fun</span> v =&gt; ∀ i, norm (<span class="bi">T</span> i v) ≤ b) := <span class="kw">fun</span> u <span class="bi">L</span> hu hL i =&gt; <span class="kw">by</span>
+  <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hlt =&gt; ?_
+  <span class="kw">have</span> hc : <span class="num">0</span> &lt; <span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">LinearOrderedField</span>.abs_nonneg (<span class="bi">C</span> i); grind
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hL ((norm (<span class="bi">T</span> i <span class="bi">L</span>) - b) * inv (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>)) (mul_pos (<span class="kw">by</span> grind) (inv_pos hc))
+  <span class="kw">have</span> h1 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>)
+  <span class="kw">have</span> hlip := (hT i).lipschitz <span class="bi">L</span> (u <span class="bi">N</span>)
+  <span class="kw">rw</span> [norm_sub_comm <span class="bi">L</span> (u <span class="bi">N</span>)] <span class="kw">at</span> hlip
+  <span class="kw">have</span> t := norm_sub_le (<span class="bi">T</span> i <span class="bi">L</span>) (<span class="bi">T</span> i (u <span class="bi">N</span>)) zero
+  <span class="kw">have</span> e1 : ∀ w : <span class="bi">W</span>, sub w zero = w := <span class="kw">fun</span> w =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> := sub_add_cancel' w (zero : <span class="bi">W</span>); <span class="kw">rw</span> [<span class="bi">NormedVS</span>.add_zero] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  <span class="kw">rw</span> [e1, e1] <span class="kw">at</span> t
+  <span class="kw">have</span> hb := hu <span class="bi">N</span> i
+  <span class="kw">have</span> m1 := mul_le_mul_left (le_of_lt h1) (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>) (le_of_lt hc)
+  <span class="kw">have</span> ic := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hc.<span class="num">2</span> e.symm)
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>) * ((norm (<span class="bi">T</span> i <span class="bi">L</span>) - b) * inv (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>))
+    = (norm (<span class="bi">T</span> i <span class="bi">L</span>) - b) * ((<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>) * inv (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>)) <span class="kw">by</span> grind,
+    ic, mul_one] <span class="kw">at</span> m1
+  <span class="kw">have</span> m2 := mul_le_mul_right (le_abs_self (<span class="bi">C</span> i)) (norm_nonneg (sub (u <span class="bi">N</span>) <span class="bi">L</span>))
+  <span class="kw">have</span> m3 := mul_lt_mul_left h1 hc
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>) * ((norm (<span class="bi">T</span> i <span class="bi">L</span>) - b) * inv (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>))
+    = (norm (<span class="bi">T</span> i <span class="bi">L</span>) - b) * ((<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>) * inv (<span class="bi">LinearOrderedField</span>.abs (<span class="bi">C</span> i) + <span class="num">1</span>)) <span class="kw">by</span> grind,
+    ic, mul_one] <span class="kw">at</span> m3
+  <span class="kw">have</span> := norm_nonneg (sub (u <span class="bi">N</span>) <span class="bi">L</span>)
+  grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：$C[0,1]$ 上的算子族</div>
+      <p>令 $T_nf(x)=x^nf(x)$。對每個固定的 $f$，$\sup_n\|T_nf\|_\infty\le\|f\|_\infty$；
+      但 $T_n$ 的一致界是 $\sup_nx^n=1$，所以其實是相容的。</p>
+      <p>真正有趣的情形是 $T_nf(x)=\frac{d^n}{dx^n}f(x)$：每個 $f\in C[0,1]$ 未必可導——
+      這正是「逐點有界」在大多數情況下失效的例子。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 開映射定理與閉圖定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「連續的雙射，逆也連續」——在完备空間之間成立。</p>
+
+    <div class="box def">
+      <div class="hd">定義（逼近）</div>
+      <p>$$\mathrm{Approx}(T,n,w)\iff\forall\varepsilon>0\ \exists v:\ \|v\|\le n\ \land\ \|Tv-w\|<\varepsilon.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Approx</span> (<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>) (n : <span class="bi">Real</span>) (w : <span class="bi">W</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ v, norm v ≤ n ∧ norm (sub (<span class="bi">T</span> v) w) &lt; ε</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（開映射定理）</div>
+      <p>若 $V,W$ 都完备，$T:V\to W$ 有界線性且<strong>滿射</strong>，則存在 $K$ 使</p>
+      <div class="math-block">$$\forall w\ \exists v:\ Tv=w\ \land\ \|v\|\le K\|w\|.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">open_mapping</span> (hV : <span class="bi">Complete</span> <span class="bi">V</span>) (hW : <span class="bi">Complete</span> <span class="bi">W</span>) {<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : <span class="bi">Real</span>} (hT : <span class="bi">BoundedLinear</span> <span class="bi">T</span> <span class="bi">C</span>)
+    (hsurj : ∀ w, ∃ v, <span class="bi">T</span> v = w) : ∃ <span class="bi">K</span>, ∀ w, ∃ v, <span class="bi">T</span> v = w ∧ norm v ≤ <span class="bi">K</span> * norm w := <span class="kw">by</span>
+  obtain ⟨<span class="bi">N</span>, c, r, hr, hball⟩ := baire hW (<span class="bi">F</span> := <span class="kw">fun</span> n w =&gt; <span class="bi">Approx</span> <span class="bi">T</span> (natCast n) w) (<span class="kw">fun</span> n =&gt; <span class="bi">approx_closed</span> <span class="bi">T</span> _)
+    (<span class="kw">fun</span> w =&gt; <span class="kw">by</span>
+      obtain ⟨v, hv⟩ := hsurj w
+      obtain ⟨n, hn⟩ := archimedean (norm v)
+      <span class="kw">exact</span> ⟨n, <span class="kw">fun</span> ε hε =&gt; ⟨v, le_of_lt hn, <span class="kw">by</span> <span class="kw">rw</span> [hv, sub_self', norm_zero'']; <span class="kw">exact</span> hε⟩⟩)
+  <span class="kw">have</span> hM : <span class="num">0</span> ≤ (natCast <span class="bi">N</span> : <span class="bi">Real</span>) + natCast <span class="bi">N</span> := <span class="kw">by</span> <span class="kw">have</span> := natCast_nonneg <span class="bi">N</span>; grind
+  <span class="kw">have</span> <span class="bi">A</span> := <span class="bi">approx_all</span> hT hM hr (<span class="bi">approx_center</span> hT hball hr)
+  obtain ⟨<span class="bi">K0</span>, hK0⟩ : ∃ <span class="bi">K0</span>, <span class="bi">K0</span> = ((natCast <span class="bi">N</span> : <span class="bi">Real</span>) + natCast <span class="bi">N</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * inv r) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hK0p : <span class="num">0</span> ≤ <span class="bi">K0</span> := <span class="kw">by</span> <span class="kw">rw</span> [hK0]; <span class="kw">exact</span> mul_nonneg hM (le_of_lt (mul_pos (<span class="kw">by</span> grind) (inv_pos hr)))
+  <span class="kw">rw</span> [← hK0] <span class="kw">at</span> <span class="bi">A</span>
+  <span class="kw">refine</span> ⟨<span class="bi">K0</span> * (<span class="num">1</span> + <span class="num">1</span>), <span class="kw">fun</span> w =&gt; ?_⟩
+  rcases em (norm w = <span class="num">0</span>) <span class="kw">with</span> z | z
+  · <span class="kw">refine</span> ⟨zero, <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">lin_zero</span> hT, norm_eq_zero w z], <span class="kw">by</span> <span class="kw">rw</span> [norm_zero'', z, mul_zero]; <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _⟩
+  <span class="kw">have</span> hnw : <span class="num">0</span> &lt; norm w := ⟨norm_nonneg w, <span class="kw">fun</span> e =&gt; z e.symm⟩
+  <span class="kw">have</span> heps : ∀ k, <span class="num">0</span> &lt; norm w * inv (pow2R (k + <span class="num">1</span>)) := <span class="kw">fun</span> k =&gt; mul_pos hnw (inv_pos (<span class="bi">pow2R_pos</span> _))
+  <span class="cm">-- 逐次逼近</span>
+  <span class="kw">let</span> ch : <span class="bi">W</span> → Nat → <span class="bi">V</span> := <span class="kw">fun</span> y k =&gt; <span class="bi">Classical</span>.choose (<span class="bi">A</span> y _ (heps k))
+  <span class="kw">have</span> chs : ∀ y k, norm (ch y k) ≤ <span class="bi">K0</span> * norm y ∧ norm (sub (<span class="bi">T</span> (ch y k)) y) &lt; norm w * inv (pow2R (k + <span class="num">1</span>)) :=
+    <span class="kw">fun</span> y k =&gt; <span class="bi">Classical</span>.choose_spec (<span class="bi">A</span> y _ (heps k))
+  <span class="kw">let</span> ys : Nat → <span class="bi">W</span> := <span class="kw">fun</span> k =&gt; Nat.rec w (<span class="kw">fun</span> k y =&gt; sub y (<span class="bi">T</span> (ch y k))) k
+  <span class="kw">have</span> ys0 : ys <span class="num">0</span> = w := <span class="kw">rfl</span>
+  <span class="kw">have</span> ysS : ∀ k, ys (k + <span class="num">1</span>) = sub (ys k) (<span class="bi">T</span> (ch (ys k) k)) := <span class="kw">fun</span> k =&gt; <span class="kw">rfl</span>
+  <span class="kw">let</span> vk : Nat → <span class="bi">V</span> := <span class="kw">fun</span> k =&gt; ch (ys k) k
+  <span class="kw">have</span> hys : ∀ k, norm (ys k) ≤ norm w * inv (pow2R k) := <span class="kw">by</span>
+    <span class="kw">intro</span> k; <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">rw</span> [ys0]; <span class="kw">show</span> norm w ≤ norm w * inv <span class="num">1</span>
+              <span class="kw">rw</span> [<span class="kw">show</span> inv (<span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">by</span>
+                <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm); grind, mul_one]
+              <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _
+    | succ k _ =&gt; <span class="kw">rw</span> [ysS, norm_sub_comm]; <span class="kw">exact</span> le_of_lt (chs (ys k) k).<span class="num">2</span>
+  <span class="kw">have</span> hvk : ∀ k, norm (vk k) ≤ <span class="bi">K0</span> * norm w * inv (pow2R k) := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> a := (chs (ys k) k).<span class="num">1</span>; <span class="kw">have</span> b := mul_le_mul_left (hys k) <span class="bi">K0</span> hK0p; grind
+  <span class="cm">-- `Σ ‖vₖ‖ ≤ 2K₀‖w‖`</span>
+  <span class="kw">have</span> hbd : ∀ n, partialSum (<span class="kw">fun</span> k =&gt; norm (vk k)) n ≤ <span class="bi">K0</span> * norm w * (<span class="num">1</span> + <span class="num">1</span>) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 := <span class="bi">partialSum_le_on'</span> (<span class="kw">fun</span> k =&gt; hvk k) n
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> k =&gt; <span class="bi">K0</span> * norm w * inv (pow2R k)) = <span class="kw">fun</span> k =&gt; (<span class="bi">K0</span> * norm w) * inv (pow2R k) <span class="kw">from</span> <span class="kw">rfl</span>,
+      <span class="bi">partialSum_cmul'</span> (<span class="bi">K0</span> * norm w)] <span class="kw">at</span> h1
+    <span class="kw">have</span> h2 := <span class="bi">geom_inv2</span> n
+    <span class="kw">have</span> h3 := mul_le_mul_left (<span class="kw">show</span> partialSum (<span class="kw">fun</span> k =&gt; inv (pow2R k)) n ≤ <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span>
+      <span class="kw">have</span> := mul_nonneg (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) ≤ <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind) (le_of_lt (inv_pos (<span class="bi">pow2R_pos</span> n))); grind) (<span class="bi">K0</span> * norm w)
+      (mul_nonneg hK0p (le_of_lt hnw))
+    grind
+  obtain ⟨<span class="bi">S</span>, hS, _⟩ := hasSum_of_nonneg_bdd (<span class="kw">fun</span> k =&gt; norm_nonneg (vk k)) ⟨_, hbd⟩
+  obtain ⟨<span class="bi">L</span>, hL⟩ := abs_convergent hV hS
+  <span class="cm">-- `T(Σ vₖ) = w − yₙ`</span>
+  <span class="kw">have</span> hTv : ∀ n, <span class="bi">T</span> (vsum vk n) = sub w (ys n) := <span class="kw">by</span>
+    <span class="kw">intro</span> n; <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">show</span> <span class="bi">T</span> zero = sub w w; <span class="kw">rw</span> [<span class="bi">lin_zero</span> hT, sub_self']
+    | succ n ih =&gt; <span class="kw">show</span> <span class="bi">T</span> (add (vsum vk n) (vk n)) = sub w (ys (n + <span class="num">1</span>)); <span class="kw">rw</span> [hT.map_add, ih, ysS, <span class="bi">add_sub_assoc'</span>]
+  <span class="kw">have</span> hTL : <span class="bi">Tendsto</span> (<span class="kw">fun</span> n =&gt; <span class="bi">T</span> (vsum vk n)) (<span class="bi">T</span> <span class="bi">L</span>) := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hc : <span class="num">0</span> &lt; <span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">LinearOrderedField</span>.abs_nonneg <span class="bi">C</span>; grind
+    obtain ⟨<span class="bi">N1</span>, hN1⟩ := hL (ε * inv (<span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos hc))
+    <span class="kw">refine</span> ⟨<span class="bi">N1</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> h1 := hT.lipschitz (vsum vk n) <span class="bi">L</span>
+    <span class="kw">have</span> h2 := hN1 n hn
+    <span class="kw">have</span> ic := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hc.<span class="num">2</span> e.symm)
+    <span class="kw">have</span> m := mul_lt_mul_left h2 hc
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span>) * (ε * inv (<span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span>))
+      = ε * ((<span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span>) * inv (<span class="bi">LinearOrderedField</span>.abs <span class="bi">C</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, ic, mul_one] <span class="kw">at</span> m
+    <span class="kw">have</span> := mul_le_mul_right (le_abs_self <span class="bi">C</span>) (norm_nonneg (sub (vsum vk n) <span class="bi">L</span>))
+    <span class="kw">have</span> := norm_nonneg (sub (vsum vk n) <span class="bi">L</span>)
+    grind
+  <span class="kw">have</span> hW' : <span class="bi">Tendsto</span> (<span class="kw">fun</span> n =&gt; <span class="bi">T</span> (vsum vk n)) w := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">K</span>, hK⟩ := inv_succ_small (<span class="kw">show</span> <span class="num">0</span> &lt; ε * inv (norm w) <span class="kw">from</span> mul_pos hε (inv_pos hnw))
+    <span class="kw">refine</span> ⟨<span class="bi">K</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">show</span> norm (sub (<span class="bi">T</span> (vsum vk n)) w) &lt; ε
+    <span class="kw">rw</span> [hTv, <span class="bi">sub_sub_self'</span>, norm_neg]
+    <span class="kw">have</span> h1 := hys n
+    <span class="kw">have</span> h2 := hK n hn
+    <span class="kw">have</span> h3 := pow2R_ge n
+    <span class="cm">-- `inv 2ⁿ ≤ inv (n + 1)`</span>
+    <span class="kw">have</span> h4 : inv (pow2R n) ≤ inv (natCast n + <span class="num">1</span>) := <span class="kw">by</span>
+      <span class="kw">have</span> hp := <span class="bi">pow2R_pos</span> n; <span class="kw">have</span> hq : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; natCast n + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := natCast_nonneg n; grind
+      <span class="kw">have</span> i1 := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hp.<span class="num">2</span> e.symm); <span class="kw">have</span> i2 := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hq.<span class="num">2</span> e.symm)
+      <span class="kw">have</span> := mul_le_mul_right h3 (mul_nonneg (le_of_lt (inv_pos hp)) (le_of_lt (inv_pos hq)))
+      <span class="kw">have</span> e1 : (natCast n + <span class="num">1</span>) * (inv (pow2R n) * inv (natCast n + <span class="num">1</span>)) = inv (pow2R n) := <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> (natCast n + <span class="num">1</span>) * (inv (pow2R n) * inv (natCast n + <span class="num">1</span>)) = inv (pow2R n) * ((natCast n + <span class="num">1</span>) * inv (natCast n + <span class="num">1</span>)) <span class="kw">by</span> grind,
+          i2, mul_one]
+      <span class="kw">have</span> e2 : pow2R n * (inv (pow2R n) * inv (natCast n + <span class="num">1</span>)) = inv (natCast n + <span class="num">1</span>) := <span class="kw">by</span>
+        <span class="kw">rw</span> [<span class="kw">show</span> pow2R n * (inv (pow2R n) * inv (natCast n + <span class="num">1</span>)) = (pow2R n * inv (pow2R n)) * inv (natCast n + <span class="num">1</span>) <span class="kw">by</span> grind,
+          i1, one_mul]
+      grind
+    <span class="kw">have</span> m := mul_le_mul_left h4 (norm w) (norm_nonneg w)
+    <span class="kw">have</span> m2 := mul_lt_mul_left h2 hnw
+    <span class="kw">have</span> iw := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hnw.<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> norm w * (ε * inv (norm w)) = ε * (norm w * inv (norm w)) <span class="kw">by</span> grind, iw, mul_one] <span class="kw">at</span> m2
+    grind
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, tendsto_unique hTL hW', ?_⟩
+  <span class="kw">have</span> := norm_le_of_tendsto (x := zero) (a := <span class="bi">K0</span> * norm w * (<span class="num">1</span> + <span class="num">1</span>)) hL ⟨<span class="num">0</span>, <span class="kw">fun</span> m _ =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [norm_sub_comm, <span class="bi">norm_sub_zero'</span>]; <span class="kw">exact</span> le_trans _ _ _ (<span class="bi">norm_vsum_le</span> vk m) (hbd m)⟩
+  <span class="kw">rw</span> [norm_sub_comm, <span class="bi">norm_sub_zero'</span>] <span class="kw">at</span> <span class="kw">this</span>
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：又是 Baire</div>
+      <p>令 $F_n=\{w:\mathrm{Approx}(T,n,w)\}$。這是閉集（逼近關係對 $w$ 連續），
+      且由滿射性 $W=\bigcup_nF_n$。</p>
+      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$；再把球心的貢獻減掉（$T(c+u)-T(c)=T(u)$），
+      就得到某個 $F_{2N}$ 含<strong>以 0 為中心</strong>的球。</p>
+      <p>於是每個 $w$ 都能被寫成「$T$ 的值」且原像有定量界——$T$ 是開映射。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">approx_closed</span> (<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>) (n : <span class="bi">Real</span>) : <span class="bi">SeqClosed</span> (<span class="bi">Approx</span> <span class="bi">T</span> n) := <span class="kw">fun</span> u <span class="bi">L</span> hu hL ε hε =&gt; <span class="kw">by</span>
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hL _ (<span class="bi">half_pos'</span> hε)
+  obtain ⟨v, hv, hv2⟩ := hu <span class="bi">N</span> _ (<span class="bi">half_pos'</span> hε)
+  <span class="kw">refine</span> ⟨v, hv, ?_⟩
+  <span class="kw">have</span> t := norm_sub_le (<span class="bi">T</span> v) (u <span class="bi">N</span>) <span class="bi">L</span>
+  <span class="kw">have</span> := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>); <span class="kw">have</span> := <span class="bi">half_add'</span> ε
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">approx_center</span> {<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : <span class="bi">Real</span>} (hT : <span class="bi">BoundedLinear</span> <span class="bi">T</span> <span class="bi">C</span>) {<span class="bi">N</span> r : <span class="bi">Real</span>} {c : <span class="bi">W</span>}
+    (hball : ∀ v, norm (sub v c) &lt; r → <span class="bi">Approx</span> <span class="bi">T</span> <span class="bi">N</span> v) (hr : <span class="num">0</span> &lt; r) : ∀ y, norm y &lt; r → <span class="bi">Approx</span> <span class="bi">T</span> (<span class="bi">N</span> + <span class="bi">N</span>) y := <span class="kw">by</span>
+  <span class="kw">intro</span> y hy ε hε
+  obtain ⟨v1, h1, e1⟩ := hball (add c y) (<span class="kw">by</span> <span class="kw">rw</span> [add_sub_cancel'']; <span class="kw">exact</span> hy) _ (<span class="bi">half_pos'</span> hε)
+  obtain ⟨v2, h2, e2⟩ := hball c (<span class="kw">by</span> <span class="kw">rw</span> [sub_self', norm_zero'']; <span class="kw">exact</span> hr) _ (<span class="bi">half_pos'</span> hε)
+  <span class="kw">refine</span> ⟨sub v1 v2, <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">norm_sub_le'</span> v1 v2; grind, ?_⟩
+  <span class="kw">rw</span> [hT.map_sub, <span class="kw">show</span> y = sub (add c y) c <span class="kw">from</span> (add_sub_cancel'' c y).symm, <span class="bi">sub4</span>]
+  <span class="kw">have</span> := <span class="bi">norm_sub_le'</span> (sub (<span class="bi">T</span> v1) (add c y)) (sub (<span class="bi">T</span> v2) c); <span class="kw">have</span> := <span class="bi">half_add'</span> ε
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">approx_all</span> {<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : <span class="bi">Real</span>} (hT : <span class="bi">BoundedLinear</span> <span class="bi">T</span> <span class="bi">C</span>) {<span class="bi">M</span> r : <span class="bi">Real</span>} (hM : <span class="num">0</span> ≤ <span class="bi">M</span>) (hr : <span class="num">0</span> &lt; r)
+    (hb : ∀ y, norm y &lt; r → <span class="bi">Approx</span> <span class="bi">T</span> <span class="bi">M</span> y) :
+    ∀ y ε, <span class="num">0</span> &lt; ε → ∃ v, norm v ≤ <span class="bi">M</span> * ((<span class="num">1</span> + <span class="num">1</span>) * inv r) * norm y ∧ norm (sub (<span class="bi">T</span> v) y) &lt; ε := <span class="kw">by</span>
+  <span class="kw">intro</span> y ε hε
+  rcases em (norm y = <span class="num">0</span>) <span class="kw">with</span> z | z
+  · <span class="kw">have</span> hy : y = zero := norm_eq_zero y z
+    <span class="kw">refine</span> ⟨zero, <span class="kw">by</span> <span class="kw">rw</span> [norm_zero'']; <span class="kw">have</span> := norm_nonneg y; <span class="kw">rw</span> [z, mul_zero]; <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _, ?_⟩
+    <span class="kw">rw</span> [<span class="bi">lin_zero</span> hT, hy, sub_self', norm_zero'']; <span class="kw">exact</span> hε
+  <span class="kw">have</span> hny : <span class="num">0</span> &lt; norm y := ⟨norm_nonneg y, <span class="kw">fun</span> e =&gt; z e.symm⟩
+  <span class="kw">have</span> h2y : <span class="num">0</span> &lt; (<span class="num">1</span> + <span class="num">1</span>) * norm y := <span class="kw">by</span> grind
+  obtain ⟨s, hs, hsd⟩ : ∃ s, <span class="num">0</span> &lt; s ∧ s = r * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y) := ⟨_, mul_pos hr (inv_pos h2y), <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> i2y := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2y.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hsy : s * norm y + s * norm y = r := <span class="kw">by</span>
+    <span class="kw">rw</span> [hsd, <span class="kw">show</span> r * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y) * norm y + r * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y) * norm y
+      = r * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y)) <span class="kw">by</span> grind, i2y, mul_one]
+  <span class="kw">have</span> hys : norm (smul s y) &lt; r := <span class="kw">by</span> <span class="kw">rw</span> [norm_smul, abs_of_nonneg (le_of_lt hs)]; <span class="kw">have</span> := mul_pos hs hny; grind
+  obtain ⟨v', hv', hv'e⟩ := hb (smul s y) hys (s * ε) (mul_pos hs hε)
+  <span class="kw">have</span> is := mul_inv_cancel s (<span class="kw">fun</span> e =&gt; hs.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> is' : inv s * s = <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">CommRing</span>.mul_comm]; <span class="kw">exact</span> is
+  <span class="kw">refine</span> ⟨smul (inv s) v', ?_, ?_⟩
+  · <span class="kw">rw</span> [norm_smul, abs_of_nonneg (le_of_lt (inv_pos hs))]
+    <span class="kw">have</span> m := mul_le_mul_left hv' (inv s) (le_of_lt (inv_pos hs))
+    <span class="cm">-- `inv s = 2‖y‖/r`</span>
+    <span class="kw">have</span> ir := mul_inv_cancel r (<span class="kw">fun</span> e =&gt; hr.<span class="num">2</span> e.symm)
+    <span class="kw">have</span> hinv : inv s = (<span class="num">1</span> + <span class="num">1</span>) * norm y * inv r := <span class="kw">by</span>
+      <span class="kw">have</span> : s * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv r) = <span class="num">1</span> := <span class="kw">by</span>
+        <span class="kw">rw</span> [hsd, <span class="kw">show</span> r * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y) * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv r)
+          = (r * inv r) * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv ((<span class="num">1</span> + <span class="num">1</span>) * norm y)) <span class="kw">by</span> grind, ir, i2y, mul_one]
+      <span class="kw">calc</span> inv s = inv s * (s * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv r)) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">this</span>, mul_one]
+        _ = (inv s * s) * ((<span class="num">1</span> + <span class="num">1</span>) * norm y * inv r) := <span class="kw">by</span> grind
+        _ = _ := <span class="kw">by</span> <span class="kw">rw</span> [is', one_mul]
+    <span class="kw">rw</span> [hinv] <span class="kw">at</span> m ⊢; grind
+  · <span class="kw">rw</span> [hT.map_smul, <span class="kw">show</span> y = smul (inv s) (smul s y) <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">NormedVS</span>.mul_smul, is', one_smul], ← <span class="bi">smul_sub''</span>,
+      norm_smul, abs_of_nonneg (le_of_lt (inv_pos hs))]
+    <span class="kw">have</span> := mul_lt_mul_left hv'e (inv_pos hs)
+    <span class="kw">rw</span> [<span class="kw">show</span> inv s * (s * ε) = (inv s * s) * ε <span class="kw">by</span> grind, is', one_mul] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">exact</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">推論（有界逆定理）</div>
+      <p>若 $T:V\to W$ 有界線性、滿射、單射，則 $T^{-1}$ 有界。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/OpenMapping.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bounded_inverse</span> (hV : <span class="bi">Complete</span> <span class="bi">V</span>) (hW : <span class="bi">Complete</span> <span class="bi">W</span>) {<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">W</span>} {<span class="bi">C</span> : <span class="bi">Real</span>} (hT : <span class="bi">BoundedLinear</span> <span class="bi">T</span> <span class="bi">C</span>)
+    (hsurj : ∀ w, ∃ v, <span class="bi">T</span> v = w) (hinj : ∀ u v, <span class="bi">T</span> u = <span class="bi">T</span> v → u = v) : ∃ <span class="bi">K</span>, ∀ v, norm v ≤ <span class="bi">K</span> * norm (<span class="bi">T</span> v) := <span class="kw">by</span>
+  obtain ⟨<span class="bi">K</span>, hK⟩ := <span class="bi">open_mapping</span> hV hW hT hsurj
+  <span class="kw">refine</span> ⟨<span class="bi">K</span>, <span class="kw">fun</span> v =&gt; ?_⟩
+  obtain ⟨v', hv', hb⟩ := hK (<span class="bi">T</span> v)
+  <span class="kw">have</span> e := hinj v' v hv'; <span class="kw">rw</span> [e] <span class="kw">at</span> hb; <span class="kw">exact</span> hb</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">閉圖定理：同一枚硬幣的另一面</div>
+      <p><strong>閉圖定理</strong>：若 $V,W$ 完备，$T:V\to W$ 線性且圖 $\{(v,Tv)\}$ 是閉集，
+      則 $T$ 有界。</p>
+      <p>它與開映射定理等價：把 $T$ 看成 $V\to V\times W$，
+      圖閉 $\iff$ $T$ 的像開（對某個投影而言）。</p>
+      <p>直覺：<strong>若 $v_n\to v$ 且 $Tv_n\to w$，則必有 $w=Tv$</strong>。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">有限維 vs. 無限維</div>
+      <p>在有限維，閉圖定理**不需要完备性**——因為所有集合都閉、有限維空間自動完备。</p>
+      <p>在無限維，「線性但無界」的算子到處都是，例如
+      $T:\ell^2\to\ell^2$，$(Tx)_n=n\,x_n$：它線性、有定義，但無界（且圖不閉）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 Banach 不動點定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">壓縮映射迭代出唯一的不動點——數值分析最有用的一條定理。</p>
+
+    <div class="box def">
+      <div class="hd">定義（壓縮映射與迭代）</div>
+      <p>$T:V\to V$ 是<strong>壓縮映射</strong>若存在 $0\le k<1$ 使
+      $\|Tu-Tv\|\le k\|u-v\|$。</p>
+      <p>迭代：$x_0$ 任取，$x_{n+1}=Tx_n$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachFixed.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">iter</span> (<span class="bi">T</span> : <span class="bi">V</span> → <span class="bi">V</span>) (x0 : <span class="bi">V</span>) : Nat → <span class="bi">V</span>
+  | <span class="num">0</span> =&gt; x0
+  | n + <span class="num">1</span> =&gt; <span class="bi">T</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 n)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Banach 不動點定理）</div>
+      <p>若 $V$ 完备，$T$ 是壓縮映射，則存在唯一的 $x$ 使 $Tx=x$，
+      且對任何 $x_0$，迭代 $x_n$ 收斂到 $x$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachFixed.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">banach_fixed_point</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) (hT : ∀ u v, norm (sub (<span class="bi">T</span> u) (<span class="bi">T</span> v)) ≤ k * norm (sub u v))
+    (hk0 : <span class="num">0</span> ≤ k) (hk1 : k &lt; <span class="num">1</span>) (x0 : <span class="bi">V</span>) :
+    ∃ x, <span class="bi">T</span> x = x ∧ (∀ y, <span class="bi">T</span> y = y → y = x) ∧ <span class="bi">Tendsto</span> (<span class="bi">iter</span> <span class="bi">T</span> x0) x := <span class="kw">by</span>
+  obtain ⟨<span class="bi">D</span>, hD⟩ : ∃ <span class="bi">D</span>, <span class="bi">D</span> = norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="num">1</span>) x0) * inv (<span class="num">1</span> - k) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hk1' : <span class="num">0</span> &lt; <span class="num">1</span> - k := <span class="kw">by</span> grind
+  <span class="kw">have</span> hD0 : <span class="num">0</span> ≤ <span class="bi">D</span> := <span class="kw">by</span> <span class="kw">rw</span> [hD]; <span class="kw">exact</span> mul_nonneg (norm_nonneg _) (le_of_lt (inv_pos hk1'))
+  <span class="cm">-- `‖x_{n+j} − xₙ‖ ≤ kⁿ D`</span>
+  <span class="kw">have</span> hfar : ∀ n j, norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + j)) (<span class="bi">iter</span> <span class="bi">T</span> x0 n)) ≤ npow k n * <span class="bi">D</span> := <span class="kw">fun</span> n j =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 := <span class="bi">dist_far</span> hT hk0 hk1 x0 n j
+    <span class="kw">have</span> h2 := <span class="bi">Contraction</span>.partialSum_geom_le hk0 hk1 j
+    <span class="kw">have</span> h3 := mul_le_mul_right h2 (norm_nonneg (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="num">1</span>) x0))
+    <span class="kw">have</span> h4 := mul_le_mul_right h3 (npow_nonneg hk0 n)
+    <span class="kw">rw</span> [hD]; grind
+  <span class="kw">have</span> hcauchy : <span class="bi">Cauchy</span> (<span class="bi">iter</span> <span class="bi">T</span> x0) := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hD1 : <span class="num">0</span> &lt; <span class="bi">D</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+    obtain ⟨<span class="bi">N</span>, hN⟩ := npow_tendsto_zero hk0 hk1 (ε * inv (<span class="bi">D</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos hD1))
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> m n hm hn =&gt; ?_⟩
+    <span class="kw">have</span> bound : ∀ a j, <span class="bi">N</span> ≤ a → norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 (a + j)) (<span class="bi">iter</span> <span class="bi">T</span> x0 a)) &lt; ε := <span class="kw">fun</span> a j ha =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h1 := hfar a j
+      <span class="kw">have</span> h2 := hN a ha
+      <span class="kw">rw</span> [sub_zero, abs_of_nonneg (npow_nonneg hk0 a)] <span class="kw">at</span> h2
+      <span class="kw">have</span> h3 := mul_le_mul_right (le_of_lt h2) hD0
+      <span class="kw">have</span> e : ε * inv (<span class="bi">D</span> + <span class="num">1</span>) * <span class="bi">D</span> &lt; ε := <span class="kw">by</span>
+        <span class="kw">have</span> i := mul_inv_cancel (<span class="bi">D</span> + <span class="num">1</span>) (<span class="kw">fun</span> e =&gt; hD1.<span class="num">2</span> e.symm)
+        <span class="kw">have</span> : ε * inv (<span class="bi">D</span> + <span class="num">1</span>) * <span class="bi">D</span> + ε * inv (<span class="bi">D</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+          <span class="kw">have</span> : ε * inv (<span class="bi">D</span> + <span class="num">1</span>) * <span class="bi">D</span> + ε * inv (<span class="bi">D</span> + <span class="num">1</span>) = ε * ((<span class="bi">D</span> + <span class="num">1</span>) * inv (<span class="bi">D</span> + <span class="num">1</span>)) := <span class="kw">by</span> grind
+          <span class="kw">rw</span> [<span class="kw">this</span>, i, mul_one]
+        <span class="kw">have</span> := mul_pos hε (inv_pos hD1); grind
+      grind
+    rcases Nat.le_total n m <span class="kw">with</span> h | h
+    · obtain ⟨j, <span class="kw">rfl</span>⟩ : ∃ j, m = n + j := ⟨m - n, <span class="kw">by</span> <span class="kw">omega</span>⟩; <span class="kw">exact</span> bound n j hn
+    · obtain ⟨j, <span class="kw">rfl</span>⟩ : ∃ j, n = m + j := ⟨n - m, <span class="kw">by</span> <span class="kw">omega</span>⟩
+      <span class="kw">rw</span> [norm_sub_comm]; <span class="kw">exact</span> bound m j hm
+  obtain ⟨<span class="bi">L</span>, hL⟩ := hC _ hcauchy
+  <span class="cm">-- `T L = L`</span>
+  <span class="kw">have</span> hfix : <span class="bi">T</span> <span class="bi">L</span> = <span class="bi">L</span> := <span class="kw">by</span>
+    <span class="kw">apply</span> eq_of_norm_sub_zero
+    <span class="kw">refine</span> le_antisymm _ _ (<span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h =&gt; ?_) (norm_nonneg _)
+    <span class="kw">have</span> hp : <span class="num">0</span> &lt; norm (sub (<span class="bi">T</span> <span class="bi">L</span>) <span class="bi">L</span>) := lt_of_not_ge h
+    <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+    obtain ⟨e, he⟩ : ∃ e, e = norm (sub (<span class="bi">T</span> <span class="bi">L</span>) <span class="bi">L</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+    <span class="kw">have</span> he0 : <span class="num">0</span> &lt; e := <span class="kw">by</span> <span class="kw">rw</span> [he]; <span class="kw">exact</span> mul_pos hp (inv_pos h2)
+    <span class="kw">have</span> hee : e + e = norm (sub (<span class="bi">T</span> <span class="bi">L</span>) <span class="bi">L</span>) := <span class="kw">by</span>
+      <span class="kw">rw</span> [he]; <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> x =&gt; h2.<span class="num">2</span> x.symm); grind
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hL e he0
+    <span class="kw">have</span> a1 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>); <span class="kw">have</span> a2 := hN (<span class="bi">N</span> + <span class="num">1</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+    <span class="kw">have</span> t := norm_sub_le (<span class="bi">T</span> <span class="bi">L</span>) (<span class="bi">T</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="bi">N</span>)) <span class="bi">L</span>
+    <span class="kw">have</span> l := hT <span class="bi">L</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="bi">N</span>)
+    <span class="kw">rw</span> [norm_sub_comm <span class="bi">L</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="bi">N</span>)] <span class="kw">at</span> l
+    <span class="kw">have</span> hkl := mul_le_mul_right (le_of_lt hk1) (norm_nonneg (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="bi">N</span>) <span class="bi">L</span>))
+    <span class="kw">have</span> : <span class="bi">T</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="bi">N</span>) = <span class="bi">iter</span> <span class="bi">T</span> x0 (<span class="bi">N</span> + <span class="num">1</span>) := <span class="kw">rfl</span>
+    <span class="kw">rw</span> [<span class="kw">this</span>] <span class="kw">at</span> t l
+    grind
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, hfix, <span class="kw">fun</span> y hy =&gt; ?_, hL⟩
+  <span class="cm">-- 唯一</span>
+  <span class="kw">apply</span> eq_of_norm_sub_zero
+  <span class="kw">have</span> h := hT y <span class="bi">L</span>; <span class="kw">rw</span> [hy, hfix] <span class="kw">at</span> h
+  <span class="kw">have</span> h0 := norm_nonneg (sub y <span class="bi">L</span>)
+  <span class="kw">refine</span> le_antisymm _ _ (<span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hc =&gt; ?_) h0
+  <span class="kw">have</span> hp : <span class="num">0</span> &lt; norm (sub y <span class="bi">L</span>) := lt_of_not_ge hc
+  <span class="kw">have</span> := mul_lt_mul_right hk1 hp
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：相鄰項越來越近</div>
+      <p>收縮性給出 $\|x_{n+1}-x_n\|\le k^n\|x_1-x_0\|$，所以相鄰項的距離趨於 0。</p>
+      <p>再由三角不等式，$\|x_{n+j}-x_n\|\le k^n\cdot(\text{幾何級數})$，故 $(x_n)$ 是 Cauchy 數列。
+      由<strong>完备性</strong>它收斂；極限滿足 $Tx=x$（$T$ 連續）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachFixed.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dist_step</span> (hT : ∀ u v, norm (sub (<span class="bi">T</span> u) (<span class="bi">T</span> v)) ≤ k * norm (sub u v)) (hk0 : <span class="num">0</span> ≤ k) (x0 : <span class="bi">V</span>) :
+    ∀ n, norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + <span class="num">1</span>)) (<span class="bi">iter</span> <span class="bi">T</span> x0 n)) ≤ npow k n * norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="num">1</span>) x0)
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">show</span> _ ≤ <span class="bi">One</span>.one * _; <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">Real</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, one_mul]; <span class="kw">exact</span> le_refl _
+  | n + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 := hT (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + <span class="num">1</span>)) (<span class="bi">iter</span> <span class="bi">T</span> x0 n)
+    <span class="kw">have</span> h2 := mul_le_mul_left' (<span class="bi">dist_step</span> hT hk0 x0 n) hk0
+    <span class="kw">show</span> norm (sub (<span class="bi">T</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + <span class="num">1</span>))) (<span class="bi">T</span> (<span class="bi">iter</span> <span class="bi">T</span> x0 n))) ≤ npow k n * k * _
+    grind
+<span class="kw">where</span>
+  mul_le_mul_left' {a b c : <span class="bi">Real</span>} (h : a ≤ b) (hc : <span class="num">0</span> ≤ c) : c * a ≤ c * b := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_le_mul_right h hc; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachFixed.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dist_far</span> (hT : ∀ u v, norm (sub (<span class="bi">T</span> u) (<span class="bi">T</span> v)) ≤ k * norm (sub u v)) (hk0 : <span class="num">0</span> ≤ k) (hk1 : k &lt; <span class="num">1</span>)
+    (x0 : <span class="bi">V</span>) (n : Nat) : ∀ j, norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + j)) (<span class="bi">iter</span> <span class="bi">T</span> x0 n))
+      ≤ npow k n * (norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="num">1</span>) x0) * partialSum (<span class="kw">fun</span> i =&gt; npow k i) j)
+  | <span class="num">0</span> =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 n) (<span class="bi">iter</span> <span class="bi">T</span> x0 n)) ≤ _ * (_ * <span class="num">0</span>)
+    <span class="kw">rw</span> [sub_self', <span class="kw">show</span> norm (zero : <span class="bi">V</span>) = <span class="num">0</span> <span class="kw">from</span> <span class="kw">by</span>
+      <span class="kw">have</span> := norm_smul (<span class="num">0</span> : <span class="bi">Real</span>) (zero : <span class="bi">V</span>); <span class="kw">rw</span> [smul_zero_eq, abs_of_nonneg (le_refl <span class="num">0</span>), zero_mul] <span class="kw">at</span> <span class="kw">this</span>
+      <span class="kw">exact</span> <span class="kw">this</span>]
+    grind
+  | j + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> ih := <span class="bi">dist_far</span> hT hk0 hk1 x0 n j
+    <span class="kw">have</span> hs := <span class="bi">dist_step</span> hT hk0 x0 (n + j)
+    <span class="kw">have</span> t := norm_sub_le (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + (j + <span class="num">1</span>))) (<span class="bi">iter</span> <span class="bi">T</span> x0 (n + j)) (<span class="bi">iter</span> <span class="bi">T</span> x0 n)
+    <span class="kw">rw</span> [<span class="kw">show</span> n + (j + <span class="num">1</span>) = n + j + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>] <span class="kw">at</span> t ⊢
+    <span class="kw">have</span> e : npow k (n + j) = npow k n * npow k j := <span class="bi">Contraction</span>.npow_add k n j
+    <span class="kw">show</span> _ ≤ npow k n * (norm (sub (<span class="bi">iter</span> <span class="bi">T</span> x0 <span class="num">1</span>) x0) * (partialSum (<span class="kw">fun</span> i =&gt; npow k i) j + npow k j))
+    <span class="kw">rw</span> [e] <span class="kw">at</span> hs
+    grind</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：數值解方程 $x=\cos x$</div>
+      <p>取 $T(x)=\cos x$。$|\cos u-\cos v|\le|u-v|$，但這只給 $k=1$，不夠收縮。</p>
+      <p>改用 $T(x)=(x+\cos x)/2$，則 $|T'(x)|=|1-\sin x|/2\le1/2$，且 $\cos$ 的值域 $[-1,1]\subset\mathbb{R}$ 完备，
+      所以唯一不動點存在——牛頓法能收斂到它的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Baire 範疇定理</strong>：完备 ⇔ 可數閉集的並必有一個含球。</li>
+      <li><strong>一致有界原理</strong>：逐點有界 + 完备 ⇒ 一致有界。</li>
+      <li><strong>開映射定理</strong>：完备空間間的有界線性滿射是開映射；<strong>有界逆定理</strong>是其推論。</li>
+      <li><strong>閉圖定理</strong>：完备空間間，圖閉的線性算子有界。</li>
+      <li><strong>Banach 不動點定理</strong>：壓縮映射在完备空間上有唯一不動點，迭代收斂。</li>
+      <li>本章四條定理共用的引擎都是 <strong>Baire + 完备性</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>線性泛函與對偶空間</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>內積空間與希爾伯特空間</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html" class="active"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

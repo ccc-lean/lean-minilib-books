@@ -1,0 +1,103 @@
+<section class="sec" id="s1">
+  <h2>11.1 幾何學的整體地圖 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">四層，每一層都在前一層上蓋房子。</p>
+
+    <table class="vt">
+      <thead><tr><th>層</th><th>檔案</th><th>提供了什麼</th></tr></thead>
+      <tbody>
+        <tr><td>實數</td><td class="mono">Real.lean</td><td>有序的完备域：加乘、序、非負平方</td></tr>
+        <tr><td>平方根 / 三角</td><td class="mono">Sqrt.lean, Trig.lean</td><td>$\sqrt{\cdot}$、$\sin,\cos$</td></tr>
+        <tr><td>矩陣</td><td class="mono">Matrix.lean</td><td>Cramer 公式（用來解方程組）</td></tr>
+        <tr><td>平面幾何</td><td class="mono">Geometry.lean</td><td>點、向量、距離、共線、畢氏、餘弦、外心</td></tr>
+        <tr><td>平面曲線</td><td class="mono">PlaneCurve.lean</td><td>速率、曲率</td></tr>
+        <tr><td>剛體不變性</td><td class="mono">CurveRigid.lean</td><td>旋轉保持曲率</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">整個幾何層零公理</div>
+      <p>所有結論都可以追到實數的公理。這不是小事——
+      這表示「畢氏定理」「塔利斯定理」「外心存在」這些幾何事實，
+      最終都只是實數代數的推論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 三種「角度」的對照 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p>本書刻意迴避了角度，但角度確實是幾何的自然語言。
+    這裡做一個對照，讓你看到本庫的公式<strong>在做的正是同一件事</strong>。</p>
+
+    <table class="vt">
+      <thead><tr><th>本庫用</th><th>等價的傳統說法</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">$(p-q)\cdot(r-q) = 0$</td><td>$\angle pqr = 90^\circ$</td></tr>
+        <tr><td class="mono">$(q-p)\times(r-p) = 0$</td><td>$p,q,r$ 共線</td></tr>
+        <tr><td class="mono">$|p-q|^2 + |r-q|^2 = |p-r|^2$</td><td>畢氏定理（直角三角形）</td></tr>
+        <tr><td class="mono">$|p-r|^2 = |p-q|^2+|r-q|^2-2(p-q)\cdot(r-q)$</td><td>餘弦定理</td></tr>
+        <tr><td class="mono">$\kappa = (x'y''-y'x'')/\|\gamma'\|^3$</td><td>曲率公式 $\kappa = \frac{d\theta}{ds}$</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">為什麼本庫不用角度</div>
+      <p>因為角度（用弧度制時）需要 $\arctan$ / $\arccos$ / 反三角函數——
+      這些在 Lean 裡<strong>很難</strong>處理：要證明它們的連續性、單調性、
+      與 $\tan$ 的互反性，等等。</p>
+      <p>用內積、外積代替角度，讓整個幾何層可以建立在非常基礎的實數代數上。
+      這是<strong>表達能力的取捨</strong>，不是數學內容的損失。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 本書學會了什麼 <span class="tag">總結</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>座標化</strong>：把點變成實數對，幾何問題變成代數問題。</li>
+      <li><strong>兩個乘積</strong>：內積管長度與垂直，外積管面積與共線。</li>
+      <li><strong>距離是度量</strong>：非負、對稱、同一性、三角不等式。</li>
+      <li><strong>畢氏與餘弦</strong>：同一個代數公式的兩個版本，
+      用內積取代角度。</li>
+      <li><strong>相似變換</strong>：縮放改變長度但不改角度，因此相似。</li>
+      <li><strong>中點與外心</strong>：用 Cramer 公式證明「不共線就有外心」。</li>
+      <li><strong>塔利斯定理</strong>：用阿波羅尼斯定理 + 逆畢氏定理證明圓周角為直角。</li>
+      <li><strong>曲率</strong>：幾何量，不是座標的偶然——旋轉不變性就是證據。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 接下來可以讀什麼 <span class="tag">延伸</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">其他三本書</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../calculus/index.html">微積分</a>——本書用到的導數、積分、弧長的來源。</li>
+        <li><a href="../algebra/index.html">代數學</a>——群、環、域，以及「結構」這個觀點。</li>
+        <li><a href="../logic/index.html">邏輯</a>——為什麼「證明」可以被機器檢查。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/Geometry.lean</code>、<code>PlaneCurve.lean</code>、
+      <code>CurveRigid.lean</code>。每一個 <code>theorem</code> 都是一條 Lean 程式，
+      可以直接用 <code>#check</code> 或 <code>#print axioms</code> 檢查。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>幾何學可以<strong>完全</strong>建立在實數代術上，零公理。</li>
+      <li>用<strong>內積與外積</strong>取代角度，是本庫的核心取捨。</li>
+      <li>每個定理都有「數學敘述 + Lean 對照」兩種版本。</li>
+      <li>學會幾何，就是學會<strong>把幾何直覺翻譯成代數等式</strong>。</li>
+    </ul>
+  </div>
+</section>

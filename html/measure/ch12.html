@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章　結語：測度論的地圖 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="從上界到精確的主線、依賴總表、本庫的取捨">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 12 章　結語：測度論的地圖</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch12.html">第 12 章</a>
+  <a class="btn" href="ch11.html">← 上章</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>12.1 一條主線：從「上界」到「精確」 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">整本書，其實只有一個轉換。</p>
+
+    <ol style="margin:.3rem 0">
+      <li><strong>先給所有集合一個上界</strong>（外測度 $\lambda^*$）——
+      用「覆蓋 + 下確界」定義，永遠只是估計。</li>
+      <li><strong>問哪些集合的切分是精確的</strong>（Carathéodory 可測）——
+      對這些集合，不等式變成等號。</li>
+      <li><strong>證明可測集合夠多</strong>：構成 σ-代數，且外測度在上面是測度。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">這個模式的普遍性</div>
+      <p>第 7 章的 <strong>Carathéodory 定理</strong>是全書的樞紐：
+      它說「任何外測度都能升級成測度」。</p>
+      <p>所以「Lebesgue 測度」不是憑空造出來的——
+      它是「Lebesgue 外測度」+「Carathéodory 定理」的產物。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">與機率論的關係</div>
+      <p>機率統計書第 12 章的 Lebesgue 測度，其實是<strong>本書第 10 章的結論</strong>。
+      那一章直接引用了 <code>LebesgueMeasure.lean</code> 的定理。</p>
+      <p>順序上，你也可以先讀機率統計書第 12 章，再回來讀這裡的推導。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 依賴關係總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <table class="vt">
+      <thead><tr><th>模組</th><th>內容</th><th>公理</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">SigmaAlgebra</td><td>σ-代數、可數聯集／交集、封閉性</td><td>0</td></tr>
+        <tr><td class="mono">Measure</td><td>有限測度、有限可加、單調、差集</td><td>0</td></tr>
+        <tr><td class="mono">MeasureCont</td><td>由下／上連續、可數次可加</td><td>0</td></tr>
+        <tr><td class="mono">MeasureExamples</td><td>Dirac 測度、測度的和與倍數、機率測度</td><td>0</td></tr>
+        <tr><td class="mono">OuterMeasure</td><td>外測度</td><td>0</td></tr>
+        <tr><td class="mono">Caratheodory</td><td>Carathéodory 可測集、封閉性</td><td>0</td></tr>
+        <tr><td class="mono">CaraTheorem</td><td>Carathéodory 定理：外測度 → 測度</td><td>0</td></tr>
+        <tr><td class="mono">LebesgueOuter</td><td>Lebesgue 外測度（區間覆蓋）</td><td>0</td></tr>
+        <tr><td class="mono">IntervalLength</td><td>有限覆蓋不等式、$\lambda^*([p,q])=q-p$</td><td>0</td></tr>
+        <tr><td class="mono">LebesgueMeasure</td><td>Lebesgue 測度、$\lambda(\mathbb{R})=1$</td><td>0</td></tr>
+        <tr><td class="mono">MeasClosure</td><td>可測函數的封閉性</td><td>0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">整層零公理</div>
+      <p>整個測度論層<strong>沒有任何公理</strong>——
+      所有結論都是實數的代數與完备性的推論。</p>
+      <p>唯一的「假設」是：<strong>選定了哪一族集合可測</strong>——
+      而這個選擇正是 Carathéodory 定理所產生的，不是外加的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 本庫<strong>沒有</strong>的部分 <span class="tag">反思</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">缺席的經典內容</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>Lebesgue 積分</strong>（本庫有 Riemann 積分，但沒有 Lebesgue 積分的完整理論）——
+        可測函數的封閉性（第 11 章）是它的前一步。</li>
+        <li><strong>單調收斂定理</strong>與 <strong>控制收斂定理</strong>（有部分基礎：可測函數的上確界）。</li>
+        <li><strong>Fubini 定理</strong>、Tonelli 定理。</li>
+        <li><strong>擴張實數</strong>的測度（$\mu(X)=+\infty$ 的情形）。</li>
+        <li><strong>Borel 測度</strong>（相對於 Borel σ-代數的 Lebesgue 測度）。</li>
+        <li><strong>完备性</strong>的 Lebesgue 測度（每個零測集都可測）。</li>
+        <li><strong>Radon–Nikodym 定理</strong>、絕對連續性。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的取捨</div>
+      <ul style="margin:.2rem 0 0">
+        <li>Lebesgue 外測度只定義在 $[0,1]$ 上——避免無窮長的區間。</li>
+        <li>測度值域是 $\mathbb{R}$——避免擴張實數的算術。</li>
+        <li>用「有限可加 + 連續性」而不是直接定義可數可加——
+        因為機率論只需要有限可加。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 其他五本書 <span class="tag">延伸</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">互相的關係</div>
+      <ul style="margin:.2rem 0 0">
+        <li><a href="../probstat/index.html">機率統計</a>——第 6 章（機率公理）
+        是本章「機率測度」的簡化版；第 12 章直接用到 Lebesgue 測度。</li>
+        <li><a href="../calculus/index.html">微積分</a>——Riemann 積分與本書的 Lebesgue 積分
+        （雖然本庫沒有完整證明）；「單調收斂定理」是兩者的橋。</li>
+        <li><a href="../geometry/index.html">幾何學</a>——「長度」「面積」的初等版本；
+        第 9 章的 Lebesgue 外測度是它的嚴格推廣。</li>
+        <li><a href="../linalg/index.html">線性代數</a>——本庫的 <code>Measure</code> 層
+        用了第 6 章的「逐項驗證」策略（外測度是所有集合上的函數）。</li>
+        <li><a href="../algebra/index.html">代數學</a>——σ-代數是「代數」加上了「可數」。</li>
+        <li><a href="../logic/index.html">邏輯</a>——為什麼「公理」與「定理」可以被機器檢查。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">繼續深入 Minilib</div>
+      <p>原始碼在 <code>Minilib/SigmaAlgebra.lean</code>、<code>Measure.lean</code>、
+      <code>MeasureCont.lean</code>、<code>MeasureExamples.lean</code>、
+      <code>OuterMeasure.lean</code>、<code>Caratheodory.lean</code>、
+      <code>CaraTheorem.lean</code>、<code>LebesgueOuter.lean</code>、
+      <code>IntervalLength.lean</code>、<code>LebesgueMeasure.lean</code>、
+      <code>MeasClosure.lean</code>。</p>
+      <p>用 <code>#print axioms lebesgue_isProb</code> 你會看到它只依賴
+      實數的公理、選擇公理與古典邏輯。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 全書要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>σ-代數</strong>：全集 + 對補集、可數聯集封閉。</li>
+      <li><strong>測度</strong>：非負、零空集、<strong>可數可加</strong>（兩兩不交）。</li>
+      <li><strong>由下／上連續</strong>與<strong>可數次可加</strong>。</li>
+      <li><strong>外測度</strong>定義在所有集合上，只有不等式。</li>
+      <li><strong>Carathéodory 判準</strong>：切分精確 ⇒ 可測。</li>
+      <li><strong>Carathéodory 定理</strong>：外測度 → σ-代數 + 測度。</li>
+      <li><strong>Lebesgue 外測度</strong>：覆蓋 + 下確界；$\lambda^*([p,q])=q-p$。</li>
+      <li><strong>Lebesgue 測度</strong> $\lambda$：$\lambda((p,q])=q-p$，$\lambda(\mathbb{R})=1$。</li>
+      <li>整層<strong>零公理</strong>；「哪些集合可測」是推導出來的，不是假設的。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch11.html"><span class="lbl">← 第 11 章</span>可測函數</a>
+<a class="next" href="index.html"><span class="lbl">讀完了 →</span>回到本書目錄</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html" class="active"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

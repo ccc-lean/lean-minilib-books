@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　外測度 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="定義在所有集合上的上界、次可加、測度⇒外測度">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 5 章　外測度</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 外測度的想法 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">先給<strong>所有</strong>集合一個「上界」，再問哪些集合的值是確定的。</p>
+
+    <p>問題在於：我們一開始<strong>不知道</strong>哪些集合該有「大小」。
+    如果先規定哪些集合可測，再定義測度，就會陷入循環。</p>
+
+    <div class="box note">
+      <div class="hd">Lebesgue 的想法（1918）</div>
+      <ol style="margin:.2rem 0 0">
+        <li>先對<strong>所有</strong>集合定義一個「外測度」$\mu^*$——
+        它只要求是個上界，不要求精確。</li>
+        <li>然後定義「可測」：$\mu^*$ 對這個集合的切分是<strong>精確</strong>的。</li>
+        <li>最後證明：可測的集合構成 σ-代數，而且 $\mu^*$ 在上面真的是測度。</li>
+      </ol>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（外測度）</div>
+      <p>$\mu^* : \mathcal{P}(X)\to\mathbb{R}$ 是<strong>外測度</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\mu^*(\varnothing)=0$；</li>
+        <li><strong>單調</strong>：$A\subseteq B\Rightarrow\mu^*(A)\le\mu^*(B)$；</li>
+        <li><strong>可數次可加</strong>：若 $\sum_n\mu^*(A_n)=S$，則 $\mu^*(\bigcup_n A_n)\le S$。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照：外測度的結構<span class="src">Minilib/OuterMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">structure</span> <span class="bi">OuterMeasure</span> (α : Type) <span class="kw">where</span>
+  μ : <span class="bi">Set</span> α → <span class="bi">Real</span>
+  <span class="bi">empty</span> : μ ∅ = <span class="num">0</span>
+  <span class="bi">mono</span> : ∀ {s t : <span class="bi">Set</span> α}, s ⊆ t → μ s ≤ μ t
+  <span class="bi">iUnion_le</span> : ∀ (<span class="bi">A</span> : Nat → <span class="bi">Set</span> α) (<span class="bi">S</span> : <span class="bi">Real</span>), <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; μ (<span class="bi">A</span> n)) <span class="bi">S</span> → μ (iUnion <span class="bi">A</span>) ≤ <span class="bi">S</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：OuterMeasure.lean 的檔頭<span class="src">Minilib/OuterMeasure.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">OuterMeasure</span>
+
+**外測度**（實數值）。**本層零公理**（用到完備性：級數），依賴 `<span class="bi">MeasureExamples</span>`。
+
+- `<span class="bi">OuterMeasure</span> α`：`μ*(∅) = <span class="num">0</span>`、**單調**、**可數次可加**（`Σ μ*(<span class="bi">A</span>ₙ) = <span class="bi">S</span>` ⇒ `μ*(⋃ <span class="bi">A</span>ₙ) ≤ <span class="bi">S</span>`）；定義在**所有**集合上。
+- 推論：`μ* ≥ <span class="num">0</span>`、**有限次可加** `μ*(s ∪ t) ≤ μ*(s) + μ*(t)`。
+- `<span class="bi">FiniteMeasure</span>` 在 `<span class="bi">SigmaAlgebra</span>.top` 上就是外測度（`toOuter`）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">MeasureExamples</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">注意：外測度沒有「等號」</div>
+      <p>可數可加在測度那裡是<strong>等式</strong>（因為不交），
+      在外測度這裡只有<strong>不等式</strong>。</p>
+      <p>因為對一般的集合$A_n$，它們可能互相重疊——
+      此時 $\mu^*(\bigcup A_n)$ 顯然小於等號右邊。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 外測度的推論 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mu^*(A)\ge 0, \qquad \mu^*(A\cup B)\le\mu^*(A)+\mu^*(B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：外測度非負<span class="src">Minilib/OuterMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">nonneg</span> (s : <span class="bi">Set</span> α) : <span class="num">0</span> ≤ m.μ s := <span class="kw">by</span>
+  <span class="kw">have</span> := m.<span class="bi">mono</span> (<span class="kw">fun</span> a (h : a ∈ (∅ : <span class="bi">Set</span> α)) =&gt; absurd h id : (∅ : <span class="bi">Set</span> α) ⊆ s); rwa [m.<span class="bi">empty</span>] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：外測度的有限次可加<span class="src">Minilib/OuterMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">union_le</span> (s t : <span class="bi">Set</span> α) : m.μ (s ∪ t) ≤ m.μ s + m.μ t := <span class="kw">by</span>
+  <span class="kw">have</span> h := m.<span class="bi">iUnion_le</span> (<span class="bi">FiniteMeasure</span>.pairSeq s t) (m.μ s + m.μ t) (<span class="kw">by</span>
+    <span class="kw">have</span> h2 := <span class="bi">FiniteMeasure</span>.eventually_const_hasSum (u := <span class="kw">fun</span> n =&gt; m.μ (<span class="bi">FiniteMeasure</span>.pairSeq s t n))
+      (<span class="bi">N</span> := <span class="num">2</span>) (<span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+        <span class="kw">show</span> m.μ (<span class="bi">FiniteMeasure</span>.pairSeq s t n) = <span class="num">0</span>
+        unfold <span class="bi">FiniteMeasure</span>.pairSeq; <span class="kw">simp</span> only [<span class="kw">show</span> n ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>, <span class="kw">show</span> n ≠ <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>, ite_false]; <span class="kw">exact</span> m.<span class="bi">empty</span>)
+    <span class="kw">have</span> e : partialSum (<span class="kw">fun</span> n =&gt; m.μ (<span class="bi">FiniteMeasure</span>.pairSeq s t n)) <span class="num">2</span> = m.μ s + m.μ t := <span class="kw">by</span>
+      <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + m.μ (<span class="bi">FiniteMeasure</span>.pairSeq s t <span class="num">0</span>) + m.μ (<span class="bi">FiniteMeasure</span>.pairSeq s t <span class="num">1</span>) = _
+      unfold <span class="bi">FiniteMeasure</span>.pairSeq; <span class="kw">simp</span> only [<span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_true, ite_false]; <span class="kw">rw</span> [zero_add]
+    rwa [e] <span class="kw">at</span> h2)
+  <span class="kw">have</span> hU : iUnion (<span class="bi">FiniteMeasure</span>.pairSeq s t) = s ∪ t := <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; <span class="kw">by</span>
+    <span class="kw">constructor</span>
+    · rintro ⟨n, hn⟩; unfold <span class="bi">FiniteMeasure</span>.pairSeq <span class="kw">at</span> hn
+      by_cases e0 : n = <span class="num">0</span>
+      · <span class="kw">simp</span> only [e0, ite_true] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inl hn
+      · by_cases e1 : n = <span class="num">1</span>
+        · <span class="kw">simp</span> only [e1] <span class="kw">at</span> hn; <span class="kw">exact</span> <span class="bi">Or</span>.inr hn
+        · <span class="kw">simp</span> only [e0, e1, ite_false] <span class="kw">at</span> hn; <span class="kw">exact</span> absurd hn id
+    · rintro (h | h)
+      · <span class="kw">exact</span> ⟨<span class="num">0</span>, <span class="kw">by</span> unfold <span class="bi">FiniteMeasure</span>.pairSeq; <span class="kw">simp</span> only [ite_true]; <span class="kw">exact</span> h⟩
+      · <span class="kw">exact</span> ⟨<span class="num">1</span>, <span class="kw">by</span> unfold <span class="bi">FiniteMeasure</span>.pairSeq; <span class="kw">simp</span> only [<span class="kw">show</span> (<span class="num">1</span> : Nat) ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">decide</span>, ite_false, ite_true]; <span class="kw">exact</span> h⟩
+  rwa [hU] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>非負性：$\varnothing\subseteq A$，所以 $0=\mu^*(\varnothing)\le\mu^*(A)$。</p>
+
+    <p>有限次可加：把可數次可加套用在序列 $(A,B,\varnothing,\varnothing,\dots)$ 上——
+    又是 <code>pairSeq</code> 的老把戲。</p>
+
+    <div class="box note">
+      <div class="hd">「測度 ⇒ 外測度」</div>
+      <p>如果一個測度定義在<strong>所有</strong>集合上（$\mathcal{M}=\mathcal{P}(X)$），
+      那麼它自動是外測度。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：全集上的測度是外測度<span class="src">Minilib/OuterMeasure.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">FiniteMeasure</span>.toOuter (m : <span class="bi">FiniteMeasure</span> (<span class="bi">SigmaAlgebra</span>.top α)) : <span class="bi">OuterMeasure</span> α <span class="kw">where</span>
+  μ := m.μ
+  <span class="bi">empty</span> := m.<span class="bi">empty</span>
+  <span class="bi">mono</span> h := m.<span class="bi">mono</span> trivial trivial h
+  <span class="bi">iUnion_le</span> _ _ hS := m.<span class="bi">iUnion_le</span> (<span class="kw">fun</span> _ =&gt; trivial) hS</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個方向的意義</div>
+      <p>它說明「測度」是「外測度」的特例。</p>
+      <p>但注意：<strong>單調性</strong>是外測度最重要的性質之一——
+      它讓我們能把「下界」翻轉成「上界」，這在第 8 章的 Lebesgue 外測度中是關鍵。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>外測度</strong>定義在<strong>所有</strong>集合上：零空集、單調、可數次可加（不等式）。</li>
+      <li>推論：非負、有限次可加。</li>
+      <li>定義在全集上的測度自動是外測度。</li>
+      <li>策略：先給上界（外測度），再問哪些集合的切分是精確的。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>測度的例子</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>Carathéodory 可測集</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html" class="active"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

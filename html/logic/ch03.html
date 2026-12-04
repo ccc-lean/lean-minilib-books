@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　蘊含 — 邏輯：從命題到形式化</title>
+<meta name="description" content="真值條件、傳遞、逆否命題、等價形式總表">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">邏輯：從命題到形式化</a></h1>
+  <span class="sub">第 3 章　蘊含</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 「若…則…」的三種讀法 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">蘊含是邏輯裡最常被「讀錯」的東西。</p>
+
+    <p>看這個句子：「如果明天下雨，那麼我會帶傘。」它是什麼意思？</p>
+    <ul>
+      <li><strong>讀法一（因果）</strong>：下雨<em>造成</em>我帶傘。</li>
+      <li><strong>讀法二（條件約束）</strong>：這是一個<strong>保證</strong>——
+      只要下雨，我一定帶傘。</li>
+      <li><strong>讀法三（真值條件）</strong>：這句話為真，
+      當且僅當「沒下雨」或者「帶傘了」。</li>
+    </ul>
+
+    <p>邏輯採<strong>讀法三</strong>。它有個重要後果：</p>
+
+    <div class="box warn">
+      <div class="hd">蘊含不是因果</div>
+      <p>$p \to q$ <strong>不</strong>表示 $p$ 造成 $q$。
+      它只表示「若 $p$ 為真，則 $q$ 必須為真」。</p>
+      <p>所以「$p \to q$」在 $p$ 為假時<strong>自動為真</strong>——
+      因為那個「若」的前提沒有被滿足。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">真值表</div>
+      <table class="vt">
+        <thead><tr><th>$p$</th><th>$q$</th><th>$p \to q$</th><th>解讀</th></tr></thead>
+        <tbody>
+          <tr><td>真</td><td>真</td><td>真</td><td>前提成立，結論也成立——沒問題</td></tr>
+          <tr><td>真</td><td>假</td><td><strong>假</strong></td><td>唯一出錯的情形</td></tr>
+          <tr><td>假</td><td>真</td><td>真</td><td>前提沒成立，蘊含「沒有被用到」</td></tr>
+          <tr><td>假</td><td>假</td><td>真</td><td>同上</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這解釋了為什麼「假命題推出任何東西」</div>
+      <p>如果 $p$ 為假，$p \to q$ 對任何 $q$ 都為真。所以從一個假命題出發，
+      可以推出任何結論——這叫<strong>爆炸原理</strong>。</p>
+      <p>這也是為什麼在數學裡「假命題毫無用处」：它推不出任何有價值的資訊。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 蘊含的兩條基本規則 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">這兩條規則加上第 2 章的排中律，就足以做所有推理。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（恆真）</div>
+      <p>對任何命題 $p$：$p \to p$。</p>
+    </div>
+    <p>毫無意外：任何句子都蘊含自己。</p>
+
+    <details class="lean">
+<summary>對照：蘊含的恆真律<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">imp_refl</span> (p : Prop) : p → p := id</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（傳遞）</div>
+      <p>若 $p \to q$ 且 $q \to r$，則 $p \to r$。</p>
+    </div>
+    <p>這是「推理的傳遞」：如果「$p$ 蕴含 $q$」而且「$q$ 蕴含 $r$」，那麼「$p$ 蕴含 $r$」。</p>
+
+    <details class="lean">
+<summary>對照：蘊含的傳遞律<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">imp_trans</span> {p q r : Prop} (h1 : p → q) (h2 : q → r) : p → r :=
+  <span class="kw">fun</span> hp =&gt; h2 (h1 hp)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">還有一條更基本的規則</div>
+      <p><strong>Modus ponens</strong>：若 $p$ 為真且 $p \to q$ 為真，則 $q$ 為真。</p>
+      <p>在 Lean 裡這條規則是「內建」的：<code>h hp</code> 就是「把 $p$ 交給蘊含 $p \to q$」，
+      得到 $q$。整個 <code>if/then/else</code> 的邏輯都靠它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 逆否命題 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$p \to q$」和「$\neg q \to \neg p$」是同一件事。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（逆否命題）</div>
+      <p>若 $p \to q$，則 $\neg q \to \neg p$。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>假設 $\neg q$。若又有 $p$，由 $p \to q$ 得 $q$，與 $\neg q$ 矛盾。
+    所以 $\neg p$。</p>
+    <p>注意：這個證明<strong>不需要排中律</strong>——它是直覺主義可證的。</p>
+
+    <details class="lean">
+<summary>對照：逆否命題<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">contraposition</span> {p q : Prop} (h : p → q) : ¬ q → ¬ p :=
+  <span class="kw">fun</span> hnq hp =&gt; hnq (h hp)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">用法</div>
+      <p>要證「$p \to q$」，有時證「$\neg q \to \neg p$」<strong>更省事</strong>。
+      特別是當「$\neg p$」是某個明顯為假的命題時——
+      那時逆否命題的證明就變成「假設了一個不可能的情況」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 否定蘊含的分解 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$p \to q$ 不成立」是什麼意思？</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\neg(p \to q) \;\leftrightarrow\; p \wedge \neg q$。</p>
+    </div>
+
+    <p>用白話說：<strong>蘊含失敗的唯一方式是「前提成立而結論不成立」。</strong></p>
+
+    <div class="box note">
+      <div class="hd">這條定理需要排中律</div>
+      <p>從 $\neg(p\to q)$ 推出 $p$ 需要雙重否定消去，所以需要排中律。
+      反方向（$p \wedge \neg q \Rightarrow \neg(p\to q)$）則直覺主義可證。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：否定蘊含的分解<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">not_imp</span> {p q : Prop} : ¬ (p → q) ↔ p ∧ ¬ q :=
+  ⟨<span class="kw">fun</span> h =&gt;
+    <span class="kw">have</span> hp : p := <span class="bi">dne</span> <span class="kw">fun</span> hnp =&gt; h <span class="kw">fun</span> hp =&gt; absurd hp hnp
+    <span class="kw">have</span> hnq : ¬ q := <span class="kw">fun</span> hq =&gt; h <span class="kw">fun</span> _ =&gt; hq
+    ⟨hp, hnq⟩,
+   <span class="kw">fun</span> h hi =&gt; h.right (hi h.left)⟩</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 「非假即真」 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$(\neg p \to \bot) \;\leftrightarrow\; p$。</p>
+    </div>
+
+    <p>這其實只是「否定」定義的直接結果：$\neg p \equiv p \to \bot$，
+    所以 $\neg p \to \bot$ 就是 $\neg\neg p$，而我們已經證過 $\neg\neg p \leftrightarrow p$。</p>
+
+    <details class="lean">
+<summary>對照：非假即真<span class="src">Minilib/Logic.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">not_false_iff_true</span> {p : Prop} : (¬ p → False) ↔ p :=
+  ⟨<span class="bi">by_contra</span>, <span class="kw">fun</span> hp hnp =&gt; absurd hp hnp⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">它在實務上的意義</div>
+      <p>「$p$ 為假」這個判斷，在 Lean 裡就是「能推出矛盾」。
+      所以<strong>要證明一個命題為假，最直接的做法是把它變成矛盾</strong>——
+      這與第 2 章的反證法是同一件事的兩面。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>3.6 蘊含的等價形式總表 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p>下面是關於蘊含的一整組等價式。它們全都<strong>互相可以推出</strong>，
+    所以在實務上可以隨意換用。</p>
+
+    <table class="vt">
+      <caption>以下各式在經典邏輯中互相等價</caption>
+      <thead><tr><th>形式</th><th>名字</th><th>需要排中律？</th></tr></thead>
+      <tbody>
+        <tr><td>$p \to q$</td><td>蘊含</td><td>—</td></tr>
+        <tr><td>$\neg p \vee q$</td><td>蘊含的析取寫法</td><td>否</td></tr>
+        <tr><td>$\neg q \to \neg p$</td><td>逆否命題</td><td>否</td></tr>
+        <tr><td>$p \wedge q \to q$</td><td>弱化</td><td>否</td></tr>
+        <tr><td>$(p \to r) \to (q \to r) \to (p \to q \to r)$</td><td>蘊含的 curry／合成</td><td>否</td></tr>
+        <tr><td>$\neg(p \to q) \to p \wedge \neg q$</td><td>否定蘊含的分解</td><td><strong>是</strong></td></tr>
+        <tr><td>$\neg\neg p \to p$</td><td>雙重否定消去</td><td><strong>是</strong></td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">「蘊含的析取寫法」特別有用</div>
+      <p>$p \to q \;\equiv\; \neg p \vee q$，而且這個轉換<strong>不需要排中律</strong>。
+      它的意思是：「若 $p$ 不成立，那 $q$ 必須成立」——把「條件」變成「選項」，
+      整個式子就變成一個<strong>析取</strong>，可以用德摩根律、分配律去改寫。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>3.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$p \to q$ 是<strong>真值條件</strong>，不是因果；前件為假時恆為真。</li>
+      <li>基本規則：恆真 $p \to p$、傳遞 $(p\to q)\wedge(q\to r)\Rightarrow p\to r$、modus ponens。</li>
+      <li><strong>逆否命題</strong> $\neg q \to \neg p$：直覺主義可證。</li>
+      <li><strong>否定蘊含的分解</strong> $\neg(p\to q)\leftrightarrow p\wedge\neg q$：需要排中律。</li>
+      <li>實用的轉換：$p \to q \equiv \neg p \vee q$（不需要排中律）。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>否定與反證法</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>合取與析取</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>命題與邏輯語言</a>
+<a href="ch02.html"><span class="n">02</span>否定與反證法</a>
+<a href="ch03.html" class="active"><span class="n">03</span>蘊含</a>
+<a href="ch04.html"><span class="n">04</span>合取與析取</a>
+<a href="ch05.html"><span class="n">05</span>量詞</a>
+<a href="ch06.html"><span class="n">06</span>自然數與歸納法</a>
+<a href="ch07.html"><span class="n">07</span>Russell 悖論</a>
+<a href="ch08.html"><span class="n">08</span>結語：幾張地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

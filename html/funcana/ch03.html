@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　可測函數與 Lebesgue 積分 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="分層和定義的積分、兩個必備不等式、$L^p$ 空間的誕生">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 3 章　可測函數與 Lebesgue 積分</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 可測函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「幾乎所有點」的可測性。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可測函數）</div>
+      <p>$f:\alpha\to\mathbb{R}$ 在 $(X,\mathcal{M},\mu)$ 上<strong>可測</strong>，
+      若對每個 $c\in\mathbb{R}$，超水平集 $\{x:c<f(x)\}$ 都可測。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueInt.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Measurable</span> (<span class="bi">M</span> : <span class="bi">SigmaAlgebra</span> α) (f : α → <span class="bi">Real</span>) : Prop := ∀ c, <span class="bi">M</span>.meas (<span class="kw">fun</span> x =&gt; c &lt; f x)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueInt.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">above_meas</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (c : <span class="bi">Real</span>) : <span class="bi">M</span>.meas (<span class="bi">above</span> f c) := hf c</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（封閉性）</div>
+      <p>可測函數對加法、減法、取負、乘以非負常數、$|\cdot|$、$\max$、
+      以及<strong>逐點上確界</strong>都封閉。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_add</span> {f g : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; f x + g x) :=
+  <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; f x + g x)
+        = iUnion (<span class="kw">fun</span> n =&gt; iUnion (<span class="kw">fun</span> k =&gt; (<span class="kw">fun</span> x =&gt; <span class="bi">qd</span> n k &lt; f x) ∩ (<span class="kw">fun</span> x =&gt; c - <span class="bi">qd</span> n k &lt; g x))) := <span class="kw">by</span>
+      <span class="kw">apply</span> <span class="bi">Set</span>.ext; <span class="kw">intro</span> x; <span class="kw">constructor</span>
+      · <span class="kw">intro</span> hx
+        <span class="kw">have</span> hx' : c &lt; f x + g x := hx
+        obtain ⟨n, k, h1, h2⟩ := <span class="bi">dense_q</span> (f x - (f x + g x - c)) (ε := f x + g x - c) (<span class="kw">by</span> grind)
+        <span class="kw">exact</span> ⟨n, k, <span class="kw">show</span> <span class="bi">qd</span> n k &lt; f x <span class="kw">by</span> grind, <span class="kw">show</span> c - <span class="bi">qd</span> n k &lt; g x <span class="kw">by</span> grind⟩
+      · rintro ⟨n, k, h1, h2⟩
+        <span class="kw">have</span> a : <span class="bi">qd</span> n k &lt; f x := h1; <span class="kw">have</span> b : c - <span class="bi">qd</span> n k &lt; g x := h2
+        <span class="kw">show</span> c &lt; f x + g x; grind
+    <span class="kw">rw</span> [e]
+    <span class="kw">exact</span> <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> n =&gt; <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> k =&gt; <span class="bi">M</span>.inter_meas (hf _) (hg _)))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_smul</span> {f : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) {a : <span class="bi">Real</span>} (ha : <span class="num">0</span> ≤ a) : <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; a * f x) := <span class="kw">by</span>
+  rcases em (a = <span class="num">0</span>) <span class="kw">with</span> z | z
+  · <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; a * f x) = <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>) <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> <span class="kw">rw</span> [z, zero_mul]]; <span class="kw">exact</span> <span class="bi">meas_const</span> <span class="bi">M</span> <span class="num">0</span>
+  · <span class="kw">have</span> hp : <span class="num">0</span> &lt; a := ⟨ha, <span class="kw">fun</span> e =&gt; z e.symm⟩
+    <span class="kw">have</span> ia := mul_inv_cancel a z
+    <span class="kw">intro</span> c
+    <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; a * f x) = (<span class="kw">fun</span> x =&gt; c * inv a &lt; f x) := <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> c &lt; a * f x ↔ c * inv a &lt; f x
+      <span class="kw">constructor</span>
+      · <span class="kw">intro</span> h; <span class="kw">have</span> := mul_lt_mul_right h (inv_pos hp)
+        <span class="kw">rw</span> [<span class="kw">show</span> a * f x * inv a = f x * (a * inv a) <span class="kw">by</span> grind, ia, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+      · <span class="kw">intro</span> h; <span class="kw">have</span> := mul_lt_mul_left h hp
+        <span class="kw">rw</span> [<span class="kw">show</span> a * (c * inv a) = c * (a * inv a) <span class="kw">by</span> grind, ia, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [e]; <span class="kw">exact</span> hf _</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">meas_sup</span> {<span class="bi">F</span> : Nat → α → <span class="bi">Real</span>} (hF : ∀ k, <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="bi">F</span> k)) (hb : ∀ x, ∃ b, ∀ k, <span class="bi">F</span> k x ≤ b) :
+    <span class="bi">Measurable</span> <span class="bi">M</span> (<span class="kw">fun</span> x =&gt; <span class="bi">supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x)) := <span class="kw">fun</span> c =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> e : (<span class="kw">fun</span> x =&gt; c &lt; <span class="bi">supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x)) = iUnion (<span class="kw">fun</span> k =&gt; <span class="kw">fun</span> x =&gt; c &lt; <span class="bi">F</span> k x) :=
+    <span class="bi">Set</span>.ext <span class="kw">fun</span> x =&gt; <span class="bi">lt_supSeq</span> (<span class="kw">fun</span> k =&gt; <span class="bi">F</span> k x) (hb x) c
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">M</span>.iUnion_meas _ (<span class="kw">fun</span> k =&gt; hF k c)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">逐點上確界為什麼難</div>
+      <p>因為 $\{\sup_kF_k>c\}$ 不是直接的可數聯集——
+      它需要<strong>稠密格點</strong>的技巧（《測度論》第 11 章）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MeasClosure.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">supSeq</span> (u : Nat → <span class="bi">Real</span>) (h : ∃ b, ∀ k, u k ≤ b) : <span class="bi">Real</span> :=
+  <span class="bi">Classical</span>.choose (completeness (<span class="kw">fun</span> y =&gt; ∃ k, u k = y) ⟨u <span class="num">0</span>, <span class="num">0</span>, <span class="kw">rfl</span>⟩ (<span class="kw">by</span>
+    obtain ⟨b, hb⟩ := h; <span class="kw">exact</span> ⟨b, <span class="kw">fun</span> y ⟨k, hk⟩ =&gt; hk ▸ hb k⟩))</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 Lebesgue 積分：分層和 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把函數切成水平薄片，每片的重量乘以高度」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（分層和）</div>
+      <p>把 $[0,2^n]$ 以 $2^{-n}$ 為刻度分層：</p>
+      <div class="math-block">$$L(n,f)=\sum_{k<4^n}2^{-n}\cdot\mu\{f>(k+1)2^{-n}\}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueInt.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">L</span> (m : <span class="bi">FiniteMeasure</span> <span class="bi">M</span>) (n : Nat) (f : α → <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">dy</span> n * m.μ (<span class="bi">above</span> f (natCast (k + <span class="num">1</span>) * <span class="bi">dy</span> n))) (<span class="num">4</span> ^ n)</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 可積）</div>
+      <p>$f$ <strong>Lebesgue 可積</strong>若 $L(n,f)$ 收斂到某個 $I$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueInt.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasLInt</span> (f : α → <span class="bi">Real</span>) (<span class="bi">I</span> : <span class="bi">Real</span>) : Prop := <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">L</span> m n f) <span class="bi">I</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $f\le g$ 幾乎處處，則 $L(n,f)\le L(n,g)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/LebesgueInt.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">L_mono_f</span> (n : Nat) {f g : α → <span class="bi">Real</span>} (hf : <span class="bi">Measurable</span> <span class="bi">M</span> f) (hg : <span class="bi">Measurable</span> <span class="bi">M</span> g) (h : ∀ x, f x ≤ g x) :
+    <span class="bi">L</span> m n f ≤ <span class="bi">L</span> m n g :=
+  <span class="bi">partialSum_le</span> (<span class="kw">fun</span> k =&gt; mul_le_mul_left (m.mono (hf _) (hg _) (<span class="kw">fun</span> x hx =&gt; lt_of_lt_of_le hx (h x))) _
+    (le_of_lt (<span class="bi">dy_pos</span> n))) _</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這是正確的定義</div>
+      <p>關鍵在於：$\mu\{f>(k+1)2^{-n}\}$ 只需要<strong>可測性</strong>，
+    而「$f$ 在哪裡不連續」完全不重要。</p>
+      <p>這正是相對於黎曼積分的<strong>關鍵優勢</strong>：
+      $\mathbf{1}_E$ 可積當且僅當 $E$ 可測，
+    不管 $E$ 的邊界多麼病態。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 兩個必備不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（積分的三角不等式）</div>
+      <p>$$\left|\int_a^b f\right|\le\int_a^b|f|.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/IntegralAbs.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">abs_integral_le</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b) :
+    <span class="bi">LinearOrderedField</span>.abs (integral f a b) ≤ integral (<span class="kw">fun</span> x =&gt; <span class="bi">LinearOrderedField</span>.abs (f x)) a b := <span class="kw">by</span>
+  <span class="kw">have</span> hc := <span class="bi">continuousOn_abs</span> hf
+  <span class="kw">have</span> h1 := integral_mono hab hf hc (<span class="kw">fun</span> x _ _ =&gt; le_abs_self (f x))
+  <span class="kw">have</span> h2 := integral_mono hab (continuousOn_const_mul (-<span class="num">1</span>) hc) hf
+    (<span class="kw">fun</span> x _ _ =&gt; <span class="kw">by</span> <span class="kw">have</span> := neg_le_abs_self (f x); grind)
+  <span class="kw">rw</span> [integral_const_mul _ hab hc] <span class="kw">at</span> h2
+  grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（積分的 Cauchy–Schwarz）</div>
+      <p>$$\left(\int_a^b fg\right)^2\le\left(\int_a^bf^2\right)\left(\int_a^bg^2\right).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/IntegralCS.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_cauchy_schwarz</span> {f g : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    (hg : <span class="bi">ContinuousOn</span> g a b) :
+    integral (<span class="kw">fun</span> x =&gt; f x * g x) a b * integral (<span class="kw">fun</span> x =&gt; f x * g x) a b
+      ≤ integral (<span class="kw">fun</span> x =&gt; f x * f x) a b * integral (<span class="kw">fun</span> x =&gt; g x * g x) a b := <span class="kw">by</span>
+  generalize hA : integral (<span class="kw">fun</span> x =&gt; f x * f x) a b = <span class="bi">A</span>
+  generalize hB : integral (<span class="kw">fun</span> x =&gt; f x * g x) a b = <span class="bi">B</span>
+  generalize hC : integral (<span class="kw">fun</span> x =&gt; g x * g x) a b = <span class="bi">C</span>
+  <span class="kw">have</span> <span class="bi">Q</span> := <span class="bi">quad_nonneg</span> hab hf hg; <span class="kw">rw</span> [hA, hB, hC] <span class="kw">at</span> <span class="bi">Q</span>
+  <span class="kw">have</span> q1 := <span class="bi">Q</span> <span class="bi">C</span> (-<span class="bi">B</span>); <span class="kw">have</span> q2 := <span class="bi">Q</span> <span class="bi">B</span> (-<span class="bi">A</span>); <span class="kw">have</span> q3 := <span class="bi">Q</span> <span class="num">1</span> <span class="num">1</span>; <span class="kw">have</span> q4 := <span class="bi">Q</span> <span class="num">1</span> (-<span class="num">1</span>)
+  <span class="kw">have</span> q5 := <span class="bi">Q</span> <span class="num">1</span> <span class="num">0</span>; <span class="kw">have</span> q6 := <span class="bi">Q</span> <span class="num">0</span> <span class="num">1</span>
+  by_cases hCp : <span class="num">0</span> &lt; <span class="bi">C</span>
+  · <span class="kw">exact</span> (<span class="kw">by</span>
+      <span class="kw">have</span> := <span class="bi">nonneg_of_pos_mul</span> hCp (x := <span class="bi">A</span> * <span class="bi">C</span> - <span class="bi">B</span> * <span class="bi">B</span>) (<span class="kw">by</span> grind); grind)
+  · by_cases hAp : <span class="num">0</span> &lt; <span class="bi">A</span>
+    · <span class="kw">have</span> := <span class="bi">nonneg_of_pos_mul</span> hAp (x := <span class="bi">A</span> * <span class="bi">C</span> - <span class="bi">B</span> * <span class="bi">B</span>) (<span class="kw">by</span> grind); grind
+    · <span class="kw">have</span> : <span class="bi">B</span> = <span class="num">0</span> := <span class="kw">by</span> grind
+      <span class="kw">subst</span> <span class="kw">this</span>; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：二次型</div>
+      <p>考慮 $Q(s,t)=\int_a^b(sf+tg)^2\ge0$，展開成 $s^2A+2stB+t^2C$，
+    判別式給 $B^2\le AC$。</p>
+      <p>本庫的證明<strong>完全不用除法</strong>——
+      用 $Q(C,-B)=C(AC-B^2)$ 與 $Q(B,-A)=A(AC-B^2)$ 兩個恆等式。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/IntegralCS.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">quad_nonneg</span> {f g : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hf : <span class="bi">ContinuousOn</span> f a b)
+    (hg : <span class="bi">ContinuousOn</span> g a b) (s t : <span class="bi">Real</span>) :
+    <span class="num">0</span> ≤ s * s * integral (<span class="kw">fun</span> x =&gt; f x * f x) a b + (s * t + s * t) * integral (<span class="kw">fun</span> x =&gt; f x * g x) a b
+      + t * t * integral (<span class="kw">fun</span> x =&gt; g x * g x) a b := <span class="kw">by</span>
+  <span class="kw">have</span> cA := <span class="bi">continuousOn_const_mul</span> (s * s) (<span class="bi">continuousOn_mul</span> hf hf)
+  <span class="kw">have</span> cB := <span class="bi">continuousOn_const_mul</span> (s * t + s * t) (<span class="bi">continuousOn_mul</span> hf hg)
+  <span class="kw">have</span> cC := <span class="bi">continuousOn_const_mul</span> (t * t) (<span class="bi">continuousOn_mul</span> hg hg)
+  <span class="kw">have</span> hm := integral_mono (f := <span class="kw">fun</span> _ =&gt; <span class="num">0</span>)
+    (g := <span class="kw">fun</span> x =&gt; s * s * (f x * f x) + (s * t + s * t) * (f x * g x) + t * t * (g x * g x)) hab
+    (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">0</span> x) (<span class="bi">continuousOn_add</span> (<span class="bi">continuousOn_add</span> cA cB) cC)
+    (<span class="kw">fun</span> x _ _ =&gt; <span class="kw">by</span> <span class="kw">have</span> := sq_nonneg (s * f x + t * g x); grind)
+  <span class="kw">rw</span> [integral_const, zero_mul, integral_add hab (<span class="bi">continuousOn_add</span> cA cB) cC, integral_add hab cA cB,
+    integral_const_mul _ hab (<span class="bi">continuousOn_mul</span> hf hf), integral_const_mul _ hab (<span class="bi">continuousOn_mul</span> hf hg),
+    integral_const_mul _ hab (<span class="bi">continuousOn_mul</span> hg hg)] <span class="kw">at</span> hm
+  <span class="kw">exact</span> hm</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這是 $L^2$ 的種子</div>
+      <p>積分的 Cauchy–Schwarz 正是內積空間的 Cauchy–Schwarz
+      （《線性代數》第 9 章）在「連續函數空間」上的版本。</p>
+      <p>第 8 章會看到，把它搬到 $L^2$ 上，就得到完整的 Hilbert 空間理論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 $L^p$ 空間的誕生 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（$L^p$ 空間）</div>
+      <p>$$L^p(X,\mu)=\Bigl\{f : \bigl(\int|f|^p\bigr)^{1/p}<\infty\Bigr\}.$$</p>
+      <p>「$L^p$ 範數」：$$\|f\|_p=\Bigl(\int|f|^p\Bigr)^{1/p}.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$L^p$ 的完备性，Riesz–Fischer）</div>
+      <p>若 $\sum\|u_n\|<\infty$（絕對收斂），則 $\sum u_n$ 在 Banach 空間中收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">abs_convergent</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) {u : Nat → <span class="bi">V</span>} {<span class="bi">S</span> : <span class="bi">Real</span>} (hS : <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; norm (u i)) <span class="bi">S</span>) :
+    ∃ <span class="bi">L</span>, <span class="bi">Tendsto</span> (<span class="bi">vsum</span> u) <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> hC
+  <span class="kw">intro</span> ε hε
+  obtain ⟨<span class="bi">N</span>, hN⟩ := cauchy_of_tendsTo hS ε hε
+  <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> m n hm hn =&gt; ?_⟩
+  <span class="kw">have</span> key : ∀ a j, <span class="bi">N</span> ≤ a → norm (sub (<span class="bi">vsum</span> u (a + j)) (<span class="bi">vsum</span> u a)) &lt; ε := <span class="kw">fun</span> a j ha =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> h1 := <span class="bi">norm_vsum_tail</span> u a j
+    <span class="kw">have</span> h2 := hN (a + j) a (<span class="kw">by</span> <span class="kw">omega</span>) ha
+    <span class="kw">have</span> h3 := le_abs_self (partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) (a + j) - partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) a)
+    grind
+  rcases Nat.le_total n m <span class="kw">with</span> h | h
+  · obtain ⟨j, <span class="kw">rfl</span>⟩ : ∃ j, m = n + j := ⟨m - n, <span class="kw">by</span> <span class="kw">omega</span>⟩; <span class="kw">exact</span> key n j hn
+  · obtain ⟨j, <span class="kw">rfl</span>⟩ : ∃ j, n = m + j := ⟨n - m, <span class="kw">by</span> <span class="kw">omega</span>⟩
+    <span class="kw">rw</span> [norm_sub_comm]; <span class="kw">exact</span> key m j hm</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">norm_vsum_tail</span> (u : Nat → <span class="bi">V</span>) (n : Nat) : ∀ j,
+    norm (sub (<span class="bi">vsum</span> u (n + j)) (<span class="bi">vsum</span> u n)) ≤ partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) (n + j) - partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) n
+  | <span class="num">0</span> =&gt; <span class="kw">by</span> <span class="kw">rw</span> [Nat.add_zero, sub_self', norm_zero']; grind
+  | j + <span class="num">1</span> =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> ih := <span class="bi">norm_vsum_tail</span> u n j
+    <span class="kw">show</span> norm (sub (add (<span class="bi">vsum</span> u (n + j)) (u (n + j))) (<span class="bi">vsum</span> u n))
+      ≤ partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) (n + j) + norm (u (n + j)) - partialSum (<span class="kw">fun</span> i =&gt; norm (u i)) n
+    <span class="kw">rw</span> [<span class="bi">sub_add_right</span>]
+    <span class="kw">have</span> := norm_add (sub (<span class="bi">vsum</span> u (n + j)) (<span class="bi">vsum</span> u n)) (u (n + j))
+    grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/BanachSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">vsum</span> (u : Nat → <span class="bi">V</span>) : Nat → <span class="bi">V</span>
+  | <span class="num">0</span> =&gt; zero
+  | n + <span class="num">1</span> =&gt; add (<span class="bi">vsum</span> u n) (u n)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的三個角色</div>
+      <ol style="margin:.2rem 0 0">
+        <li>它是 <strong>Minkowski 不等式</strong>的核心（$\|f+g\|_p\le\|f\|_p+\|g\|_p$）。</li>
+        <li>它給出 $L^p$ 的<strong>完备性</strong>（$p\ge1$）——所以 $L^p$ 是 Banach 空間。</li>
+        <li>它是 <strong>絕對收斂 $\Rightarrow$ 收斂</strong>在任意 Banach 空間中的版本
+        （《分析學》第 9 章只處理 $\mathbb{R}$）。</li>
+      </ol>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的現況</div>
+      <p>本庫<strong>沒有</strong> $L^p$ 空間的完整理論（沒有 <code>Lp.lean</code>）。</p>
+      <p>已有的是：分層和定義的 Lebesgue 積分、積分的 Cauchy–Schwarz、
+      以及 Banach 空間中絕對收斂級數的收斂性——也就是上面定理的<strong>核心機制</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可測函數</strong>：所有超水平集可測；對代數運算與上確界封閉。</li>
+      <li><strong>分層和</strong>是 Lebesgue 積分的定義——只看「多少點」，不看「哪裡」。</li>
+      <li>積分的<strong>三角不等式</strong>與<strong>Cauchy–Schwarz</strong>——$L^2$ 的種子。</li>
+      <li><strong>Riesz–Fischer</strong>：Banach 空間中絕對收斂的級數收斂。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>σ-代數與測度空間</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>賦範空間與 Banach 空間</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html" class="active"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

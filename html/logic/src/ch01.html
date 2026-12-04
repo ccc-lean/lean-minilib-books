@@ -1,0 +1,150 @@
+<section class="sec" id="s1">
+  <h2>1.1 什麼是「命題」 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">邏輯的第一件事，是把「句子」和「敘述」分開。</p>
+
+    <p>我們平常講的句子不都是命題。比方說：</p>
+    <ul>
+      <li>「$2 + 3 = 5$」——這是<strong>命題</strong>，而且它為真。</li>
+      <li>「$2 + 2 = 5$」——這也是<strong>命題</strong>，但它為假。</li>
+      <li>「$x^2 + 1 > 0$」——<strong>不是命題</strong>，因為它沒有說 $x$ 是多少；
+      對不同的 $x$，真假不同。</li>
+      <li>「請把門關上」——不是命題（不是陳述句）。</li>
+      <li>「$x$ 是奇數」——<strong>不是命題</strong>，理由同上。</li>
+    </ul>
+
+    <div class="box def">
+      <div class="hd">定義（命題 / 命題式）</div>
+      <p>一個<strong>命題</strong>（proposition）是一句<strong>有真值</strong>的敘述：
+      它非真即假，而且真值是確定的（不依賴「我們還不知道」）。</p>
+      <p>把句子寫成<strong>可以代入變數的形式</strong>，得到的稱為<strong>命題式</strong>
+      （formula）；令其中所有自由變數都取定值，就得到一個命題。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這本書要處理的是「命題式」</div>
+      <p>邏輯最有用的部分不是個別的句子，而是<strong>句子與句子之間的關係</strong>：
+      「如果 $p$ 那麼 $q$」、「$p$ 或者 $q$」。這些關係本身就是命題式。</p>
+      <p>所以整本書都在處理四種東西：<strong>原子命題</strong>、<strong>否定</strong>、
+      <strong>連接詞</strong>、<strong>量詞</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 邏輯在做什麼 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">把「推理」變成可以機械檢查的東西。</p>
+
+    <p>我們每做一個數學推理，其實都在做同一件事：從已經知道為真的命題，
+    用<strong>固定的推理規則</strong>，推出新的、也為真的命題。</p>
+
+    <div class="box ex">
+      <div class="hd">舉例</div>
+      <p>已知：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$p$ 為真（「今天下雨」）；</li>
+        <li>$p \to q$ 為真（「如果今天下雨，那麼我會帶傘」）；</li>
+      </ul>
+      <p>結論：$q$ 為真（「我會帶傘」）。</p>
+      <p>這個推理<strong>完全不涉及</strong>下雨與帶傘的內容——
+      它只涉及 $p$、$q$ 這兩個位置的<strong>結構</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">關鍵洞察</div>
+      <p>邏輯研究的是<strong>形式的</strong>，不是<strong>內容的</strong>。
+      只要句子的「形狀」對，形狀相同的推理就一律有效。</p>
+      <p>這就是為什麼邏輯能支援數學：數學推理常常極其複雜，但拆開來看，
+      用的都是少數幾種形狀。</p>
+    </div>
+
+    <h3>推理規則長什麼樣</h3>
+    <p>邏輯系統由三部分組成：</p>
+    <table class="vt">
+      <thead><tr><th>組成</th><th>說明</th><th>例子</th></tr></thead>
+      <tbody>
+        <tr><td><strong>語法</strong></td><td>哪些字串是合法的命題式</td><td class="mono">$p \wedge (q \to r)$</td></tr>
+        <tr><td><strong>語意</strong></td><td>每個命題式在什麼情況下為真</td><td>真值表</td></tr>
+        <tr><td><strong>推論系統</strong></td><td>從公理能推出什麼</td><td>排中律 +  modus ponens</td></tr>
+      </tbody>
+    </table>
+
+    <p>「語意」可以用<strong>真值表</strong>完全列出——
+    一個只含 $\wedge, \vee, \to, \neg$ 的命題式，每個原子命題有真／假兩種可能，
+    全部列出來就得到它的真值表。</p>
+
+    <div class="box ex">
+      <div class="hd">真值表：$p \to q$</div>
+      <table class="vt">
+        <thead><tr><th>$p$</th><th>$q$</th><th>$p \to q$</th></tr></thead>
+        <tbody>
+          <tr><td>真</td><td>真</td><td>真</td></tr>
+          <tr><td>真</td><td>假</td><td><strong>假</strong></td></tr>
+          <tr><td>假</td><td>真</td><td>真</td></tr>
+          <tr><td>假</td><td>假</td><td>真</td></tr>
+        </tbody>
+      </table>
+      <p class="small">注意最後兩列：<strong>前件為假時，蘊含一律為真</strong>。
+      這就是為什麼「$p \to q$」在 $p$ 為假時「不會出錯」——它只是沒有被用到。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 經典邏輯只需要一條公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">整個命題邏輯的所有定理，可以從<strong>一條</strong>公理推出來。</p>
+
+    <div class="box def">
+      <div class="hd">公理（排中律）</div>
+      <p>對每個命題 $p$：</p>
+      <div class="math-block">$$p \vee \neg p.$$</div>
+      <p>讀成：$p$ 要麼真、要麼假，沒有第三種可能。</p>
+    </div>
+
+    <p>這是<strong>唯一</strong>需要假設的地方。其餘全部是定理：
+    反證法、雙重否定消去、德摩根律、分配律……都可以從它推導。</p>
+
+    <div class="box warn">
+      <div class="hd">為什麼一條公理是件大事？</div>
+      <p>因為公理越少，<strong>整個系統的一致性越容易被檢查</strong>。
+      一個只有一條公理的系統，你只要確認那一條沒有出錯，
+      整本書就不會出錯。</p>
+      <p>更關鍵的是：<strong>那條公理把「真值」當成二元來處理</strong>——
+      這是整個經典邏輯的假設。第 2.5 節會看到，如果放棄這個假設，
+      整套東西會變成另一個樣子（直覺主義邏輯）。</p>
+    </div>
+
+    <h3>在 Lean 裡，整個邏輯層只有這一行</h3>
+    <p>這是 <code>Minilib/Logic.lean</code> 裡<strong>唯一</strong>的公理：</p>
+
+    {{lean:logic_em|對照：排中律（唯一的公理）}}
+
+    <p>整個檔案只有 181 行，而這是其中唯一的 <code>axiom</code>。
+    檔案開頭的文件註解把整個結構講得很清楚：</p>
+
+    {{lean:logic_file_head|對照：整個邏輯層的檔案開頭}}
+
+    <div class="box note">
+      <div class="hd">讀法</div>
+      <p><code>axiom em (p : Prop) : p ∨ ¬ p</code> 逐字念出來是：
+      「對任何命題 $p$，有 $p$ 或者 <em>不是</em> $p$」。</p>
+      <p>Lean's <code>Prop</code> 是「命題」的型別；<code>∨</code> 是析取；
+      <code>¬ p</code> 是 <code>Not p</code> 的簡寫，即 <code>p → False</code>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>命題</strong>＝有確定真值的敘述；<strong>命題式</strong>＝含變數、可代入的句子。</li>
+      <li>邏輯研究句子的<strong>形式</strong>而非<strong>內容</strong>；因此推理可以機械檢查。</li>
+      <li>邏輯系統＝語法（哪些是合法命題式）+ 語意（真值表）+ 推論系統（公理與規則）。</li>
+      <li>蘊含 $p \to q$ 的真值表：<strong>只有</strong>「$p$ 真、$q$ 假」時為假。</li>
+      <li>經典命題邏輯只有<strong>一條</strong>公理：排中律 $p \vee \neg p$。</li>
+    </ul>
+  </div>
+</section>

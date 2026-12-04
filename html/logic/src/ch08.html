@@ -1,0 +1,150 @@
+<section class="sec" id="s1">
+  <h2>8.1 邏輯的幾張地圖 <span class="tag">地圖</span></h2>
+  <div class="body">
+    <p class="lead">這本書只走過了邏輯的一小块地方。先看看整張地圖。</p>
+
+    <pre class="mermaid">
+flowchart TD
+  P["命題邏輯<br/>第 3～4 章"] --> F["一階邏輯<br/>量詞 + 謂詞"]
+  F --> M["模態邏輯<br/>必然 / 可能"]
+  F --> D["直覺主義邏輯<br/>第 2.5 節"]
+  F --> T["類型理論<br/>第 7.4 節"]
+  P --> Z["集合論 ZF<br/>第 7.4 節"]
+  T --> V["Lean / 證明助手"]
+  Z --> V
+    </pre>
+
+    <table class="vt">
+      <caption>幾種主流邏輯的差別，主要在「什麼可以用」與「怎麼才算證明」</caption>
+      <thead><tr><th>邏輯</th><th>語言</th><th>關鍵假設</th><th>證明的意義</th></tr></thead>
+      <tbody>
+        <tr><td>命題邏輯</td><td>只有 $p, q, \dots$</td><td>排中律</td><td>真值表</td></tr>
+        <tr><td>一階邏輯</td><td>＋量詞、謂詞</td><td>排中律</td><td>模型滿足</td></tr>
+        <tr><td>模態邏輯</td><td>＋$\Box, \Diamond$</td><td>各種</td><td>Kripke 語意</td></tr>
+        <tr><td>直覺主義</td><td>同命題邏輯</td><td><strong>拒絕</strong>排中律</td><td>具體構造</td></tr>
+        <tr><td>類型理論</td><td>＋型別</td><td>型別安全</td><td>型別檢查 + 歸納</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">為什麼邏輯需要這麼多版本？</div>
+      <p>因為「證明」有<strong>用途</strong>不同：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>純數學要的是<strong>可靠性</strong>——經典邏輯最方便。</li>
+        <li>計算機科學要的是<strong>可執行性</strong>——直覺主義 +
+          類型系統給出「證明即程式」。</li>
+        <li>「我一定會賺錢」這種句子要的是<strong>語境</strong>——模態邏輯。</li>
+      </ul>
+      <p>第 7 章的 Russell 悖論說明：不同的邏輯是對同一門學問的不同<strong>修補</strong>，
+      而每種修補都對應一個真實的需求。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 這本書走過的路 <span class="tag">回顧</span></h2>
+  <div class="body">
+    <p class="lead">一條公理，九個章節。</p>
+
+    <div class="box note">
+      <div class="hd">三條貫穿全書的線索</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>形狀決定效力。</strong>每個定理講的都是「句子的形狀」，
+        而不是「句子的內容」。蘊含的形狀決定它可以怎麼用。</li>
+        <li><strong>需要排中律的地方，都被標出來了。</strong>
+        德摩根合取版、否定蘊含的分解、$\neg\forall$ 的轉換——
+        這三處正是直覺主義與經典邏輯的分水嶺。</li>
+        <li><strong>自指是危險的。</strong>第 7 章把這件事從集合論拉到邏輯的核心：
+        無限與自指相遇時，就會產生矛盾。</li>
+      </ol>
+    </div>
+
+    <h3>全書的依賴關係</h3>
+    <pre class="mermaid">
+flowchart TD
+  EM["排中律 em<br/>唯一的公理"] --> BC["反證法 by_contra"]
+  EM --> DNE["雙重否定 dne"]
+  BC --> DNE
+  DNE --> NNI["¬¬p ↔ p"]
+  EM --> DM["德摩根合取版"]
+  EM --> NI["¬(p→q) ↔ p∧¬q"]
+  EM --> NF["¬∀ ↔ ∃¬"]
+  NNI --> NF
+  IMP["蘊含的規則"] --> CP["逆否命題"]
+  PROP["命題 / 連接詞"] --> DM
+  Q["量詞"] --> NF
+  PEANO["Peano 公理"] --> IND["歸納法"]
+  RUSS["Russell 悖論"] --> ZF["ZF / 類型理論"]
+    </pre>
+
+    <div class="box ex">
+      <div class="hd">一個可以自己動手做的練習</div>
+      <p>把第 2～5 節的定理全部列出來，標上哪些<strong>需要</strong>排中律。
+      你會發現：所有需要排中律的定理，都恰好是那些「把 $\exists$ 與 $\forall$ 互換」
+      或「在否定裡做選擇」的定理。</p>
+      <p>更精確地說：經典邏輯比直覺主義邏輯多出來的，正是
+      <strong>「$p \vee \neg p$」以及由它派生的所有「存在性切割」</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 接下來往哪走 <span class="tag">學習地圖</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">三個方向</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>更形式化</strong>：把這本書的每個定理都在 Lean 裡重寫一遍
+        （它們都已經在 <code>Minilib/Logic.lean</code> 裡了）。
+        試著自己證明第 3.6 節表格裡「需要排中律」的那幾條，
+        看看會不會用到 <code>em</code>。</li>
+        <li><strong>更深</strong>：學一階邏輯的語意（模型）與
+        Gödel 不完全定理的證明——那需要集合論與一階邏輯。</li>
+        <li><strong>更實用</strong>：學<strong>依納林寧原理</strong>
+        （structural induction）——它是第 6 章歸納法的推廣，
+        也是 Lean 裡寫歸納資料結構證明的標準工具。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">搭配的另一本書</div>
+      <p>本系列還有一本《微積分：從直覺到形式化》。
+      它建立在<strong>實數的公理化</strong>之上，並且大量使用邏輯——
+      特別是第 7 章講的<strong>極值定理</strong>與<strong>介值定理</strong>，
+      它們的證明骨幹正是「取上確界 + 反證」，
+      也就是這本書第 2 章的<strong>反證法</strong>與第 3 章的<strong>逆否命題</strong>。</p>
+      <p>所以如果你讀完這本書想看看邏輯「真的被用到」的地方，
+      去讀那本書的第 6～7 章會非常順。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 最後 <span class="tag">結語</span></h2>
+  <div class="body">
+    <p class="lead">邏輯是數學的語法，不是數學的裝飾。</p>
+
+    <p>回顧這本書：從「什麼是命題」開始，經過否定、蘊含、合取析取、量詞，
+    到自然數與歸納法，最後撞上 Russell 悖論——那個把整個學科逼到重生的問題。</p>
+
+    <p>在每一個轉折點，你都可以打開旁邊的 Lean 區塊，看看<strong>同一件事</strong>
+    在機器可檢查的語言裡長什麼樣子。你會發現：</p>
+
+    <ul>
+      <li>「排中律」在 Lean 裡是一個 <code>axiom</code>——
+      它是整個 181 行檔案中<strong>唯一</strong>的公理；</li>
+      <li>「反證法」在 Lean 裡是一個定理，而且它的證明用了一個
+      <code>cases em p with</code>——把排中律<strong>拆開</strong>來看兩種情形；</li>
+      <li>「德摩根合取版需要排中律」這件事，在 Lean 裡是
+      <strong>顯式</strong>的：那個定理的證明裡出現了 <code>em (¬ p)</code>，
+      而析取版的定理裡沒有。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">最後一句</div>
+      <p>邏輯的價値不在於它能證明更多，而在於它能<strong>排除錯誤</strong>。
+      一本書如果能把「我確定這是對的」變成「這是機器檢查過的」，
+      它就從一種信任變成了一種<strong>保證</strong>。</p>
+    </div>
+  </div>
+</section>

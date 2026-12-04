@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　中點與外心 — 幾何學：從座標到定理</title>
+<meta name="description" content="阿波羅尼斯定理、Cramer 公式證明外心存在">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 8 章　中點與外心</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 中點 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">兩點的中點，是「一半距離」的那個點。</p>
+
+    <div class="box def">
+      <div class="hd">定義（中點）</div>
+      <p>$$M = \mathrm{midpoint}(p,q) = \tfrac12\,(p+q).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：中點的定義<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">midpoint</span> (p q : <span class="bi">Point</span>) : <span class="bi">Point</span> := <span class="bi">scale</span> (inv <span class="num">2</span>) (p + q)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$p - M = \tfrac12\,(p - q), \qquad M - q = \tfrac12\,(p-q).$$</p>
+      <p>也就是說，<strong>中點把線段對半分</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：中點把線段對半分<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">subP_midpoint_left</span> (p q : <span class="bi">Point</span>) :
+    <span class="bi">subP</span> p (<span class="bi">midpoint</span> p q) = <span class="bi">scale</span> (inv <span class="num">2</span>) (<span class="bi">subP</span> p q) := <span class="kw">by</span>
+  <span class="kw">show</span> (p.<span class="num">1</span> - inv <span class="num">2</span> * (p.<span class="num">1</span> + q.<span class="num">1</span>), p.<span class="num">2</span> - inv <span class="num">2</span> * (p.<span class="num">2</span> + q.<span class="num">2</span>))
+      = (inv <span class="num">2</span> * (p.<span class="num">1</span> - q.<span class="num">1</span>), inv <span class="num">2</span> * (p.<span class="num">2</span> - q.<span class="num">2</span>))
+  <span class="kw">have</span> hc : inv (<span class="num">2</span> : <span class="bi">Real</span>) + inv (<span class="num">2</span> : <span class="bi">Real</span>) = <span class="num">1</span> := inv_natCast_pair
+  congr <span class="num">1</span> &lt;;&gt; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「$2$」的處理</div>
+      <p>Lean 裡寫的是 $\mathrm{inv}\,2$ 而不是 $\frac12$，
+      因為 <code>2</code> 是 <code>natCast 2</code>。而「$1/2 + 1/2 = 1$」這件事
+      需要 <code>inv_natCast_pair</code>（第 2 章微積分書裡的 <code>Real.lean</code>）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 阿波羅尼斯定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">中線長公式：到兩端點的距離平方和，可以用中點表達。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（阿波羅尼斯定理 / 中線長公式）</div>
+      <p>設 $M$ 是 $AB$ 的中點，則對任何點 $P$：</p>
+      <div class="math-block">$$|PA|^2 + |PB|^2 = 2|PM|^2 + 2|AM|^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：阿波羅尼斯定理（中線長公式）<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">apollonius</span> (<span class="bi">P</span> <span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Point</span>) :
+    <span class="bi">distSq</span> <span class="bi">P</span> <span class="bi">A</span> + <span class="bi">distSq</span> <span class="bi">P</span> <span class="bi">B</span> = <span class="num">2</span> * <span class="bi">distSq</span> <span class="bi">P</span> (<span class="bi">midpoint</span> <span class="bi">A</span> <span class="bi">B</span>) + <span class="num">2</span> * <span class="bi">distSq</span> <span class="bi">A</span> (<span class="bi">midpoint</span> <span class="bi">A</span> <span class="bi">B</span>) := <span class="kw">by</span>
+  <span class="kw">show</span> sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) + (sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">B</span>.<span class="num">1</span>) + sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">B</span>.<span class="num">2</span>))
+    = <span class="num">2</span> * (sq (<span class="bi">P</span>.<span class="num">1</span> - inv <span class="num">2</span> * (<span class="bi">A</span>.<span class="num">1</span> + <span class="bi">B</span>.<span class="num">1</span>)) + sq (<span class="bi">P</span>.<span class="num">2</span> - inv <span class="num">2</span> * (<span class="bi">A</span>.<span class="num">2</span> + <span class="bi">B</span>.<span class="num">2</span>)))
+      + <span class="num">2</span> * (sq (<span class="bi">A</span>.<span class="num">1</span> - inv <span class="num">2</span> * (<span class="bi">A</span>.<span class="num">1</span> + <span class="bi">B</span>.<span class="num">1</span>)) + sq (<span class="bi">A</span>.<span class="num">2</span> - inv <span class="num">2</span> * (<span class="bi">A</span>.<span class="num">2</span> + <span class="bi">B</span>.<span class="num">2</span>)))
+  <span class="kw">have</span> h1 := <span class="bi">apollonius_coord</span> <span class="bi">P</span>.<span class="num">1</span> <span class="bi">A</span>.<span class="num">1</span> <span class="bi">B</span>.<span class="num">1</span> (inv <span class="num">2</span>) inv_natCast_pair
+  <span class="kw">have</span> h2 := <span class="bi">apollonius_coord</span> <span class="bi">P</span>.<span class="num">2</span> <span class="bi">A</span>.<span class="num">2</span> <span class="bi">B</span>.<span class="num">2</span> (inv <span class="num">2</span>) inv_natCast_pair
+  <span class="kw">have</span> e : sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) + (sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">B</span>.<span class="num">1</span>) + sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">B</span>.<span class="num">2</span>))
+      = (sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">P</span>.<span class="num">1</span> - <span class="bi">B</span>.<span class="num">1</span>)) + (sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) + sq (<span class="bi">P</span>.<span class="num">2</span> - <span class="bi">B</span>.<span class="num">2</span>)) := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e, h1, h2]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">等距點的形式</div>
+      <p>把 $A,B$ 換成「離 $P$ 等距的兩點 $A,B$」（即 $M$ 是 $AB$ 中點且 $|PA|=|PB|$），
+      阿波羅尼斯定理就給出</p>
+      <div class="math-block">$$|PA|^2 = |PM|^2 + |AM|^2.$$</div>
+      <p>這正是<strong>畢氏定理</strong>——所以 $P$ 在以 $AB$ 為直徑的圓上時，
+      $\angle APB$ 是直角。這就是第 9 章的塔利斯定理！</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>逐座標用一維的恆等式：若 $k+k=1$，則</p>
+    <div class="math-block">$$(x-a)^2 + (x-b)^2 = 2(x - k(a+b))^2 + 2(a - k(a+b))^2.$$</div>
+    <p>取 $k = 1/2$ 即得。</p>
+
+    <details class="lean">
+<summary>對照：阿波羅尼斯定理（逐座標）<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">apollonius_coord</span> (x a b k : <span class="bi">Real</span>) (hk : k + k = <span class="num">1</span>) :
+    sq (x - a) + sq (x - b) = <span class="num">2</span> * sq (x - k * (a + b)) + <span class="num">2</span> * sq (a - k * (a + b)) := <span class="kw">by</span>
+  <span class="kw">simp</span> only [sq]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 外心 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">每個非退化三角形都有一個外心。</p>
+
+    <div class="box def">
+      <div class="hd">定義（外心）</div>
+      <p>三角形 $ABC$ 的<strong>外心</strong>是到 $A,B,C$ <strong>等距</strong>的點 $O$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（外心存在）</div>
+      <p>若 $A,B,C$ <strong>不共線</strong>，則存在 $O$ 使</p>
+      <div class="math-block">$$|OA|^2 = |OB|^2 = |OC|^2.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：外心存在<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">circumcenter_exists</span> (<span class="bi">A</span> <span class="bi">B</span> <span class="bi">C</span> : <span class="bi">Point</span>) (h : ¬ <span class="bi">collinear</span> <span class="bi">A</span> <span class="bi">B</span> <span class="bi">C</span>) :
+    ∃ <span class="bi">O</span> : <span class="bi">Point</span>, <span class="bi">distSq</span> <span class="bi">O</span> <span class="bi">A</span> = <span class="bi">distSq</span> <span class="bi">O</span> <span class="bi">B</span> ∧ <span class="bi">distSq</span> <span class="bi">O</span> <span class="bi">A</span> = <span class="bi">distSq</span> <span class="bi">O</span> <span class="bi">C</span> := <span class="kw">by</span>
+  <span class="cm">-- 以 `u = B − A`、`v = C − A` 解 `u·Q = |u|²`、`v·Q = |v|²`（Cramer），取 `O = A + Q/2`</span>
+  <span class="kw">have</span> hD : (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) * (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) - (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) * (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) ≠ <span class="num">0</span> := h
+  obtain ⟨h1, h2⟩ := <span class="bi">Matrix</span>.cramer2 (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)
+    (sq (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) (sq (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) hD
+  generalize (sq (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) * (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)
+    - (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) * (sq (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) = <span class="bi">X</span> <span class="kw">at</span> h1 h2
+  generalize inv ((<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) * (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) - (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) * (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>)) = k <span class="kw">at</span> h1 h2
+  generalize (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) * (sq (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">C</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>))
+    - (sq (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) * (<span class="bi">C</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) = <span class="bi">Y</span> <span class="kw">at</span> h1 h2
+  <span class="kw">have</span> hc : inv (<span class="num">2</span> : <span class="bi">Real</span>) + inv (<span class="num">2</span> : <span class="bi">Real</span>) = <span class="num">1</span> := inv_natCast_pair
+  <span class="kw">refine</span> ⟨(<span class="bi">A</span>.<span class="num">1</span> + inv <span class="num">2</span> * (<span class="bi">X</span> * k), <span class="bi">A</span>.<span class="num">2</span> + inv <span class="num">2</span> * (<span class="bi">Y</span> * k)), ?_, ?_⟩
+  · <span class="kw">exact</span> <span class="bi">equidist_of_dot</span> <span class="bi">A</span> <span class="bi">B</span> _ _ (<span class="kw">by</span> grind)
+  · <span class="kw">exact</span> <span class="bi">equidist_of_dot</span> <span class="bi">A</span> <span class="bi">C</span> _ _ (<span class="kw">by</span> grind)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea：用 Cramer 公式解方程組</div>
+      <p>外心 $O$ 必須滿足兩個等距條件：</p>
+      <div class="math-block">$$|O-A|^2 = |O-B|^2, \qquad |O-A|^2 = |O-C|^2.$$</div>
+      <p>把 $|O-A|^2$ 展開，$O$ 的二次項會<strong>消去</strong>，剩下兩個<strong>一次</strong>方程：</p>
+      <div class="math-block">$$2(B-A)\cdot O = |B|^2 - |A|^2, \qquad 2(C-A)\cdot O = |C|^2 - |A|^2.$$</div>
+      <p>這是一個二元一次方程組，係數矩陣是
+      $\begin{pmatrix} B_1-A_1 &amp; B_2-A_2 \\ C_1-A_1 &amp; C_2-A_2\end{pmatrix}$。
+      它的行列式正是 $(B-A)\times(C-A)$——<strong>不共線</strong>保證行列式不為零，
+      所以 Cramer 公式適用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「不共線」是不可少的</div>
+      <p>若 $A,B,C$ 共線（例如都在水平線上），就不存在到三點等距的點——
+      除非三點重合。所以「不共線」正是「三角形非退化」的代數說法。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：由內積等式得到等距<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">equidist_of_dot</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Point</span>) (p1 p2 : <span class="bi">Real</span>)
+    (h : (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) * (p1 + p1) + (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>) * (p2 + p2) = sq (<span class="bi">B</span>.<span class="num">1</span> - <span class="bi">A</span>.<span class="num">1</span>) + sq (<span class="bi">B</span>.<span class="num">2</span> - <span class="bi">A</span>.<span class="num">2</span>)) :
+    <span class="bi">distSq</span> ((<span class="bi">A</span>.<span class="num">1</span> + p1, <span class="bi">A</span>.<span class="num">2</span> + p2) : <span class="bi">Point</span>) <span class="bi">A</span> = <span class="bi">distSq</span> ((<span class="bi">A</span>.<span class="num">1</span> + p1, <span class="bi">A</span>.<span class="num">2</span> + p2) : <span class="bi">Point</span>) <span class="bi">B</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">distSq</span>, sq] <span class="kw">at</span> h ⊢
+  grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>中點 $M = \frac12(p+q)$；$p - M = \frac12(p-q)$。</li>
+      <li><strong>阿波羅尼斯定理</strong>：$|PA|^2+|PB|^2 = 2|PM|^2 + 2|AM|^2$（$M$ 為中點）。</li>
+      <li>等距情形下它退化成畢氏定理——這是塔利斯定理的入口。</li>
+      <li><strong>外心存在</strong>：不共線 $\Rightarrow$ 存在到三頂點等距的點；
+      證明用 Cramer 公式解一次方程組，行列式正是外積。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>縮放與相似</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>塔利斯定理與圓</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html" class="active"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

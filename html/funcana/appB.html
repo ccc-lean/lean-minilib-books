@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>附錄 B　函數空間對照表 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="$C[a,b]$、$\ell^p$、$L^p$、$H^k$ 的比較">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">附錄 B　函數空間對照表</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="appB.html">附錄 B</a>
+  <a class="btn" href="appA.html">← 上章</a>
+  <a class="btn" href="appC.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>B.1 對照表 <span class="tag">速查</span></h2>
+  <div class="body">
+    <p class="lead">四類空間，四種「完备性」的來源。</p>
+
+    <div class="math-block">$$
+    \begin{array}{c|c|c|c}
+    \text{空間} & \text{向量結構} & \text{範數} & \text{完备?}\\ \hline
+    C[a,b] & \text{連續實函數} & \sup\text{-範數} & \text{否}\\
+    \ell^p & \text{數列} & (\sum|x_n|^p)^{1/p} & \text{是 }(p\ge1)\\
+    L^p & \text{可測函數(模零)} & (\int|f|^p)^{1/p} & \text{是 }(p\ge1)\\
+    H^k & \text{弱導數平方可積} & \|u\|_{H^k} & \text{是}
+    \end{array}$$</div>
+
+    <div class="box note">
+      <div class="hd">$C[a,b]$ 的問題</div>
+      <p>連續函數的極限可能不連續，所以 $C[a,b]$ <strong>不完备</strong>。
+      把它換成「連續函數的完备化」，就得到 $L^2[a,b]$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">MetricSp</span> (<span class="bi">X</span> : Type) <span class="kw">where</span>
+  <span class="bi">d</span> : <span class="bi">X</span> → <span class="bi">X</span> → <span class="bi">Real</span>
+  <span class="bi">d_self</span> : ∀ x, <span class="bi">d</span> x x = <span class="num">0</span>
+  <span class="bi">d_comm</span> : ∀ x y, <span class="bi">d</span> x y = <span class="bi">d</span> y x
+  <span class="bi">d_tri</span> : ∀ x y z, <span class="bi">d</span> x z ≤ <span class="bi">d</span> x y + <span class="bi">d</span> y z</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">NormedVS</span> (<span class="bi">V</span> : Type) <span class="kw">where</span>
+  <span class="bi">add</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">zero</span> : <span class="bi">V</span>
+  <span class="bi">neg</span> : <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">smul</span> : <span class="bi">Real</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">norm</span> : <span class="bi">V</span> → <span class="bi">Real</span>
+  <span class="bi">add_assoc</span> : ∀ u v w, <span class="bi">add</span> (<span class="bi">add</span> u v) w = <span class="bi">add</span> u (<span class="bi">add</span> v w)
+  <span class="bi">add_comm</span> : ∀ u v, <span class="bi">add</span> u v = <span class="bi">add</span> v u
+  <span class="bi">add_zero</span> : ∀ u, <span class="bi">add</span> u <span class="bi">zero</span> = u
+  <span class="bi">add_neg</span> : ∀ u, <span class="bi">add</span> u (<span class="bi">neg</span> u) = <span class="bi">zero</span>
+  <span class="bi">smul_add</span> : ∀ (c : <span class="bi">Real</span>) u v, <span class="bi">smul</span> c (<span class="bi">add</span> u v) = <span class="bi">add</span> (<span class="bi">smul</span> c u) (<span class="bi">smul</span> c v)
+  <span class="bi">add_smul</span> : ∀ (c d : <span class="bi">Real</span>) u, <span class="bi">smul</span> (c + d) u = <span class="bi">add</span> (<span class="bi">smul</span> c u) (<span class="bi">smul</span> d u)
+  <span class="bi">mul_smul</span> : ∀ (c d : <span class="bi">Real</span>) u, <span class="bi">smul</span> (c * d) u = <span class="bi">smul</span> c (<span class="bi">smul</span> d u)
+  <span class="bi">one_smul</span> : ∀ u, <span class="bi">smul</span> <span class="num">1</span> u = u
+  <span class="bi">norm_nonneg</span> : ∀ u, <span class="num">0</span> ≤ <span class="bi">norm</span> u
+  <span class="bi">norm_eq_zero</span> : ∀ u, <span class="bi">norm</span> u = <span class="num">0</span> → u = <span class="bi">zero</span>
+  <span class="bi">norm_smul</span> : ∀ (c : <span class="bi">Real</span>) u, <span class="bi">norm</span> (<span class="bi">smul</span> c u) = <span class="bi">LinearOrderedField</span>.abs c * <span class="bi">norm</span> u
+  <span class="bi">norm_add</span> : ∀ u v, <span class="bi">norm</span> (<span class="bi">add</span> u v) ≤ <span class="bi">norm</span> u + <span class="bi">norm</span> v</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">realNormed</span> : <span class="bi">NormedVS</span> <span class="bi">Real</span> <span class="kw">where</span>
+  <span class="bi">add</span> := <span class="kw">fun</span> a b =&gt; a + b
+  <span class="bi">zero</span> := <span class="num">0</span>
+  <span class="bi">neg</span> := <span class="kw">fun</span> a =&gt; -a
+  <span class="bi">smul</span> := <span class="kw">fun</span> c a =&gt; c * a
+  <span class="bi">norm</span> := <span class="bi">LinearOrderedField</span>.abs
+  <span class="bi">add_assoc</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_zero</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_neg</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">smul_add</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">mul_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">one_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">norm_nonneg</span> := abs_nonneg
+  <span class="bi">norm_eq_zero</span> := <span class="kw">fun</span> u h =&gt; <span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="bi">norm_smul</span> := <span class="kw">fun</span> c u =&gt; <span class="bi">LinearOrderedField</span>.abs_mul c u
+  <span class="bi">norm_add</span> := <span class="kw">fun</span> u v =&gt; abs_triangle u v</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">real_complete</span> : <span class="bi">NormedVS</span>.<span class="bi">Complete</span> <span class="bi">Real</span> := <span class="kw">fun</span> u hu =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> hc : <span class="bi">IsCauchy</span> u := <span class="kw">fun</span> ε hε =&gt; hu ε hε
+  obtain ⟨<span class="bi">L</span>, hL⟩ := cauchy_iff.mp hc
+  <span class="kw">exact</span> ⟨<span class="bi">L</span>, <span class="kw">fun</span> ε hε =&gt; hL ε hε⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">$H^k$（Sobolev 空間）初探</div>
+      <p>$$H^k(\Omega)=\Bigl\{u\in L^2(\Omega):\ \text{$u$ 的 $k$ 階弱導數都在 }L^2(\Omega)\Bigr\}.$$</p>
+      <p>它是 Hilbert 空間（內積由所有低階導數的 $L^2$ 內積給出），
+      是第 12.1 節弱解的天然舞臺。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">InnerVS</span> (<span class="bi">V</span> : Type) <span class="kw">where</span>
+  <span class="bi">add</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">zero</span> : <span class="bi">V</span>
+  <span class="bi">smul</span> : <span class="bi">Real</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">inner</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">Real</span>
+  <span class="bi">add_assoc</span> : ∀ u v w, <span class="bi">add</span> (<span class="bi">add</span> u v) w = <span class="bi">add</span> u (<span class="bi">add</span> v w)
+  <span class="bi">add_comm</span> : ∀ u v, <span class="bi">add</span> u v = <span class="bi">add</span> v u
+  <span class="bi">add_zero</span> : ∀ u, <span class="bi">add</span> u <span class="bi">zero</span> = u
+  <span class="bi">inner_comm</span> : ∀ u v, <span class="bi">inner</span> u v = <span class="bi">inner</span> v u
+  <span class="bi">inner_add_left</span> : ∀ u v w, <span class="bi">inner</span> (<span class="bi">add</span> u v) w = <span class="bi">inner</span> u w + <span class="bi">inner</span> v w
+  <span class="bi">inner_smul_left</span> : ∀ (c : <span class="bi">Real</span>) u v, <span class="bi">inner</span> (<span class="bi">smul</span> c u) v = c * <span class="bi">inner</span> u v
+  <span class="bi">inner_self_nonneg</span> : ∀ u, <span class="num">0</span> ≤ <span class="bi">inner</span> u u</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">realInner</span> : <span class="bi">InnerVS</span> <span class="bi">Real</span> <span class="kw">where</span>
+  <span class="bi">add</span> := <span class="kw">fun</span> a b =&gt; a + b
+  <span class="bi">zero</span> := <span class="num">0</span>
+  <span class="bi">smul</span> := <span class="kw">fun</span> c a =&gt; c * a
+  <span class="bi">inner</span> := <span class="kw">fun</span> a b =&gt; a * b
+  <span class="bi">add_assoc</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_zero</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_add_left</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_smul_left</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">inner_self_nonneg</span> := <span class="kw">fun</span> u =&gt; sq_nonneg u</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Hilbert.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">HilbertVS</span> (<span class="bi">V</span> : Type) extends <span class="bi">NormedVS</span> <span class="bi">V</span> <span class="kw">where</span>
+  <span class="bi">inner</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">Real</span>
+  <span class="bi">inner_comm</span> : ∀ u v, <span class="bi">inner</span> u v = <span class="bi">inner</span> v u
+  <span class="bi">inner_add_left</span> : ∀ u v w, <span class="bi">inner</span> (add u v) w = <span class="bi">inner</span> u w + <span class="bi">inner</span> v w
+  <span class="bi">inner_smul_left</span> : ∀ (c : <span class="bi">Real</span>) u v, <span class="bi">inner</span> (smul c u) v = c * <span class="bi">inner</span> u v
+  <span class="bi">inner_self</span> : ∀ u, <span class="bi">inner</span> u u = norm u * norm u</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">CFun</span> : Type := {f : <span class="bi">Real</span> → <span class="bi">Real</span> // ∀ x, <span class="bi">ContinuousAt</span> f x}</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/FourierBessel.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">cfunInner</span> : <span class="bi">InnerVS</span> <span class="bi">CFun</span> <span class="kw">where</span>
+  add f g := ⟨<span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x + g.<span class="num">1</span> x, <span class="kw">fun</span> x =&gt; continuousAt_add (f.<span class="num">2</span> x) (g.<span class="num">2</span> x)⟩
+  <span class="bi">zero</span> := ⟨<span class="kw">fun</span> _ =&gt; <span class="num">0</span>, <span class="kw">fun</span> x =&gt; continuousAt_const <span class="num">0</span> x⟩
+  smul c f := ⟨<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x, <span class="kw">fun</span> x =&gt; continuousAt_const_mul c (f.<span class="num">2</span> x)⟩
+  inner f g := integral (<span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="num">0</span> (pi + pi)
+  add_assoc _ _ _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  add_comm _ _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  add_zero _ := <span class="bi">CFun</span>.ext <span class="kw">fun</span> _ =&gt; <span class="kw">by</span> grind
+  inner_comm f g := <span class="kw">by</span> congr <span class="num">1</span>; funext x; <span class="kw">exact</span> <span class="bi">CommRing</span>.mul_comm _ _
+  inner_add_left f g h := <span class="kw">by</span>
+    <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; (f.<span class="num">1</span> x + g.<span class="num">1</span> x) * h.<span class="num">1</span> x) <span class="num">0</span> (pi + pi) = _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; (f.<span class="num">1</span> x + g.<span class="num">1</span> x) * h.<span class="num">1</span> x) = <span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * h.<span class="num">1</span> x + g.<span class="num">1</span> x * h.<span class="num">1</span> x <span class="kw">from</span>
+      funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind]
+    <span class="kw">exact</span> integral_add two_pi_nonneg (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> h _ _))
+      (continuousOn_mul (<span class="bi">cfun_on</span> g _ _) (<span class="bi">cfun_on</span> h _ _))
+  inner_smul_left c f g := <span class="kw">by</span>
+    <span class="kw">show</span> integral (<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="num">0</span> (pi + pi) = _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="kw">fun</span> x =&gt; c * f.<span class="num">1</span> x * g.<span class="num">1</span> x) = <span class="kw">fun</span> x =&gt; c * (f.<span class="num">1</span> x * g.<span class="num">1</span> x) <span class="kw">from</span> funext <span class="kw">fun</span> x =&gt; <span class="kw">by</span> grind]
+    <span class="kw">exact</span> integral_const_mul c two_pi_nonneg (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> g _ _))
+  inner_self_nonneg f := <span class="kw">by</span>
+    <span class="kw">have</span> := integral_mono (f := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>)) (g := <span class="kw">fun</span> x =&gt; f.<span class="num">1</span> x * f.<span class="num">1</span> x) two_pi_nonneg
+      (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const <span class="num">0</span> x) (continuousOn_mul (<span class="bi">cfun_on</span> f _ _) (<span class="bi">cfun_on</span> f _ _))
+      (<span class="kw">fun</span> x _ _ =&gt; sq_nonneg _)
+    <span class="kw">rw</span> [integral_const, zero_mul] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+
+<span class="kw">attribute</span> [local <span class="kw">instance</span>] <span class="bi">Classical</span>.propDecidable</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">從範數到內積</div>
+      <p>Hilbert 空間比 Banach 空間多了一個「角度」；
+      範數在兩者都有。兩者的關係：內積決定範數，
+      但範數一般<strong>不</strong>決定內積（平行四邊形法則是分水嶺）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">norm_neg</span> (u : <span class="bi">V</span>) : <span class="bi">norm</span> (<span class="bi">neg</span> u) = <span class="bi">norm</span> u := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">neg_eq_smul</span>, <span class="bi">norm_smul</span>, <span class="kw">show</span> <span class="bi">LinearOrderedField</span>.abs (-<span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> <span class="kw">by</span>
+    <span class="kw">rw</span> [abs_neg]; <span class="kw">exact</span> abs_of_nonneg (le_of_lt zero_lt_one), one_mul]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bessel</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, <span class="bi">inner</span> (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) (n : Nat) :
+    partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n ≤ <span class="bi">inner</span> u u := <span class="kw">by</span>
+  obtain ⟨p, hp⟩ : ∃ p, p = <span class="bi">lsum</span> (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i)) e n := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="cm">-- `⟨p, eᵢ⟩ = ⟨u, eᵢ⟩`（`i &lt; n`）</span>
+  <span class="kw">have</span> hpe : ∀ i, i &lt; n → <span class="bi">inner</span> p (e i) = <span class="bi">inner</span> u (e i) := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">have</span> : (<span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * <span class="bi">inner</span> (e j) (e i)) = <span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) := <span class="kw">by</span>
+      funext j; <span class="kw">rw</span> [horth]; by_cases h : j = i
+      · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h.symm]
+      · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="kw">fun</span> e =&gt; h e.symm)]
+    <span class="kw">rw</span> [<span class="kw">this</span>, <span class="bi">kronecker_sum</span>, ite_eq_left hi]
+  <span class="kw">have</span> hup : <span class="bi">inner</span> u p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">inner_comm</span>, hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">inner_comm</span>]
+  <span class="kw">have</span> hpp : <span class="bi">inner</span> p p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    conv =&gt; lhs; <span class="kw">rw</span> [hp]
+    <span class="kw">rw</span> [<span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span> <span class="kw">rw</span> [← hp, <span class="bi">inner_comm</span> (e i), hpe i hi]
+  <span class="kw">have</span> h0 := <span class="bi">inner_self_nonneg</span> (<span class="bi">add</span> u (<span class="bi">smul</span> (-<span class="num">1</span>) p))
+  <span class="kw">rw</span> [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_right</span>,
+    <span class="bi">inner_smul_right</span>, <span class="bi">inner_comm</span> p u, hup, hpp] <span class="kw">at</span> h0
+  grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>B.2 本書的主要定理速查 <span class="tag">速查</span></h2>
+  <div class="body">
+    <div class="math-block">$$
+    \begin{array}{c|l}
+    \text{章} & \text{核心定理}\\ \hline
+    2 & \text{Carathéodory 定理；}\lambda((p,q])=q-p\\
+    3 & \text{積分的 Cauchy–Schwarz；Riesz–Fischer}\\
+    4 & \text{序列緊緻}\Rightarrow\text{完备；Heine–Borel}\\
+    5 & \text{算子範數；有界線性算子空間完备}\\
+    6 & \text{Baire；一致有界；開映射；Banach 不動點}\\
+    7 & \text{Cauchy–Schwarz；平行四邊形；最近點存在}\\
+    8 & \text{正交投影；Riesz 表示；Parseval}\\
+    10 & \text{三角系正交；Bessel；Riemann–Lebesgue}\\
+    12 & \text{MCT；DCT；Hölder；變分原理}
+    \end{array}$$</div>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="appA.html"><span class="lbl">← 附錄 A</span>集合論與點集拓撲</a>
+<a class="next" href="appC.html"><span class="lbl">附錄 C →</span>習題提示與解答</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html" class="active"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,152 @@
+<section class="sec" id="s1">
+  <h2>3.1 環的九條公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩個運算，彼此相容。</p>
+
+    <div class="box def">
+      <div class="hd">定義（環）</div>
+      <p>一個環 $R$ 有：</p>
+      <ul style="margin:.3rem 0 0">
+        <li><strong>加法</strong>：$+ : R\times R \to R$，有零元 $0$ 與負元 $-a$；</li>
+        <li><strong>乘法</strong>：$\cdot : R\times R \to R$，有一元 $1$；</li>
+        <li>加法<strong>交換、結合</strong>，$a + 0 = a$，$(-a)+a = 0$；</li>
+        <li>乘法<strong>結合</strong>，$1\cdot a = a = a\cdot 1$；</li>
+        <li><strong>分配律</strong>：$a(b+c) = ab+ac$，$(a+b)c = ac+bc$；</li>
+        <li>$0 \ne 1$。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">三個容易被忽略的重點</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>環的加法一定是群</strong>（有零、有負元、可消去）。這是「環 = 加法群 + 乘法幺半群」的來源。</li>
+        <li><strong>乘法不一定交換</strong>——那是「交換環」。</li>
+        <li><strong>$0 \ne 1$ 是必要的</strong>：否則整個環退化成一元素集合。</li>
+      </ol>
+    </div>
+
+    {{lean:alg_ring|對照：環的九條公理}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 減法是定義出來的 <span class="tag">關鍵</span></h2>
+  <div class="body">
+    <p class="lead">$a - b$ 不是公理，是「加負元」的別名。</p>
+
+    <div class="box def">
+      <div class="hd">定義（減法）</div>
+      <p>$$a - b \;:=\; a + (-b).$$</div>
+    </div>
+
+    {{lean:alg_sub_eq_add_neg|對照：減法的定義}}
+
+    <div class="box note">
+      <div class="hd">這不是吹毛求疵</div>
+      <p>因為「減法」在環裡<strong>不滿足</strong>某些我們熟悉的性質。例如：</p>
+      <div class="math-block">$$a - (b - c) \;\ne\; (a - b) - c \quad\text{一般而言。}$$</div>
+      <p>而 $a - (b - c) = a - b + c$。減法的行為要小心。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 負元的存在與唯一 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">每個元素的加法反元素唯一。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $b + a = 0$，則 $b = -a$（唯一）。</p>
+    </div>
+
+    <p>證明的 idea：$b = b + 0 = b + (a + (-a)) = (b+a) + (-a) = 0 + (-a) = -a$。</p>
+
+    {{lean:alg_neg_unique|對照：負元唯一}}
+
+    <div class="box thm">
+      <div class="hd">推論（對合）</div>
+      <p>$-(-a) = a$。</p>
+    </div>
+
+    {{lean:alg_neg_neg|對照：負元的對合}}
+
+    <div class="box thm">
+      <div class="hd">定理（負元與加法相容）</div>
+      <p>$-(a+b) = (-a) + (-b)$。</p>
+    </div>
+
+    {{lean:alg_neg_add|對照：負元與加法相容}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 減法的消去律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">有了負元，加法可以「約掉」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$(a+b)-b = a$，$(a-b)+b = a$，$a-b = 0 \Rightarrow a = b$。</p>
+    </div>
+
+    {{lean:alg_sub_add_cancel|對照：減去的消去律}}
+
+    {{lean:alg_sub_eq_zero|對照：差為零則相等}}
+
+    <div class="box note">
+      <div class="hd">環裡的「取消」與群裡的一樣</div>
+      <p>第 2 章說群有消去律；環的<strong>加法</strong>部分就是一個群，所以同樣有消去律。
+      這就是為什麼可以放心地在環裡「移項」：$a + b = a + c \Rightarrow b = c$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 分配律的後果 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">分配律把加法與乘法接在一起。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$a\cdot(b - c) = a\cdot b - a\cdot c, \qquad (a-b)\cdot c = a\cdot c - b\cdot c.$$</p>
+    </div>
+
+    <p>證明的 idea：把減法換成「加負元」，再用分配律，最後把負的乘積提出來。</p>
+
+    <div class="box ex">
+      <div class="hd">一個容易搞錯的地方</div>
+      <p>在<strong>一般環</strong>裡，$(-a)\cdot b$ 與 $-(a\cdot b)$ 相等，
+      但這需要<strong>加法可交換</strong>（因為 $-a + b$ 和 $b + (-a)$ 不同）。</p>
+      <p>所以本庫把 <code>neg_mul</code> 放在 <code>CommRing</code> 那一層，
+      而不是 <code>Ring</code>——這是形式化比教科書更精確的地方。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（平方不對稱）</div>
+      <p>在一般環裡，$(a+b)^2 = a^2 + ba + ab + b^2$——中間兩項<strong>順序不同</strong>。</p>
+    </div>
+
+    {{lean:alg_sq_add|對照：平方展開（一般環）}}
+
+    <div class="box note">
+      <div class="hd">在交換環裡就對稱了</div>
+      <p>如果乘法可交換，$ba = ab$，於是 $(a+b)^2 = a^2 + 2ab + b^2$——
+      這裡的 $2ab$ 就是 $(1+1)\cdot ab$。</p>
+      <p>第 5 章的求根公式會用這個形式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>3.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>環 = 加法群 + 乘法幺半群 + 分配律；$0 \ne 1$；乘法未必交換。</li>
+      <li><strong>減法是定義</strong>：$a-b := a+(-b)$。</li>
+      <li>負元唯一、$-(-a)=a$、$-(a+b) = -a + (-b)$。</li>
+      <li>$(a+b)-b = a$、$(a-b)+b = a$、$a-b=0 \Rightarrow a=b$。</li>
+      <li>一般環裡 $(a+b)^2 = a^2+ba+ab+b^2$（<strong>不對稱</strong>）；交換環裡才對稱。</li>
+    </ul>
+  </div>
+</section>

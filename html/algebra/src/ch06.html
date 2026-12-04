@@ -1,0 +1,151 @@
+<section class="sec" id="s1">
+  <h2>6.1 同態：結構的映射 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「保持運算的函數」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（群同態）</div>
+      <p>$\varphi : G \to H$ 是同態，若對所有 $a, b \in G$：</p>
+      <div class="math-block">$$\varphi(a\cdot b) = \varphi(a)\cdot\varphi(b).$$</div>
+    </div>
+
+    {{lean:ghom_ishom|對照：群同態的定義}}
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$\mathbb{Z} \to \mathbb{Z}/n\mathbb{Z}$：$k \mapsto [k]$。</li>
+        <li>$(\mathbb{Z}/n\mathbb{Z})^\times \to (\mathbb{Z}/n\mathbb{Z})^\times$：$x\mapsto x^{-1}$。</li>
+        <li>任意群 $G \to \{1\}$：$g \mapsto 1$（平凡同態）。</li>
+        <li>矩陣群 $\mathrm{GL}_n(\mathbb{R}) \to \mathbb{R}^\times$：$A \mapsto \det A$。</li>
+      </ul>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（同態的性質）</div>
+      <p>若 $\varphi$ 是同態，則</p>
+      <div class="math-block">$$\varphi(1) = 1, \qquad \varphi(a^{-1}) = \varphi(a)^{-1}.$$</p>
+    </div>
+
+    {{lean:ghom_hom_one|對照：同態保持單位元}}
+
+    {{lean:ghom_hom_inv|對照：同態保持反元素}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>$\varphi(1) = \varphi(1\cdot1) = \varphi(1)\cdot\varphi(1)$，
+      兩邊消去 $\varphi(1)$ 得 $\varphi(1)=1$。</p>
+      <p>$\varphi(a)\cdot\varphi(a^{-1}) = \varphi(a\cdot a^{-1}) = \varphi(1) = 1$，
+      所以 $\varphi(a^{-1})$ 就是 $\varphi(a)$ 的反元素（由第 2 章的唯一性）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 核與像 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">同態把群「壓扁」了；核是「被壓掉的部分」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$\ker\varphi = \{\,a \in G \mid \varphi(a) = 1\,\}$（被送到單位元的元素）。</p>
+      <p>$\mathrm{range}\,\varphi = \{\,\varphi(a) \mid a \in G\,\}$（被取到的元素）。</p>
+    </div>
+
+    {{lean:ghom_ker|對照：核的定義}}
+
+    {{lean:ghom_range|對照：像的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>核是子群，像是子群。</p>
+    </div>
+
+    {{lean:ghom_ker_isSubgroup|對照：核是子群}}
+
+    {{lean:ghom_range_isSubgroup|對照：像是子群}}
+
+    <div class="box note">
+      <div class="hd">一句話的直覺</div>
+      <p>$\ker\varphi$ 是「被丟掉的部分」，$\mathrm{range}\,\varphi$ 是「剩下的部分」。
+      而且 $\mathrm{range}\,\varphi \cong G/\ker\varphi$（第 8 章的第一同型定理）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 單射 ⇔ 核平凡 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">同態沒有「壓掉任何東西」，就一定是單射。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $\varphi$ 是同態，則</p>
+      <div class="math-block">$$\varphi \text{ 是單射} \;\Longleftrightarrow\; \ker\varphi = \{1\}.$$</div>
+    </div>
+
+    <p>證明的 idea：</p>
+    <ul style="margin:.3rem 0">
+      <li>（$\Rightarrow$）若 $\varphi(a) = 1$，則 $\varphi(a) = \varphi(1)$，由單射得 $a = 1$。</li>
+      <li>（$\Leftarrow$）若 $\varphi(a) = \varphi(b)$，則 $\varphi(a)\cdot\varphi(b^{-1}) = 1$，
+      即 $\varphi(ab^{-1}) = 1$，故 $ab^{-1} \in \ker\varphi = \{1\}$，所以 $a = b$。</li>
+    </ul>
+
+    {{lean:ghom_injective_iff_ker|對照：單射 ⇔ 核平凡}}
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理是關鍵</div>
+      <p>因為它把「函數的性質」（單射）和「集合的性質」（核只有單位元）掛上鉤。
+      集合比較容易研究——例如「$\ker\varphi$ 的大小」直接給出
+      「$G$ 有多少個元素被壓掉」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 子群 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">群內部的小群。</p>
+
+    <div class="box def">
+      <div class="hd">定義（子群）</div>
+      <p>$S \subseteq G$ 是子群，若：$1 \in S$；若 $a,b\in S$ 則 $ab\in S$；若 $a \in S$ 則 $a^{-1}\in S$。</p>
+    </div>
+
+    {{lean:ghom_issubgroup|對照：子群的定義}}
+
+    <div class="box note">
+      <div class="hd">子群的兩個極端</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>平凡子群</strong>：$\{1\}$ 與 $G$ 本身。</li>
+        <li><strong>真子群</strong>：$\{1\} \subsetneq H \subsetneq G$。</li>
+      </ul>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（子群的交）</div>
+      <p>兩個子群的交還是子群。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">最重要的例子</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$(\mathbb{Z}, +)$ 的子群：$n\mathbb{Z}$（$n \ge 0$）。</li>
+        <li>$\mathrm{GL}_n(\mathbb{R})$ 的子群：上三角矩陣矩陣。</li>
+        <li>$\mathbb{R}^\times$（非零實數乘乘法）的子群：$\{\pm1\}$、$\mathbb{R}_{>0}$。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>同態 = 保持乘法：$\varphi(ab) = \varphi(a)\varphi(b)$；推出 $\varphi(1)=1$、$\varphi(a^{-1})=\varphi(a)^{-1}$。</li>
+      <li><strong>核</strong>（映到 $1$ 的元素）與<strong>像</strong>（被取到的元素）都是子群。</li>
+      <li><strong>單射 ⇔ 核平凡</strong>——把函數性質換成集合性質。</li>
+      <li>子群：含 $1$、對乘法封閉、對取反封閉；子群的交仍是子群。</li>
+    </ul>
+  </div>
+</section>

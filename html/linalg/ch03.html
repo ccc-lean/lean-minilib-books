@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　追蹤 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="對角線之和、循環性、不依賴基底的不變量">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 3 章　追蹤</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 追蹤 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">對角線元素的和。</p>
+
+    <div class="box def">
+      <div class="hd">定義（追蹤）</div>
+      <p>$$\mathrm{tr}(A) = \sum_{i&lt;n} A_{ii}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：追蹤的定義<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">trace</span> (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">R</span> := <span class="bi">sumFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">A</span> i i)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{tr}(A+B) = \mathrm{tr}(A)+\mathrm{tr}(B), \qquad
+      \mathrm{tr}(cA) = c\,\mathrm{tr}(A), \qquad
+      \mathrm{tr}(A^T) = \mathrm{tr}(A).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：追蹤對加法的性質<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">trace_add</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">trace</span> (<span class="bi">A</span> + <span class="bi">B</span>) = <span class="bi">trace</span> <span class="bi">A</span> + <span class="bi">trace</span> <span class="bi">B</span> := <span class="bi">sumFin_add</span> n _ _</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：追蹤對純量倍的性質<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">trace_smul</span> (c : <span class="bi">R</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">trace</span> (<span class="bi">smul</span> c <span class="bi">A</span>) = c * <span class="bi">trace</span> <span class="bi">A</span> :=
+  (<span class="bi">mul_sumFin</span> n c _).symm</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：tr(Aᵀ) = tr(A)<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">trace_transpose</span> (<span class="bi">A</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">trace</span> (<span class="bi">transpose</span> <span class="bi">A</span>) = <span class="bi">trace</span> <span class="bi">A</span> := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">$\mathrm{tr}(A^T) = \mathrm{tr}(A)$ 為什麼是顯然的</div>
+      <p>因為 $\mathrm{tr}(A^T) = \sum_i (A^T)_{ii} = \sum_i A_{ii} = \mathrm{tr}(A)$——
+      轉置只是把對角線上的元素重新排順序。</p>
+      <p>所以在 Lean 裡這個定理是 <code>rfl</code>（可判定的等式）——一行就完。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 追蹤的循環性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（循環性）</div>
+      <p>$$\mathrm{tr}(AB) = \mathrm{tr}(BA).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：追蹤的循環性<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">trace_mul_comm</span> (<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Mat</span> n <span class="bi">R</span>) : <span class="bi">trace</span> (<span class="bi">A</span> * <span class="bi">B</span>) = <span class="bi">trace</span> (<span class="bi">B</span> * <span class="bi">A</span>) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">sumFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">sumFin</span> n (<span class="kw">fun</span> k =&gt; <span class="bi">A</span> i k * <span class="bi">B</span> k i))
+    = <span class="bi">sumFin</span> n (<span class="kw">fun</span> k =&gt; <span class="bi">sumFin</span> n (<span class="kw">fun</span> i =&gt; <span class="bi">B</span> k i * <span class="bi">A</span> i k))
+  <span class="kw">rw</span> [<span class="bi">sumFin_comm</span>]
+  <span class="kw">apply</span> <span class="bi">sumFin_congr</span>; <span class="kw">intro</span> k
+  <span class="kw">apply</span> <span class="bi">sumFin_congr</span>; <span class="kw">intro</span> i
+  <span class="kw">exact</span> mul_comm _ _</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>寫出兩邊：</p>
+    <div class="math-block">$$
+  \mathrm{tr}(AB) = \sum_i (AB)_{ii} = \sum_i\sum_k A_{ik}B_{ki},
+  $$</div>
+    <p>而</p>
+    <div class="math-block">$$
+  \mathrm{tr}(BA) = \sum_k (BA)_{kk} = \sum_k\sum_i B_{ki}A_{ik}.
+  $$</div>
+    <p>只差<strong>求和順序</strong>與<strong>純量乘法交換</strong>。</p>
+
+    <div class="box note">
+      <div class="hd">這是全章最有用的定理</div>
+      <p>它讓你<strong>把乘積循環</strong>而不改變追蹤。用途包括：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>證明 $\mathrm{tr}(AB)=\mathrm{tr}(BA)$ 蘊含「若 $AB=I$ 則 $BA=I$」；</li>
+        <li>計算 $\mathrm{tr}(A^k)$（特徵多項式的常數項，第 10 章）；</li>
+        <li>在任何地方把 $\mathrm{tr}(A_1\cdots A_k)$ 改成 $\mathrm{tr}(A_2\cdots A_kA_1)$。</li>
+      </ul>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$AB = I$ 蘊含 $BA = I$</div>
+      <p>若 $AB = I$，則 $\mathrm{tr}(AB) = \mathrm{tr}(I) = n$，
+      所以 $\mathrm{tr}(BA) = n = \mathrm{tr}(I)$。</p>
+      <p>（這還不完整——追蹤相等不蘊含矩陣相等。但加上「$BA$ 與 $I$ 有相同的特徵多項式」就完整了。
+      本庫在 <code>Adjugate.lean</code> 裡用<strong>更直接</strong>的方法：
+      $\det A\ne 0$ 時用伴隨矩陣直接構造反矩陣。）</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 追蹤的用處 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">為什麼追蹤重要</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>它不依賴於基底</strong>——雖然「對角線」依賴基底，但 $\mathrm{tr}$ 不變
+        （相似變換下 $\mathrm{tr}(P^{-1}AP) = \mathrm{tr}(A)$）。</li>
+        <li>它是<strong>特徵多項式</strong>的線性項係數（第 10 章）。</li>
+        <li>它是<strong>微分</strong>的入口：$\frac{d}{dt}\mathrm{tr}(e^{tA}) = \mathrm{tr}(Ae^{tA})$
+        ——這是量子力學裡的核心公式。</li>
+      </ol>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">小例子：$2\times2$ 的追蹤與 Cayley–Hamilton</div>
+      <p>對 $2\times2$ 矩陣 $A$，Cayley–Hamilton 定理說：</p>
+      <div class="math-block">$$A^2 - \mathrm{tr}(A)\,A + \det(A)\,I = 0.$$</div>
+      <p>這正好是「$A$ 滿足一個二次方程」。而二次方程的根是特徵值——
+      所以 $2\times2$ 矩陣的兩個特徵值之和是 $\mathrm{tr}(A)$、積是 $\det(A)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Cayley–Hamilton 定理（2×2）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cayley_hamilton2</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">A</span> * <span class="bi">A</span> + <span class="bi">smul</span> (<span class="bi">det2</span> <span class="bi">A</span>) <span class="bi">one</span> = <span class="bi">smul</span> (<span class="bi">trace</span> <span class="bi">A</span>) <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">ext</span>; <span class="kw">intro</span> i j
+  <span class="kw">rw</span> [<span class="bi">add_apply</span>, <span class="bi">mul_apply</span>, <span class="bi">sumFin_two</span>]
+  <span class="kw">show</span> _ + <span class="bi">det2</span> <span class="bi">A</span> * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) = <span class="bi">sumFin</span> <span class="num">2</span> (<span class="kw">fun</span> k =&gt; <span class="bi">A</span> k k) * <span class="bi">A</span> i j
+  <span class="kw">rw</span> [<span class="bi">sumFin_two</span>]
+  rcases <span class="bi">fin2_cases</span> i <span class="kw">with</span> <span class="kw">rfl</span> | <span class="kw">rfl</span> &lt;;&gt; rcases <span class="bi">fin2_cases</span> j <span class="kw">with</span> <span class="kw">rfl</span> | <span class="kw">rfl</span> &lt;;&gt;
+    <span class="kw">simp</span> [<span class="bi">det2</span>] &lt;;&gt; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個 2×2 版本是全書的預告</div>
+      <p>本庫在 <code>Matrix.lean</code> 裡先給了 $2\times2$ 的特例（可以手算），
+      在 <code>CayleyHamilton.lean</code> 裡才給出一般 $n$ 的版本（第 11 章）。</p>
+      <p>這是一個很好的教學安排：先看特例，再看一般。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>追蹤</strong> = 對角線元素之和。</li>
+      <li>追蹤對加法、純量倍、轉置都有簡單的性質。</li>
+      <li><strong>循環性</strong> $\mathrm{tr}(AB)=\mathrm{tr}(BA)$：靠更換求和順序。</li>
+      <li>追蹤是<strong>不依賴基底</strong>的不變量，也是特徵多項式的線性項係數。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>矩陣的代數律</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>行列式：Laplace 展開</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html" class="active"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　Knaster–Tarski 不動點定理 — 集合論：從集合代數到 Cantor 定理</title>
+<meta name="description" content="單調映射、最小不動點、不動點的存在性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">集合論：從集合代數到 Cantor 定理</a></h1>
+  <span class="sub">第 6 章　Knaster–Tarski 不動點定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 單調映射與最小不動點 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「集合上的迭代」總會停下來——如果映射是單調的。</p>
+
+    <div class="box def">
+      <div class="hd">定義（單調）</div>
+      <p>$F:\mathcal{P}(\alpha)\to\mathcal{P}(\alpha)$ 是<strong>單調</strong>的，若</p>
+      <div class="math-block">$$s\subseteq t\Rightarrow F(s)\subseteq F(t).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：單調的定義<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Monotone</span> (<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α) : Prop := ∀ s t, s ⊆ t → <span class="bi">F</span> s ⊆ <span class="bi">F</span> t</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：SetTheory.lean 的檔頭<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">SetTheory</span>
+
+集合論的經典結果。**本層零公理**（只用 `<span class="bi">Logic</span>` 的排中律與 <span class="bi">Lean</span> 標準公理）。
+
+- **<span class="bi">Knaster</span>–<span class="bi">Tarski</span> 不動點定理**（`<span class="bi">lfp_fixed</span>`）：單調映射 `<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α` 的最小不動點
+  是所有「`<span class="bi">F</span> s ⊆ s`」的集合之交。
+- **<span class="bi">Schr</span>öder–<span class="bi">Bernstein</span> 定理**（`<span class="bi">schroeder_bernstein</span>`，v0.<span class="num">70</span>）：兩個方向都有單射 ⇒ 有雙射。
+- **可數性**（v0.<span class="num">87</span>）：`<span class="bi">Countable</span> α`（有到 `ℕ` 的單射）；**<span class="bi">Cantor</span> 配對** `<span class="bi">pair</span> : ℕ × ℕ → ℕ` 是雙射
+  （`<span class="bi">T</span>(a + b) + b`，三角數遞迴定義）、`ℤ ≅ ℕ`（`<span class="bi">zigzag</span>`）、可數集的乘積可數、
+  **可數個可數集的併可數**（`<span class="bi">countable_iUnion</span>`，用選擇）、**`<span class="bi">Set</span> ℕ` 不可數**（由 <span class="bi">Cantor</span> 定理）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Function</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（最小不動點）</div>
+      <p>$$\mathrm{lfp}\,F = \bigcap\{s : F(s)\subseteq s\}.$$</p>
+      <p>也就是「所有<strong>前不動點</strong>之交」——滿足 $F(s)\subseteq s$ 的最小的 $s$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：最小不動點的定義<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">lfp</span> (<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α) : <span class="bi">Set</span> α := <span class="kw">fun</span> a =&gt; ∀ s, <span class="bi">F</span> s ⊆ s → a ∈ s</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「前不動點」與「不動點」</div>
+      <p><strong>前不動點</strong>：$F(s)\subseteq s$（$F$ 把 $s$ 送進 $s$ 裡面）。</p>
+      <p><strong>不動點</strong>：$F(s)=s$。</p>
+      <p>最小不動點是「所有不動點中最小的」——
+      而它<strong>先</strong>用前不動點定義出來（因為那個定義更容易操作）。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$\mathrm{lfp}$ 含於任何前不動點）</div>
+      <p>若 $F(s)\subseteq s$，則 $\mathrm{lfp}\,F\subseteq s$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：lfp 含於任何前不動點<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lfp_le</span> {<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α} {s : <span class="bi">Set</span> α} (h : <span class="bi">F</span> s ⊆ s) : <span class="bi">lfp</span> <span class="bi">F</span> ⊆ s :=
+  <span class="kw">fun</span> _ ha =&gt; ha s h</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這是「最小」的定義</div>
+      <p>$\mathrm{lfp}\,F$ 是所有前不動點的<strong>交</strong>，
+      所以它含於每一個前不動點——這正是「最小」的意義。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 Knaster–Tarski 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Knaster–Tarski 不動點定理）</div>
+      <p>若 $F$ 單調，則 $F(\mathrm{lfp}\,F)=\mathrm{lfp}\,F$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Knaster–Tarski 不動點定理<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lfp_fixed</span> {<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α} (hF : <span class="bi">Monotone</span> <span class="bi">F</span>) : <span class="bi">F</span> (<span class="bi">lfp</span> <span class="bi">F</span>) = <span class="bi">lfp</span> <span class="bi">F</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">Set</span>.subset_antisymm (<span class="bi">lfp_prefixed</span> hF)
+  <span class="kw">exact</span> <span class="bi">lfp_le</span> (hF _ _ (<span class="bi">lfp_prefixed</span> hF))</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>分成兩步：</p>
+
+    <div class="box thm">
+      <div class="hd">第一步（$\mathrm{lfp}$ 是前不動點）</div>
+      <p>$$F(\mathrm{lfp}\,F)\subseteq \mathrm{lfp}\,F.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：F(lfp F) ⊆ lfp F<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lfp_prefixed</span> {<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α} (hF : <span class="bi">Monotone</span> <span class="bi">F</span>) : <span class="bi">F</span> (<span class="bi">lfp</span> <span class="bi">F</span>) ⊆ <span class="bi">lfp</span> <span class="bi">F</span> :=
+  <span class="kw">fun</span> _ ha s hs =&gt; hs (hF (<span class="bi">lfp</span> <span class="bi">F</span>) s (<span class="bi">lfp_le</span> hs) ha)</code></pre>
+</details>
+
+    <p>理由：若 $a\in F(\mathrm{lfp}\,F)$，則對任何前不動點 $s$，
+    單調性給出 $F(\mathrm{lfp}\,F)\subseteq F(s)\subseteq s$，
+    所以 $a$ 屬於所有前不動點，即 $a\in\mathrm{lfp}\,F$。</p>
+
+    <div class="box thm">
+      <div class="hd">第二步（$\mathrm{lfp}$ 是不動點）</div>
+      <p>把第一步代回 $\mathrm{lfp}$ 的定義即可。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論（最小性）</div>
+      <p>若 $F(s)=s$，則 $\mathrm{lfp}\,F\subseteq s$——
+      所以 $\mathrm{lfp}\,F$ 是<strong>最小的不動點</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：lfp 是最小的不動點<span class="src">Minilib/SetTheory.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lfp_least</span> {<span class="bi">F</span> : <span class="bi">Set</span> α → <span class="bi">Set</span> α} {s : <span class="bi">Set</span> α} (h : <span class="bi">F</span> s = s) : <span class="bi">lfp</span> <span class="bi">F</span> ⊆ s :=
+  <span class="bi">lfp_le</span> (<span class="kw">by</span> <span class="kw">rw</span> [h]; <span class="kw">exact</span> <span class="bi">Set</span>.subset_refl s)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼重要</div>
+      <p>它讓我們能<strong>構造</strong>不動點，而且構造出來的<strong>一定是最小的</strong>。</p>
+      <p>第 7 章的 Schröder–Bernstein 定理就是靠它：
+      構造一個單調映射，其最小不動點給出所需的雙射。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「最小不動點」vs「最大不動點」</div>
+      <p>同樣的論證給出「最大不動點」$\mathrm{gfp}\,F$（所有後不動點的聯集）。
+      本庫只做最小不動點——因為下一章剛好需要它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>單調</strong>：$s\subseteq t\Rightarrow F(s)\subseteq F(t)$。</li>
+      <li><strong>最小不動點</strong> $\mathrm{lfp}\,F$ = 所有前不動點之交。</li>
+      <li><strong>Knaster–Tarski</strong>：$F$ 單調 $\Rightarrow$ $\mathrm{lfp}\,F$ 是不動點，且是最小的不動點。</li>
+      <li>它是下一章 Schröder–Bernstein 的工具。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>鴿籠原理</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>Schröder–Bernstein 定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>集合的語言</a>
+<a href="ch02.html"><span class="n">02</span>集合代數</a>
+<a href="ch03.html"><span class="n">03</span>像與原像</a>
+<a href="ch04.html"><span class="n">04</span>單射、滿射、雙射</a>
+<a href="ch05.html"><span class="n">05</span>鴿籠原理</a>
+<a href="ch06.html" class="active"><span class="n">06</span>Knaster–Tarski 不動點定理</a>
+<a href="ch07.html"><span class="n">07</span>Schröder–Bernstein 定理</a>
+<a href="ch08.html"><span class="n">08</span>可數性</a>
+<a href="ch09.html"><span class="n">09</span>Cantor 配對函數</a>
+<a href="ch10.html"><span class="n">10</span>Cantor 定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：集合論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

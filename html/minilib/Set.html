@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minilib / Set.lean — 互動式逐行註解</title>
+<link rel="stylesheet" href="common.css">
+<script src="set-vars.js"></script>
+<script src="common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>Minilib / Set.lean</h1>
+  <span class="sub">互動式逐行註解：集合＝謂詞</span>
+  <span class="spacer"></span>
+  <a class="btn" href="index.html">首頁</a>
+  <a class="btn" href="Logic.html">Logic.lean</a>
+  <a class="btn" href="Algebra.html">Algebra.lean</a>
+  <a class="btn current" href="Set.html">Set.lean</a>
+  <a class="btn" href="Geometry.html">Geometry.lean</a>
+  <a class="btn" href="Calculus.html">Calculus.lean</a>
+  <a class="btn" href="ProbStat.html">ProbStat.lean</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+  <button class="btn" id="clearBtn">清除選取 (Esc)</button>
+</header>
+
+<div class="layout">
+<main id="main">
+
+<div class="quote">
+  <p style="margin:0"><strong>怎麼用這份文件</strong></p>
+  <ul class="tight" style="margin-bottom:0">
+    <li>在程式碼中<strong>點擊任何彩色變數</strong>：右側面板顯示它的型別、誰綁定它、它流向哪裡，並且全頁同名的出現位置一起高亮。</li>
+    <li><strong>滑過（hover）</strong>變數會浮現小卡片；點空白處或按 <code>Esc</code> 取消選取。</li>
+    <li>顏色代表「綁定的來源」：<span class="mono" style="color:var(--r-pi)">紫</span> 隱式參數 <span class="mono">{...}</span>、
+      <span class="mono" style="color:var(--r-pe)">藍</span> 顯式參數 <span class="mono">(...)</span>、
+      <span class="mono" style="color:var(--r-lambda)">綠</span> <span class="mono">fun</span> 綁定、
+      <span class="mono" style="color:var(--r-case)">黃</span> 分支綁定 <span class="mono">inl/inr</span>、
+      <span class="mono" style="color:var(--r-local)">紅</span> 局部 <span class="mono">have</span>、
+      <span class="mono" style="color:var(--r-hole)">灰</span> 洞 <span class="mono">?_</span>、
+      <span class="mono" style="color:var(--r-builtin)">橘</span> 內建／本層定理。</li>
+  </ul>
+</div>
+
+<section class="sec" id="s0">
+  <h2>0. 閱讀前提：集合不外乎是「一個謂詞」 <span class="tag">核心觀念</span></h2>
+  <div class="body">
+<p>本層最關鍵的一句話只有五個字：</p>
+<div class="quote">
+  <p style="margin:0"><strong>集合＝謂詞：<span class="mono">Set α := α → Prop</span></strong></p>
+  <ul class="tight" style="margin-bottom:0">
+    <li>一個集合<strong>不是</strong>一堆元素的清單，而是一個<strong>函數</strong>：餵給它一個 <span class="mono">a : α</span>，它回傳「<span class="mono">a</span> 在不在這個集合裡」這個命題。</li>
+    <li>所以「<span class="mono">a ∈ s</span>」就是「<span class="mono">s a</span> 成立」——<strong>定義相等</strong>，不是公理。</li>
+    <li>因此「兩個集合相等」的證明手法，是<strong>先證明它們逐點等價，再收斂到函式相等</strong>——這就是 <span class="mono">ext</span>（§4）。</li>
+  </ul>
+</div>
+<div class="math-block">$$\mathrm{Set}\ \alpha \;:=\; \alpha \to \mathrm{Prop}
+\qquad\qquad
+a \in s \;\equiv\; s\,a \;\text{（定義相等）}$$</div>
+<h3>為什麼要這樣定義？</h3>
+<table class="vt">
+<thead><tr><th>方案</th><th>優點</th><th>缺點</th></tr></thead>
+<tbody>
+<tr><td>ZFC 式的集合論（元素＋隸屬關係）</td><td>可以做無窮集合與子集公理</td><td>要處理「一元素集合」的悖論；實作極繁瑣</td></tr>
+<tr><td>用歸納型別列舉元素</td><td>直觀</td><td>只能表達有限集合</td></tr>
+<tr><td><strong>謂詞</strong>（本庫採用）</td><td>一個 <span class="mono">def</span> 就完事；自動獲得「非有限」的集合（例如 <span class="mono">ℝ</span>）</td><td>不能直接「列出元素」，要用「屬於某個有限集合」等間接寫法</td></tr>
+</tbody>
+</table>
+<p>謂詞式的定義讓本層<strong>零公理</strong>：所有運算（<span class="mono">∪</span>、<span class="mono">∩</span>、<span class="mono">∅</span>…）都只是<strong>寫出來的函數</strong>，所有恆等式都只是<strong>關於這些函數的定理</strong>。</p>
+<div class="warn">
+  <strong>本層唯一的「外來依賴」：</strong><br>
+  ① <span class="mono">import Minilib.Logic</span>：提供排中律 <span class="mono">em</span>，只在<strong>四條</strong>定理裡用到（§8）。<br>
+  ② <span class="mono">propext</span>（命題外延性）與 <span class="mono">funext</span>（函式外延性）：這是 Lean <strong>核心</strong>的公理，不是本庫引入的。所有「集合相等」的證明都會經過它們——這是本層<strong>唯一</strong>的公理來源。
+</div>
+<h3>本層的章節地圖</h3>
+<pre class="mermaid">
+flowchart TD
+  L["Minilib.Logic<br/>em (排中律)"] --> S11["§8 排中律相關<br/>union_compl, eq_union_diff,<br/>union_diff_self, compl_compl"]
+  P["Set α := α → Prop"] --> E["§4 外延性 ext<br/>funext + propext"]
+  P --> OPS["§1-§3 基本運算<br/>∅ univ ∪ ∩ compl \\ singleton<br/>image preimage"]
+  E --> A["§5-§7 集合代數<br/>冪等 單位 吸收<br/>交換 結合 分配"]
+  E --> M["§8 補集與德摩根"]
+  E --> IM["§9 映像與原像"]
+</pre>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2>1. 檔案骨架與 <span class="mono">Set</span> 定義 <span class="tag">skeleton</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-
+# Minilib.Set
+
+謂詞式集合：`Set α := α → Prop`。
+
+## 公理清單（本層零公理）
+
+所有運算皆為定義，恆等式皆為定理。僅 `union_compl`（`s ∪ sᶜ = univ`）
+依賴 Logic 層的排中律 `em`。
+-/</span>
+
+<span class="kw">import</span> Minilib.Logic
+
+<span class="kw">set_option</span> autoImplicit <span class="kw">false</span>
+
+<span class="kw">namespace</span> Minilib
+
+<span class="kw">universe</span> u
+<span class="kw">universe</span> v
+
+<span class="cm">/-- 集合＝謂詞。 -/</span>
+<span class="kw">abbrev</span> <span class="bi">Set</span> (⟦s1-α⟧ : Type u) := ⟦s1-α⟧ → Prop
+
+<span class="kw">namespace</span> Set
+
+<span class="kw">variable</span> {⟦s1v-α⟧ : Type u}
+<span class="kw">variable</span> {⟦s1v-β⟧ : Type v}</code></pre>
+<dl class="kv">
+  <dt><span class="mono">abbrev</span></dt>
+  <dd><strong>為什麼是 <span class="mono">abbrev</span> 而不是 <span class="mono">def</span>？</strong><br>
+      <span class="mono">abbrev</span> 是<strong>可展開的</strong>別名：<span class="mono">Set α</span> 會被<strong>自動展開</strong>成 <span class="mono">α → Prop</span>。<br>
+      <strong>好處</strong>：寫 <span class="mono">def empty : Set α := fun _ => False</span> 時，Lean 知道左邊的 <span class="mono">Set α</span> 就是 <span class="mono">α → Prop</span>，所以右邊的 lambda <strong>直接就是</strong>那個函式，不需要任何轉換。<br>
+      <strong>代價</strong>：<span class="mono">Set α</span> 與 <span class="mono">α → Prop</span> 幾乎不可區分，所以不能對 <span class="mono">Set</span> 做「不透明」的處理——但這對本層反而是好事。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">α</span>（<span class="mono">Set</span> 定義）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">abbrev Set (α : Type u)</span> 的<strong>顯式</strong>參數（但 <span class="mono">abbrev</span> 的參數預設是隱式的，所以寫 <span class="mono">Set α</span>）。<br>
+      <strong>型別</strong>：<span class="mono">Type u</span>，<span class="mono">u</span> 是一個<strong>宇宙層</strong>變數。<br>
+      <strong>作用</strong>：<span class="mono">Set</span> 對<strong>所有</strong>宇宙層的 <span class="mono">α</span> 都可用。</dd>
+  <dt><span class="mono">universe u</span> / <span class="mono">universe v</span></dt>
+  <dd>宣告兩個<strong>宇宙層</strong>變數。<br>
+      <strong>為什麼需要兩個？</strong>因為本層要處理<strong>型別之間的函數</strong>（<span class="mono">image : (α → β) → Set α → Set β</span>），<span class="mono">α</span> 與 <span class="mono">β</span> 可能在<strong>不同</strong>的宇宙層。<br>
+      <strong>如果只有一個 u</strong>，就會被迫要求 <span class="mono">α</span> 與 <span class="mono">β</span> 同層——那會排除掉很多合法的情形。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">α, β</span>（<span class="mono">variable</span>）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">variable {α : Type u}</span> 與 <span class="mono">variable {β : Type v}</span>。<br>
+      <strong>作用</strong>：<strong>章節背景變數</strong>。宣告之後，本章每個定理都能<strong>省略</strong> <span class="mono">{α : Type u}</span>，Lean 自動補上。<br>
+      <strong>為什麼是隱式的</strong>：用 <span class="mono">{}</span> 包住，呼叫定理時不必手寫——集合定理的參數總能從上下文推導。</dd>
+</dl>
+<div class="math-block">$$\underbrace{\mathrm{Set}\ \alpha}_{\text{型別}} \;:=\; \underbrace{\alpha \to \mathrm{Prop}}_{\text{函數型別}}
+\qquad
+\alpha : \mathrm{Type}\ u,\quad \beta : \mathrm{Type}\ v$$</div>
+<div class="ok">
+  <strong>小提醒：</strong><span class="mono">variable</span> 與 <span class="mono">set_option autoImplicit false</span> 是<strong>搭檔</strong>。<br>
+  前者讓你<strong>少打</strong>參數，後者保證你<strong>打錯</strong>時會編譯失敗——而不是被自動繫結成某個預設型別。<br>
+  在 Set 層尤其重要：這裡到處都是 <span class="mono">α</span>、<span class="mono">β</span>、<span class="mono">s</span>、<span class="mono">t</span> 這種短名字，一旦自動補齊失效就會到處是難懂的錯誤訊息。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2. 屬於、子集、空集與全集 <span class="tag">definitions</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- 屬於集合＝謂詞成立。 -/</span>
+<span class="kw">instance</span> : Membership ⟦s2-α⟧ (Set ⟦s2-α⟧) <span class="kw">where</span>
+  mem ⟦s2-s⟧ ⟦s2-a⟧ := ⟦s2-s⟧ ⟦s2-a⟧
+
+<span class="cm">/-- 子集。 -/</span>
+<span class="kw">instance</span> : HasSubset (Set ⟦s3-α⟧) <span class="kw">where</span>
+  Subset ⟦s3-s⟧ ⟦s3-t⟧ := ∀ ⦃⟦s3-a⟧⦄, ⟦s3-a⟧ ∈ ⟦s3-s⟧ → ⟦s3-a⟧ ∈ ⟦s3-t⟧
+
+<span class="cm">/-- 空集。 -/</span>
+<span class="kw">def</span> <span class="bi">empty</span> : Set ⟦s4-α⟧ := fun _ =&gt; False
+
+<span class="cm">/-- 全集。 -/</span>
+<span class="kw">def</span> <span class="bi">univ</span> : Set ⟦s5-α⟧ := fun _ =&gt; True</code></pre>
+<h3>2.1 <span class="mono">Membership</span>：把 <span class="mono">∈</span> 接到核心的類別上</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">α</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">instance : Membership α (Set α)</span> 的隱式類別參數。<br>
+      <strong>型別</strong>：<span class="mono">Type u</span>。<br>
+      <strong>作用</strong>：<span class="mono">Membership α β</span> 這個核心類別的參數有兩個：元素型別 <span class="mono">α</span> 與容器型別 <span class="mono">Set α</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">s</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">mem s a := s a</span> 的第一個參數——集合。<br>
+      <strong>型別</strong>：<span class="mono">Set α</span>。<br>
+      <strong>作用</strong>：<span class="mono">mem</span> 的第一個引數。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">mem s a := s a</span> 的第二個參數——元素。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>作用</strong>：<span class="mono">s a</span>——把元素餵給集合這個謂詞。</dd>
+</dl>
+<div class="math-block">$$a \in s \;\equiv\; s\,a \;\equiv\; \mathrm{True} \;\text{或}\; \mathrm{False}$$</div>
+<p>核心的 <span class="mono">Membership</span> 類別本來是為 <span class="mono">List</span> / <span class="mono">Array</span> 等設計的（那裡 <span class="mono">a ∈ l</span> 是「<span class="mono">l</span> 裡有沒有 <span class="mono">a</span>」）。本層<strong>複用</strong>它，只是把語義換成「謂詞成立」。</p>
+<h3>2.2 <span class="mono">HasSubset</span>：子集＝逐點蘊含</h3>
+<pre class="lean"><code><span class="kw">instance</span> : HasSubset (Set ⟦s3-α⟧) <span class="kw">where</span>
+  Subset ⟦s3-s⟧ ⟦s3-t⟧ := ∀ ⦃⟦s3-a⟧⦄, ⟦s3-a⟧ ∈ ⟦s3-s⟧ → ⟦s3-a⟧ ∈ ⟦s3-t⟧</code></pre>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">s, t</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">Subset s t := …</span> 的兩個參數。<br>
+      <strong>型別</strong>：都是 <span class="mono">Set α</span>。<br>
+      <strong>作用</strong>：<span class="mono">s ⊆ t</span> 的左右兩邊。<strong>順序有意義</strong>：<span class="mono">s ⊆ t</span> 讀作「<span class="mono">s</span> 是 <span class="mono">t</span> 的子集」。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">∀ ⦃a⦄, …</span>——<strong>隱式量化</strong>（用了 <span class="mono">⦃⦄</span> 雙花括號，不是 <span class="mono">∀ a,</span>）。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>為什麼用 <span class="mono">⦃a⦄</span>？</strong>這是 Lean 4 的<strong>strict implicit</strong> 語法：<span class="mono">∀ ⦃a⦄, P a</span> 展開後是 <span class="mono">∀ (a : α), P a</span>，但推導時<strong>優先</strong>從上下文找出 <span class="mono">a</span>，找不到才當作顯式參數。<br>
+      <strong>效果</strong>：<span class="mono">s ⊆ t</span> 讀起來像<strong>兩個</strong>參數的關係，而不是三個。</dd>
+</dl>
+<div class="math-block">$$s \subseteq t \;\equiv\; \forall a : \alpha,\; a \in s \to a \in t$$</div>
+<h3>2.3 <span class="mono">empty</span> 與 <span class="mono">univ</span>：兩個最簡單的集合</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">α</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">def empty : Set α</span> 的型別註記中的<strong>隱式</strong>變數。<br>
+      <strong>型別</strong>：<span class="mono">Type u</span>。<br>
+      <strong>作用</strong>：<span class="mono">empty</span> 是一個<strong>從 <span class="mono">α</span> 到 <span class="mono">Set α</span></strong> 的函數——所以 <span class="mono">empty</span> 對每個 <span class="mono">α</span> 都有<strong>各自</strong>的版本（就像 <span class="mono">∅</span> 有「整數的 <span class="mono">∅</span>」與「實數的 <span class="mono">∅</span>」之分）。</dd>
+</dl>
+<div class="math-block">$$\varnothing = \{ a \mid \bot \} \qquad\qquad U = \{ a \mid \top \}$$</div>
+<p><strong>為什麼是 <span class="mono">fun _ =&gt; False</span> 而不是 <span class="mono">fun a =&gt; False</span>？</strong>因為那個 <span class="mono">a</span> <strong>根本用不到</strong>——用 <span class="mono">_</span>（通配符）表示「這裡有個參數，但我不管它叫什麼」。這是 Lean 的慣例。</p>
+<div class="ok">
+  <strong>「空集」不需要真的空：</strong><span class="mono">empty : Set α</span> 是<strong>每個</strong>元素型別各一個的空集，因為它的定義是「對<strong>所有</strong> <span class="mono">a</span> 都說 <span class="mono">False</span>」——<strong>沒有任何</strong> <span class="mono">a</span> 能滿足它。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3. 聯集、交集、補集、差集、單元集 <span class="tag">definitions</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-- 聯集。 -/</span>
+<span class="kw">def</span> <span class="bi">union</span> (⟦s6-s⟧ ⟦s6-t⟧ : Set ⟦s6-α⟧) : Set ⟦s6-α⟧ := fun ⟦s6-a⟧ =&gt; ⟦s6-a⟧ ∈ ⟦s6-s⟧ ∨ ⟦s6-a⟧ ∈ ⟦s6-t⟧
+
+<span class="cm">/-- 交集。 -/</span>
+<span class="kw">def</span> <span class="bi">inter</span> (⟦s7-s⟧ ⟦s7-t⟧ : Set ⟦s7-α⟧) : Set ⟦s7-α⟧ := fun ⟦s7-a⟧ =&gt; ⟦s7-a⟧ ∈ ⟦s7-s⟧ ∧ ⟦s7-a⟧ ∈ ⟦s7-t⟧
+
+<span class="cm">/-- 補集。 -/</span>
+<span class="kw">def</span> <span class="bi">compl</span> (⟦s8-s⟧ : Set ⟦s8-α⟧) : Set ⟦s8-α⟧ := fun ⟦s8-a⟧ =&gt; ¬ ⟦s8-a⟧ ∈ ⟦s8-s⟧
+
+<span class="cm">/-- 差集。 -/</span>
+<span class="kw">def</span> <span class="bi">diff</span> (⟦s9-s⟧ ⟦s9-t⟧ : Set ⟦s9-α⟧) : Set ⟦s9-α⟧ := fun ⟦s9-a⟧ =&gt; ⟦s9-a⟧ ∈ ⟦s9-s⟧ ∧ ¬ ⟦s9-a⟧ ∈ ⟦s9-t⟧
+
+<span class="cm">/-- 單元集。 -/</span>
+<span class="kw">def</span> <span class="bi">singleton</span> (⟦s10-a⟧ : ⟦s10-α⟧) : Set ⟦s10-α⟧ := fun ⟦s10-x⟧ =&gt; ⟦s10-x⟧ = ⟦s10-a⟧</code></pre>
+<h3>五個運算的定義都是「展開成命題」</h3>
+<table class="vt">
+<thead><tr><th>運算</th><th>Lean 定義</th><th>數學記號</th></tr></thead>
+<tbody>
+<tr><td class="mono">union s t</td><td class="mono">fun a =&gt; a ∈ s ∨ a ∈ t</td><td>$s \cup t$</td></tr>
+<tr><td class="mono">inter s t</td><td class="mono">fun a =&gt; a ∈ s ∧ a ∈ t</td><td>$s \cap t$</td></tr>
+<tr><td class="mono">compl s</td><td class="mono">fun a =&gt; ¬ a ∈ s</td><td>$s^c$</td></tr>
+<tr><td class="mono">diff s t</td><td class="mono">fun a =&gt; a ∈ s ∧ ¬ a ∈ t</td><td>$s \setminus t$</td></tr>
+<tr><td class="mono">singleton a</td><td class="mono">fun x =&gt; x = a</td><td>$\{a\}$</td></tr>
+</tbody>
+</table>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">s, t</span></dt>
+  <dd><strong>誰綁定</strong>：各 <span class="mono">def</span> 的顯式參數。<br>
+      <strong>型別</strong>：<span class="mono">Set α</span>。<br>
+      <strong>作用</strong>：運算的<strong>操作數</strong>。<br>
+      <strong>注意</strong>：<span class="mono">def</span> 的參數預設是<strong>顯式</strong>的，所以呼叫寫 <span class="mono">union s t</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun a =&gt; …</span> 的 lambda 參數——被檢驗的<strong>元素</strong>。<br>
+      <strong>型別</strong>：<span class="mono">α</span>（由回傳型別 <span class="mono">Prop</span> 與 <span class="mono">∈</span> 的引數型別推得）。<br>
+      <strong>作用域</strong>：只在 lambda 右側。<br>
+      <strong>去哪</strong>：被塞進 <span class="mono">∈</span>、<span class="mono">∨</span>、<span class="mono">∧</span>、<span class="mono">¬</span> 裡。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">x</span>（<span class="mono">singleton</span>）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun x =&gt; x = a</span> 的 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>作用</strong>：被拿來跟 <span class="mono">a</span> 比對。<strong>注意方向</strong>：是 <span class="mono">x = a</span> 而非 <span class="mono">a = x</span>——但因為 <span class="mono">=</span> 在 Lean 裡是<strong>propext</strong> 導出的等價關係（<span class="mono">Eq</span> 有 <span class="mono">Eq.symm</span>），兩者都可推出。</dd>
+</dl>
+<div class="math-block">$$
+\begin{aligned}
+s \cup t &= \{ a \mid a \in s \lor a \in t \}\\
+s \cap t &= \{ a \mid a \in s \land a \in t \}\\
+s^c &= \{ a \mid a \notin s \}\\
+s \setminus t &= \{ a \mid a \in s \land a \notin t \}\\
+\{a\} &= \{ x \mid x = a \}
+\end{aligned}
+$$</div>
+<div class="warn">
+  <strong>關鍵觀察：五個運算的定義都是<strong>純邏輯連接詞</strong>的組合。</strong><br>
+  <span class="mono">∪</span> 是 <span class="mono">∨</span>、<span class="mono">∩</span> 是 <span class="mono">∧</span>、<span class="mono">compl</span> 是 <span class="mono">¬</span>。<br>
+  所以本層所有集合恆等式，<strong>基本上就是把邏輯層的定理「換成集合的詞彙」重新寫一遍</strong>。<br>
+  例如「<span class="mono">∪</span> 對 <span class="mono">∨</span> 的分配律」就是 <span class="mono">Logic.lean</span> 的 <span class="mono">and_or_distrib_left</span>；「德摩根律」就是 <span class="mono">demorgan_and</span>。<strong>這是「零公理」最直接的證據</strong>——沒有任何新的數學，只有換皮。
+</div>
+<h3>3.1 記號實例：讓 <span class="mono">∪</span> <span class="mono">∩</span> <span class="mono">\</span> <span class="mono">∅</span> 能直接寫</h3>
+<pre class="lean"><code><span class="cm">/-- `∪` 運算。 -/</span>
+<span class="kw">instance</span> : Union (Set ⟦s11-α⟧) := ⟨union⟩
+
+<span class="cm">/-- `∩` 運算。 -/</span>
+<span class="kw">instance</span> : Inter (Set ⟦s12-α⟧) := ⟨inter⟩
+
+<span class="cm">/-- `\` 運算。 -/</span>
+<span class="kw">instance</span> : SDiff (Set ⟦s13-α⟧) := ⟨diff⟩
+
+<span class="cm">/-- `∅` 記號。 -/</span>
+<span class="kw">instance</span> : EmptyCollection (Set ⟦s14-α⟧) := ⟨empty⟩</code></pre>
+<p>這四個 <span class="mono">instance</span> 把核心的類別 <span class="mono">Union</span> / <span class="mono">Inter</span> / <span class="mono">SDiff</span> / <span class="mono">EmptyCollection</span> <strong>接到</strong>本層的運算上。寫法 <span class="mono">⟨union⟩</span> 是「單欄位結構的速記」——<span class="mono">Union (Set α)</span> 只有 <span class="mono">union : Set α → Set α → Set α</span> 一個欄位。</p>
+<div class="math-block">$$s \cup t \;\equiv\; \mathrm{union}\ s\ t \qquad \varnothing \;\equiv\; \mathrm{empty}$$</div>
+<div class="ok">
+  <strong>好處：</strong>從此本層的定理可以<strong>直接用熟悉的記號</strong>寫，例如 <span class="mono">s ∩ univ = s</span>。沒有這四個 instance，你就得寫 <span class="mono">inter s univ = s</span>——可讀性天差地別。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4. 外延性 <span class="mono">ext</span>：整章的引擎 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="cm">/-! ## 外延性 -/</span>
+
+<span class="cm">/-- 集合外延性：逐點等價則相等。 -/</span>
+<span class="kw">theorem</span> <span class="bi">ext</span> {⟦s15-s⟧ ⟦s15-t⟧ : Set ⟦s15-α⟧} (⟦s15-h⟧ : ∀ a, ⟦s15-a⟧ ∈ ⟦s15-s⟧ ↔ ⟦s15-a⟧ ∈ ⟦s15-t⟧) : ⟦s15-s⟧ = ⟦s15-t⟧ := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">funext</span>
+  <span class="kw">intro</span> ⟦s15-a⟧
+  <span class="kw">exact</span> <span class="bi">propext</span> (⟦s15-h⟧ ⟦s15-a⟧)</code></pre>
+<h3>綁定全解析</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">s, t</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{s t : Set α}</span>——<strong>隱式</strong>參數。<br>
+      <strong>型別</strong>：<span class="mono">Set α</span>。<br>
+      <strong>為什麼是隱式</strong>：它們只出現在<strong>假設</strong> <span class="mono">h</span> 中，可以從上下文推導。<br>
+      <strong>作用</strong>：結論 <span class="mono">s = t</span> 的兩邊。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : ∀ a, a ∈ s ↔ a ∈ t)</span>，<strong>顯式</strong>參數。<br>
+      <strong>型別</strong>：<span class="mono">∀ a, a ∈ s ↔ a ∈ t</span>——<strong>逐點等價</strong>。<br>
+      <strong>去哪</strong>：<span class="mono">propext (h a)</span>——把 <span class="mono">h</span> 實例化在 <span class="mono">a</span> 上，再把等價提升成相等。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">intro a</span>。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>作用</strong>：被 <span class="mono">h</span> 實例化，並成為 <span class="mono">propext</span> 的對象。</dd>
+</dl>
+<h3>三步證明的結構</h3>
+<pre class="lean"><code><span class="cm">apply funext    -- 目標 s = t 是兩個函式相等 ⇒ 改成「對所有 a，s a = t a」</span>
+<span class="cm">intro a          -- 引進任意元素 a</span>
+<span class="cm">exact propext (h a)  -- s a ↔ t a 是命題等價 ⇒ 用 propext 提升成 s a = t a</span></code></pre>
+<div class="math-block">$$
+\frac{\forall a,\; a \in s \leftrightarrow a \in t}{\;s = t\;}
+\qquad\text{（外延性）}
+$$</div>
+<table class="vt">
+<thead><tr><th>步驟</th><th>用到的公理</th><th>來源</th></tr></thead>
+<tbody>
+<tr><td><span class="mono">funext</span></td><td>函式外延性</td><td>Lean <strong>核心</strong>公理</td></tr>
+<tr><td><span class="mono">propext</span></td><td>命題外延性</td><td>Lean <strong>核心</strong>公理</td></tr>
+</tbody>
+</table>
+<div class="warn">
+  <strong>誠實的說明：</strong><span class="mono">#print axioms Minilib.Set.ext</span> 會顯示<br>
+  <span class="mono">'Minilib.Set.ext' depends on axioms: [propext, Quot.sound]</span><br>
+  也就是說，本層雖然<strong>沒有自己的公理</strong>，但所有集合相等定理都建基在 <span class="mono">propext</span> 與 <span class="mono">funext</span>（後者依賴 <span class="mono">Quot.sound</span>）之上。<br>
+  這是<strong>不可避免</strong>的：要證明兩個函式相等，邏輯上就必須假設「逐點相等的函數相等」。<br>
+  <strong>但這仍然比 ZFC 好了太多</strong>：ZFC 的公理是<strong>一整套</strong>（空集、配對、并集、冪集、無限…共八條），本庫只需要核心的<strong>三條</strong>（<span class="mono">propext</span>、<span class="mono">Quot.sound</span>、加上邏輯層的 <span class="mono">em</span>）。
+</div>
+<div class="ok">
+  <strong><span class="mono">ext</span> 怎麼用？</strong><br>
+  幾乎所有集合定理的證明都是三行：<br>
+  <code>ext fun a =&gt; ⟨fun h =&gt; …, fun h =&gt; …⟩</code><br>
+  — <span class="mono">ext</span> 產生「對每個 <span class="mono">a</span>，證明等價」的目標，然後用 <span class="mono">⟨…,…⟩</span>（<span class="mono">Iff</span> 的兩方向建構子）分別給出兩個方向。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5. 定義等價定理：<span class="mono">Iff.rfl</span> 的威力 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mem_union</span> {⟦s16-s⟧ ⟦s16-t⟧ : Set ⟦s16-α⟧} {⟦s16-a⟧ : ⟦s16-α⟧} : ⟦s16-a⟧ ∈ ⟦s16-s⟧ ∪ ⟦s16-t⟧ ↔ ⟦s16-a⟧ ∈ ⟦s16-s⟧ ∨ ⟦s16-a⟧ ∈ ⟦s16-t⟧ := <span class="bi">Iff.rfl</span>
+
+<span class="kw">theorem</span> <span class="bi">mem_inter</span> {⟦s17-s⟧ ⟦s17-t⟧ : Set ⟦s17-α⟧} {⟦s17-a⟧ : ⟦s17-α⟧} : ⟦s17-a⟧ ∈ ⟦s17-s⟧ ∩ ⟦s17-t⟧ ↔ ⟦s17-a⟧ ∈ ⟦s17-s⟧ ∧ ⟦s17-a⟧ ∈ ⟦s17-t⟧ := <span class="bi">Iff.rfl</span>
+
+<span class="kw">theorem</span> <span class="bi">mem_compl</span> {⟦s18-s⟧ : Set ⟦s18-α⟧} {⟦s18-a⟧ : ⟦s18-α⟧} : ⟦s18-a⟧ ∈ compl ⟦s18-s⟧ ↔ ¬ ⟦s18-a⟧ ∈ ⟦s18-s⟧ := <span class="bi">Iff.rfl</span>
+
+<span class="kw">theorem</span> <span class="bi">mem_diff</span> {⟦s19-s⟧ ⟦s19-t⟧ : Set ⟦s19-α⟧} {⟦s19-a⟧ : ⟦s19-α⟧} : ⟦s19-a⟧ ∈ ⟦s19-s⟧ \ ⟦s19-t⟧ ↔ ⟦s19-a⟧ ∈ ⟦s19-s⟧ ∧ ¬ ⟦s19-a⟧ ∈ ⟦s19-t⟧ := <span class="bi">Iff.rfl</span>
+
+<span class="kw">theorem</span> <span class="bi">mem_singleton</span> {⟦s20-a⟧ ⟦s20-b⟧ : ⟦s20-α⟧} : ⟦s20-b⟧ ∈ singleton ⟦s20-a⟧ ↔ ⟦s20-b⟧ = ⟦s20-a⟧ := <span class="bi">Iff.rfl</span>
+
+<span class="kw">theorem</span> <span class="bi">mem_image</span> {⟦s21-f⟧ : ⟦s21-α⟧ → ⟦s21-β⟧} {⟦s21-s⟧ : Set ⟦s21-α⟧} {⟦s21-b⟧ : ⟦s21-β⟧} :
+    ⟦s21-b⟧ ∈ image ⟦s21-f⟧ ⟦s21-s⟧ ↔ ∃ ⟦s21-a⟧, ⟦s21-a⟧ ∈ ⟦s21-s⟧ ∧ ⟦s21-f⟧ ⟦s21-a⟧ = ⟦s21-b⟧ := <span class="bi">Iff.rfl</span></code></pre>
+<h3>為什麼全是 <span class="mono">Iff.rfl</span>？</h3>
+<p>看第一條的兩邊：</p>
+<div class="math-block">$$\underbrace{a \in s \cup t}_{\text{展開 }\mathrm{union}} \;\equiv\; \underbrace{(s \cup t)\, a}_{\text{Union 實例}} \;\equiv\; \underbrace{s\,a \lor t\,a}_{\text{union 的定義}} \;\equiv\; \underbrace{a \in s \lor a \in t}_{\text{Membership 實例}}$$</div>
+<p>這串展開<strong>全是定義相等</strong>（<span class="mono">rfl</span>），所以整條等價可以一步到位用 <span class="mono">Iff.rfl</span> 結束——<strong>不需要任何推理</strong>。</p>
+<div class="math-block">$$\mathrm{Iff.rfl} : \forall (P : \mathrm{Prop}), P \leftrightarrow P$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">s, t</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{s t : Set α}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">Set α</span>。<br>
+      <strong>作用</strong>：集合的操作數。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{a : α}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>作用</strong>：被檢驗的元素。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">f</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{f : α → β}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">α → β</span>——從 <span class="mono">α</span> 到 <span class="mono">β</span> 的函數。<br>
+      <strong>作用</strong>：映像的函數。注意 <span class="mono">α</span> 與 <span class="mono">β</span> 可以<strong>不同</strong>——這就是兩個 universe 存在的理由。</dd>
+  <dt><span class="mono" style="color:var(--r-pi)">b</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{b : β}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">β</span>（<strong>像</strong>的元素，不是原像的元素）。</dd>
+</dl>
+<div class="ok">
+  <strong>這六條定理的實用價值：</strong>它們是「<strong>翻譯器</strong>」。<br>
+  往後要證明任何集合等式，第一步都是 <span class="mono">ext fun a =&gt; …</span>，然後你就需要<strong>把 <span class="mono">∈</span> 拆成邏輯式</strong>——這正是 <span class="mono">mem_*</span> 系列做的事。有了它們，<span class="mono">simp only [mem_preimage, mem_union]</span> 之類的化簡才會生效（見 §9）。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>6. 子集關係 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">diff_subset</span> (⟦s22-s⟧ ⟦s22-t⟧ : Set ⟦s22-α⟧) : ⟦s22-s⟧ \ ⟦s22-t⟧ ⊆ ⟦s22-s⟧ := fun _a h =&gt; h.left
+
+<span class="cm">/-- 映像對子集單調。 -/</span>
+<span class="kw">theorem</span> <span class="bi">image_mono</span> {⟦s23-f⟧ : ⟦s23-α⟧ → ⟦s23-β⟧} {⟦s23-s⟧ ⟦s23-t⟧ : Set ⟦s23-α⟧} (⟦s23-h⟧ : ⟦s23-s⟧ ⊆ ⟦s23-t⟧) : image ⟦s23-f⟧ ⟦s23-s⟧ ⊆ image ⟦s23-f⟧ ⟦s23-t⟧ :=
+  fun _b hb =&gt; <span class="bi">Exists.elim</span> hb fun ⟦s23-a⟧ ⟦s23-ha⟧ =&gt; ⟨⟦s23-a⟧, ⟦s23-h⟧ ⟦s23-ha⟧.left, ⟦s23-ha⟧.right⟩</code></pre>
+<h3>6.1 <span class="mono">diff_subset</span>：差集是子集</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">s, t</span></dt>
+  <dd><strong>誰綁定</strong>：顯式參數 <span class="mono">(s t : Set α)</span>。<br>
+      <strong>型別</strong>：<span class="mono">Set α</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun _a h =&gt; h.left</span> 的第二個 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ s \ t</span>，展開是 <span class="mono">a ∈ s ∧ ¬ a ∈ t</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h.left</span>——<strong>取左投影</strong>得到 <span class="mono">a ∈ s</span>，正是目標。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">_a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun _a h =&gt; …</span> 的第一個 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>為什麼寫 <span class="mono">_a</span> 不寫 <span class="mono">a</span>？</strong>因為這個 <span class="mono">a</span> <strong>從頭到尾沒被用到</strong>——我們只關心 <span class="mono">h</span>。用底線前綴明確表達「我知道有這個參數，但它不重要」。</dd>
+</dl>
+<div class="math-block">$$a \in s \setminus t \;\Longrightarrow\; a \in s \qquad\text{（由 } s \setminus t = \{a \mid a \in s \land a \notin t\} \text{）}$$</div>
+<h3>6.2 <span class="mono">image_mono</span>：映像對子集單調</h3>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pi)">f</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">{f : α → β}</span>，隱式參數。<br>
+      <strong>型別</strong>：<span class="mono">α → β</span>。<br>
+      <strong>作用</strong>：兩個映像 <span class="mono">image f s</span> 與 <span class="mono">image f t</span> 中<strong>同一個</strong>函數 <span class="mono">f</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : s ⊆ t)</span>，顯式假設。<br>
+      <strong>型別</strong>：<span class="mono">∀ ⦃a⦄, a ∈ s → a ∈ t</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h ha.left</span>——把 <span class="mono">ha.left : a ∈ s</span> 餵給 <span class="mono">h</span>，得到 <span class="mono">a ∈ t</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hb</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun _b hb =&gt; …</span> 的第二個 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">b ∈ image f s</span>，展開是 <span class="mono">∃ a, a ∈ s ∧ f a = b</span>。<br>
+      <strong>作用</strong>：證明 <span class="mono">b ∈ image f t</span> 的<strong>起點</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">a, ha</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">Exists.elim hb fun a ha =&gt; …</span> 的 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">a : α</span>、<span class="mono">ha : a ∈ s ∧ f a = b</span>。<br>
+      <strong>作用</strong>：<span class="mono">ha.left</span> 是 <span class="mono">a ∈ s</span>，<span class="mono">ha.right</span> 是 <span class="mono">f a = b</span>。<br>
+      <strong>為什麼要用 <span class="mono">Exists.elim</span>？</strong>因為 Lean 核心的 <span class="mono">Exists</span> <strong>沒有投影</strong>（受宇宙限制）——想取出見證者 <span class="mono">a</span> 只能 <span class="mono">elim</span>。</dd>
+</dl>
+<div class="math-block">$$
+b \in f(s) \;\Longrightarrow\; \exists a,\ a \in s \wedge f(a) = b
+\;\xRightarrow{\;s \subseteq t\;}\; \exists a,\ a \in t \wedge f(a) = b
+\;\Longrightarrow\; b \in f(t)
+$$</div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>7. 集合代數：冪等、單位、吸收、交換、結合、分配 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<p>接下來是集合的「代數律」。它們<strong>全部</strong>是 <span class="mono">ext</span> + 邏輯恆等式，沒有任何新的想法。</p>
+<h3>7.1 冪等律、單位律、吸收律</h3>
+<pre class="lean"><code><span class="cm">/-- 冪等律（交）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_self</span> (⟦s24-s⟧ : Set ⟦s24-α⟧) : ⟦s24-s⟧ ∩ ⟦s24-s⟧ = ⟦s24-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.left, fun h =&gt; ⟨h, h⟩⟩
+
+<span class="cm">/-- 冪等律（聯）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_self</span> (⟦s25-s⟧ : Set ⟦s25-α⟧) : ⟦s25-s⟧ ∪ ⟦s25-s⟧ = ⟦s25-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.elim id id, fun h =&gt; Or.inl h⟩
+
+<span class="cm">/-- 單位律（交全集）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_univ</span> (⟦s26-s⟧ : Set ⟦s26-α⟧) : ⟦s26-s⟧ ∩ univ = ⟦s26-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.left, fun h =&gt; ⟨h, trivial⟩⟩
+
+<span class="cm">/-- 單位律（交空集）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_empty</span> (⟦s27-s⟧ : Set ⟦s27-α⟧) : ⟦s27-s⟧ ∩ ∅ = ∅ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; absurd h.right (not_mem_empty _), fun h =&gt; absurd h (not_mem_empty _)⟩
+
+<span class="cm">/-- 單位律（聯空集）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_empty</span> (⟦s28-s⟧ : Set ⟦s28-α⟧) : ⟦s28-s⟧ ∪ ∅ = ⟦s28-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt;
+    ⟨fun h =&gt; h.elim id fun h =&gt; absurd h (not_mem_empty _), fun h =&gt; Or.inl h⟩
+
+<span class="cm">/-- 自差為空。 -/</span>
+<span class="kw">theorem</span> <span class="bi">diff_self</span> (⟦s29-s⟧ : Set ⟦s29-α⟧) : ⟦s29-s⟧ \ ⟦s29-s⟧ = ∅ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.right h.left, fun h =&gt; absurd h (not_mem_empty _)⟩
+
+<span class="cm">/-- 吸收律（聯交）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_inter_self</span> (⟦s30-s⟧ ⟦s30-t⟧ : Set ⟦s30-α⟧) : ⟦s30-s⟧ ∪ (⟦s30-s⟧ ∩ ⟦s30-t⟧) = ⟦s30-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.elim id fun hst =&gt; hst.left, fun h =&gt; Or.inl h⟩
+
+<span class="cm">/-- 吸收律（交聯）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_union_self</span> (⟦s31-s⟧ ⟦s31-t⟧ : Set ⟦s31-α⟧) : ⟦s31-s⟧ ∩ (⟦s31-s⟧ ∪ ⟦s31-t⟧) = ⟦s31-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.left, fun h =&gt; ⟨h, Or.inl h⟩⟩</code></pre>
+<h3>7.2 「拆成兩方向」的統一模式</h3>
+<p>看 <span class="mono">inter_self</span>：</p>
+<pre class="lean"><code><span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h.left, fun h =&gt; ⟨h, h⟩⟩</code></pre>
+<p>逐段拆解：</p>
+<div class="math-block">$$\underbrace{\texttt{ext fun \_a =>}}_{\text{產生 } \forall a.\; a \in s \cap s \leftrightarrow a \in s}
+\;\underbrace{\langle}_{\text{Iff 的兩個方向}}
+\;\underbrace{\texttt{fun h => h.left}}_{\text{正向：} a \in s \cap s \Rightarrow a \in s}
+\;\underbrace{,}_{\text{分隔}}
+\;\underbrace{\texttt{fun h => ⟨h, h⟩}}_{\text{反向：} a \in s \Rightarrow a \in s \cap s}
+\;\underbrace{\rangle}_{\text{結束}}$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（正向）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a ∈ s ∩ s</span> = <span class="mono">a ∈ s ∧ a ∈ s</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h.left</span>——取左投影得 <span class="mono">a ∈ s</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（反向）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a ∈ s</span>。<br>
+      <strong>去哪</strong>：<span class="mono">⟨h, h⟩</span>——把<strong>同一個</strong> <span class="mono">h</span> 用兩次，包成 <span class="mono">a ∈ s ∧ a ∈ s</span>。</dd>
+</dl>
+<h3>7.3 各定理的「核心一步」</h3>
+<table class="vt">
+<thead><tr><th>定理</th><th>恆等式</th><th>核心一步</th></tr></thead>
+<tbody>
+<tr><td class="mono">inter_self</td><td>$s \cap s = s$</td><td><span class="mono">h.left</span> / <span class="mono">⟨h, h⟩</span></td></tr>
+<tr><td class="mono">union_self</td><td>$s \cup s = s$</td><td><span class="mono">h.elim id id</span>（析取的兩支都是 <span class="mono">id</span>）</td></tr>
+<tr><td class="mono">inter_univ</td><td>$s \cap U = s$</td><td><span class="mono">⟨h, trivial⟩</span>（<span class="mono">a ∈ univ</span> 恆真）</td></tr>
+<tr><td class="mono">inter_empty</td><td>$s \cap \varnothing = \varnothing$</td><td><span class="mono">absurd h.right (not_mem_empty _)</span>——從 <span class="mono">a ∈ ∅</span> 造矛盾</td></tr>
+<tr><td class="mono">union_empty</td><td>$s \cup \varnothing = s$</td><td><span class="mono">h.elim id fun h =&gt; absurd h …</span>——消去空的右支</td></tr>
+<tr><td class="mono">diff_self</td><td>$s \setminus s = \varnothing$</td><td><span class="mono">h.right h.left</span>——<span class="mono">a ∈ s</span> 與 <span class="mono">¬ a ∈ s</span> 矛盾</td></tr>
+<tr><td class="mono">union_inter_self</td><td>$s \cup (s \cap t) = s$</td><td><span class="mono">h.elim id fun hst =&gt; hst.left</span></td></tr>
+<tr><td class="mono">inter_union_self</td><td>$s \cap (s \cup t) = s$</td><td><span class="mono">h.left</span> / <span class="mono">⟨h, Or.inl h⟩</span></td></tr>
+</tbody>
+</table>
+<div class="warn">
+  <strong>為什麼不用 <span class="mono">by_contra</span> 或排中律？</strong>因為這些恆等式在<strong>直覺主義</strong>下就成立——不需要「二選一」。<br>
+  唯一需要排除「兩邊都是空集」的情況時，用的是 <span class="mono">absurd</span>（爆炸原理）：<span class="mono">absurd h (not_mem_empty _)</span> 意思是「我有 <span class="mono">h : False</span> 和 <span class="mono">not_mem_empty _ : a ∈ ∅</span>（一個矛盾），所以可以推出任何事」。
+</div>
+<h3>7.4 交換律與結合律</h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_comm</span> (⟦s32-s⟧ ⟦s32-t⟧ : Set ⟦s32-α⟧) : ⟦s32-s⟧ ∩ ⟦s32-t⟧ = ⟦s32-t⟧ ∩ ⟦s32-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; ⟨h.right, h.left⟩, fun h =&gt; ⟨h.right, h.left⟩⟩
+
+<span class="kw">theorem</span> <span class="bi">union_comm</span> (⟦s33-s⟧ ⟦s33-t⟧ : Set ⟦s33-α⟧) : ⟦s33-s⟧ ∪ ⟦s33-t⟧ = ⟦s33-t⟧ ∪ ⟦s33-s⟧ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨<span class="bi">Or.symm</span>, <span class="bi">Or.symm</span>⟩
+
+<span class="kw">theorem</span> <span class="bi">inter_assoc</span> (⟦s34-s⟧ ⟦s34-t⟧ ⟦s34-u⟧ : Set ⟦s34-α⟧) : (⟦s34-s⟧ ∩ ⟦s34-t⟧) ∩ ⟦s34-u⟧ = ⟦s34-s⟧ ∩ (⟦s34-t⟧ ∩ ⟦s34-u⟧) :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; ⟨h.left.left, h.left.right, h.right⟩,
+    fun h =&gt; ⟨⟨h.left, h.right.left⟩, h.right.right⟩⟩
+
+<span class="kw">theorem</span> <span class="bi">union_assoc</span> (⟦s35-s⟧ ⟦s35-t⟧ ⟦s35-u⟧ : Set ⟦s35-α⟧) : (⟦s35-s⟧ ∪ ⟦s35-t⟧) ∪ ⟦s35-u⟧ = ⟦s35-s⟧ ∪ (⟦s35-t⟧ ∪ ⟦s35-u⟧) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun _a =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">inl</span> h1 =&gt;
+      <span class="kw">cases</span> h1 <span class="kw">with</span>
+      | <span class="kw">inl</span> hs =&gt; <span class="kw">exact</span> Or.inl hs
+      | <span class="kw">inr</span> ht =&gt; <span class="kw">exact</span> Or.inr (Or.inl ht)
+    | <span class="kw">inr</span> hu =&gt; <span class="kw">exact</span> Or.inr (Or.inr hu)
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">inl</span> hs =&gt; <span class="kw">exact</span> Or.inl (Or.inl hs)
+    | <span class="kw">inr</span> h1 =&gt;
+      <span class="kw">cases</span> h1 <span class="kw">with</span>
+      | <span class="kw">inl</span> ht =&gt; <span class="kw">exact</span> Or.inl (Or.inr ht)
+      | <span class="kw">inr</span> hu =&gt; <span class="kw">exact</span> Or.inr hu</code></pre>
+<div class="math-block">$$
+\begin{aligned}
+s \cap t &= t \cap s & s \cup t &= t \cup s\\
+(s \cap t) \cap u &= s \cap (t \cap u) & (s \cup t) \cup u &= s \cup (t \cup u)
+\end{aligned}
+$$</div>
+<p><strong><span class="mono">union_assoc</span> 為什麼特別長？</strong>因為 <span class="mono">Or</span> <strong>沒有投影</strong>——不能像 <span class="mono">And</span> 那樣用 <span class="mono">h.left</span> / <span class="mono">h.right</span> 拆箱，必須用 <span class="mono">cases</span> <strong>逐層</strong>拆開。巢狀的析取要拆<strong>兩次</strong>。</p>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-case)">h1</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">| inl h1 =&gt;</span>，<strong>分支綁定</strong>。<br>
+      <strong>型別</strong>：<span class="mono">s ∪ t</span>（巢狀析取的左支）。<br>
+      <strong>作用</strong>：需要再 <span class="mono">cases</span> 一次才能分出 <span class="mono">hs</span> / <span class="mono">ht</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hs, ht, hu</span></dt>
+  <dd><strong>誰綁定</strong>：最內層的 <span class="mono">inl</span> / <span class="mono">inr</span> 分支。<br>
+      <strong>型別</strong>：分別是 <span class="mono">a ∈ s</span>、<span class="mono">a ∈ t</span>、<span class="mono">a ∈ u</span>。<br>
+      <strong>作用</strong>：被 <span class="mono">Or.inl</span> / <span class="mono">Or.inr</span> <strong>重新包裝</strong>成目標需要的巢狀形狀。</dd>
+</dl>
+<div class="warn">
+  <strong>重新包裝的算術：</strong><br>
+  <span class="mono">(s ∪ t) ∪ u = s ∪ (t ∪ u)</span> 的正向：<br>
+  ① <span class="mono">inl hs</span> → 目標要 <span class="mono">s ∪ (t ∪ u)</span>，故 <span class="mono">Or.inl hs</span>（<span class="mono">s</span> 在最左）✓<br>
+  ② <span class="mono">inr ht</span> → <span class="mono">Or.inr (Or.inl ht)</span>（<span class="mono">t</span> 在中間，要提升一層）✓<br>
+  ③ <span class="mono">inr hu</span> → <span class="mono">Or.inr (Or.inr hu)</span>（<span class="mono">u</span> 在最右，要提升兩層）✓<br>
+  <strong>反向</strong>則是「降層」：<span class="mono">Or.inl hs</span> → <span class="mono">Or.inl (Or.inl hs)</span>。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s8">
+  <h2>8. 分配律、補集與德摩根律 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<h3>8.1 分配律</h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inter_distrib_left</span> (⟦s36-s⟧ ⟦s36-t⟧ ⟦s36-u⟧ : Set ⟦s36-α⟧) : ⟦s36-s⟧ ∩ (⟦s36-t⟧ ∪ ⟦s36-u⟧) = (⟦s36-s⟧ ∩ ⟦s36-t⟧) ∪ (⟦s36-s⟧ ∩ ⟦s36-u⟧) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun ⟦s36-a⟧ =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h.right <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s36-ht⟧ =&gt; <span class="kw">exact</span> Or.inl ⟨h.left, ⟦s36-ht⟧⟩
+    | <span class="kw">inr</span> ⟦s36-hu⟧ =&gt; <span class="kw">exact</span> Or.inr ⟨h.left, ⟦s36-hu⟧⟩
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s36-ht⟧ =&gt; <span class="kw">exact</span> ⟨⟦s36-ht⟧.left, Or.inl ⟦s36-ht⟧.right⟩
+    | <span class="kw">inr</span> ⟦s36-hu⟧ =&gt; <span class="kw">exact</span> ⟨⟦s36-hu⟧.left, Or.inr ⟦s36-hu⟧.right⟩</code></pre>
+<div class="math-block">$$s \cap (t \cup u) = (s \cap t) \cup (s \cap u)$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">a</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">ext fun a =&gt; ?_</span> 的 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">α</span>。<br>
+      <strong>作用</strong>：被檢驗的元素；後面每個分支都會用到它。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（正向）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a ∈ s ∧ (a ∈ t ∨ a ∈ u)</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h.left</span> 給出 <span class="mono">a ∈ s</span>（兩個分支都要用），<span class="mono">h.right</span> 是待拆的析取。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">ht, hu</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">cases h.right</span> 的分支綁定。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ t</span> 與 <span class="mono">a ∈ u</span>。<br>
+      <strong>作用</strong>：決定包成 <span class="mono">Or.inl</span>（在左支）還是 <span class="mono">Or.inr</span>（在右支）。</dd>
+</dl>
+<p><strong>「重複使用 <span class="mono">h.left</span>」是關鍵技巧</strong>：<span class="mono">a ∈ s</span> 在兩個分支裡都要出現，所以把它<strong>提出來</strong>分別搭配 <span class="mono">ht</span> / <span class="mono">hu</span>：</p>
+<div class="math-block">$$a \in s \wedge (a \in t \vee a \in u) \;\equiv\; (a \in s \wedge a \in t) \vee (a \in s \wedge a \in u)$$</div>
+<h3>8.2 右分配律：<strong>用</strong>交換律<strong>推</strong>出來</h3>
+<pre class="lean"><code><span class="cm">/-- 分配律（右版本，由左版本與交換律導出）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_distrib_right</span> (⟦s37-s⟧ ⟦s37-t⟧ ⟦s37-u⟧ : Set ⟦s37-α⟧) : (⟦s37-t⟧ ∪ ⟦s37-u⟧) ∩ ⟦s37-s⟧ = (⟦s37-t⟧ ∩ ⟦s37-s⟧) ∪ (⟦s37-u⟧ ∩ ⟦s37-s⟧) := <span class="kw">by</span>
+  <span class="kw">rw</span> [inter_comm (⟦s37-t⟧ ∪ ⟦s37-u⟧) ⟦s37-s⟧, inter_distrib_left ⟦s37-s⟧ ⟦s37-t⟧ ⟦s37-u⟧, inter_comm ⟦s37-s⟧ ⟦s37-t⟧, inter_comm ⟦s37-s⟧ ⟦s37-u⟧]
+
+<span class="cm">/-- 分配律（右版本，由左版本與交換律導出）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_distrib_right</span> (⟦s38-s⟧ ⟦s38-t⟧ ⟦s38-u⟧ : Set ⟦s38-α⟧) : (⟦s38-t⟧ ∩ ⟦s38-u⟧) ∪ ⟦s38-s⟧ = (⟦s38-t⟧ ∪ ⟦s38-s⟧) ∩ (⟦s38-u⟧ ∪ ⟦s38-s⟧) := <span class="kw">by</span>
+  <span class="kw">rw</span> [union_comm (⟦s38-t⟧ ∩ ⟦s38-u⟧) ⟦s38-s⟧, union_distrib_left ⟦s38-s⟧ ⟦s38-t⟧ ⟦s38-u⟧, union_comm ⟦s38-s⟧ ⟦s38-t⟧, union_comm ⟦s38-s⟧ ⟦s38-u⟧]</code></pre>
+<div class="math-block">$$(t \cup u) \cap s = (t \cap s) \cup (u \cap s) \qquad
+(t \cap u) \cup s = (t \cup s) \cap (u \cup s)$$</div>
+<p><strong>「先換到左邊、套用左版本、再換回來」的三明治寫法</strong>——這是數學上完全正確的推導，但在 Lean 裡<strong>要注意 <span class="mono">rw</span> 會改寫目標裡第一個匹配項</strong>，所以順序很重要。</p>
+<h3>8.3 德摩根律：<span class="mono">compl_inter</span> 需要排中律</h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_inter</span> (⟦s39-s⟧ ⟦s39-t⟧ : Set ⟦s39-α⟧) : compl (⟦s39-s⟧ ∩ ⟦s39-t⟧) = compl ⟦s39-s⟧ ∪ compl ⟦s39-t⟧ := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun ⟦s39-a⟧ =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> <span class="bi">em</span> (⟦s39-a⟧ ∈ ⟦s39-s⟧) <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s39-hs⟧ =&gt; <span class="kw">exact</span> Or.inr fun ht =&gt; h ⟨⟦s39-hs⟧, ht⟩
+    | <span class="kw">inr</span> ⟦s39-hns⟧ =&gt; <span class="kw">exact</span> Or.inl ⟦s39-hns⟧
+  · <span class="kw">intro</span> h hp
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s39-hns⟧ =&gt; <span class="kw">exact</span> ⟦s39-hns⟧ hp.left
+    | <span class="kw">inr</span> ⟦s39-hnt⟧ =&gt; <span class="kw">exact</span> ⟦s39-hnt⟧ hp.right</code></pre>
+<div class="math-block">$$(s \cap t)^c = s^c \cup t^c$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-case)">hs</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">| inl hs =&gt;</span>，分支綁定。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ s</span>。<br>
+      <strong>作用</strong>：假設 <span class="mono">a ∈ s</span> 成立，那麼 <span class="mono">a</span> 就<strong>不可能</strong>在 <span class="mono">s ∩ t</span> 裡，所以 <span class="mono">a ∉ t</span>——即 <span class="mono">a ∈ compl t</span>。因此走 <span class="mono">Or.inr</span>（右支）。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hns</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">| inr hns =&gt;</span>，分支綁定。<br>
+      <strong>型別</strong>：<span class="mono">¬ a ∈ s</span>。<br>
+      <strong>作用</strong>：<span class="mono">a ∈ compl s</span> 成立，走 <span class="mono">Or.inl</span>（左支）。<br>
+      <strong>遮蔽</strong>：這個 <span class="mono">hns</span> 與下面 <span class="mono">cases h</span> 分支裡的 <span class="mono">hns</span> <strong>同名但型別不同</strong>。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">h</span>（正向）</dt>
+  <dd><strong>型別</strong>：<span class="mono">¬ (a ∈ s ∧ a ∈ t)</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h ⟨hs, ht⟩</span>——把 <span class="mono">a ∈ s</span> 與 <span class="mono">a ∈ t</span> 打包餵給它，產生矛盾。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">hp</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">intro h hp</span> 的第二個參數。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ s ∩ t</span>。<br>
+      <strong>作用</strong>：反證法的<strong>假設</strong>——用來和各分支矛盾。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hnt</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">| inr hnt =&gt;</span>。<br>
+      <strong>型別</strong>：<span class="mono">¬ a ∈ t</span>。<br>
+      <strong>作用</strong>：<span class="mono">hnt hp.right</span>——用 <span class="mono">hp.right : a ∈ t</span> 產生矛盾。</dd>
+</dl>
+<div class="warn">
+  <strong>為什麼這裡需要 <span class="mono">em</span>？</strong><br>
+  正向證明要說「<span class="mono">a ∉ s ∩ t</span> ⟹ <span class="mono">a ∉ s</span> 或 <span class="mono">a ∉ t</span>」——這正是<strong>析取版的德摩根律</strong>，在直覺主義下<strong>不成立</strong>！<br>
+  直覺主義不能從「不是兩者都成立」推出「其中一個不成立」。<br>
+  所以必須用排中律把 <span class="mono">a ∈ s</span> <strong>二分</strong>：是（則推出 <span class="mono">a ∉ t</span>）或不是（則直接得到 <span class="mono">a ∈ compl s</span>）。<br>
+  這正是 <span class="mono">Logic.lean</span> §7 的 <span class="mono">demorgan_or</span>（直覺可證）對比 <span class="mono">demorgan_and</span>（需要 <span class="mono">em</span>）——<strong>集合的德摩根律屬於後者</strong>。
+</div>
+<h3>8.4 <span class="mono">compl_union</span>：直覺主義可證的那一版</h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compl_union</span> (⟦s40-s⟧ ⟦s40-t⟧ : Set ⟦s40-α⟧) : compl (⟦s40-s⟧ ∪ ⟦s40-t⟧) = compl ⟦s40-s⟧ ∩ compl ⟦s40-t⟧ :=
+  <span class="kw">ext</span> fun ⟦s40-a⟧ =&gt;
+    ⟨fun h =&gt; ⟨fun hs =&gt; h (Or.inl hs), fun ht =&gt; h (Or.inr ht)⟩,
+     fun h hp =&gt; <span class="kw">by</span>
+       <span class="kw">cases</span> hp <span class="kw">with</span>
+       | <span class="kw">inl</span> ⟦s40-hs⟧ =&gt; <span class="kw">exact</span> h.left ⟦s40-hs⟧
+       | <span class="kw">inr</span> ⟦s40-ht⟧ =&gt; <span class="kw">exact</span> h.right ⟦s40-ht⟧⟩</code></pre>
+<div class="math-block">$$(s \cup t)^c = s^c \cap t^c$$</div>
+<p>注意這一條<strong>沒有</strong> <span class="mono">em</span>——因為 <span class="mono">¬</span> 對 <span class="mono">∨</span> 的分配<strong>是</strong>直覺主義可證的（這正是 <span class="mono">Logic.lean</span> 的 <span class="mono">demorgan_or</span>）。</p>
+<h3>8.5 差集分解與補集的其他性質</h3>
+<pre class="lean"><code><span class="cm">/-- 排中律的集合形式：`s ∪ sᶜ = univ`（依賴 `em`）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_compl</span> (⟦s41-s⟧ : Set ⟦s41-α⟧) : ⟦s41-s⟧ ∪ compl ⟦s41-s⟧ = univ :=
+  <span class="kw">ext</span> fun ⟦s41-a⟧ =&gt; ⟨fun _h =&gt; trivial, fun _ =&gt; <span class="bi">em</span> (⟦s41-a⟧ ∈ ⟦s41-s⟧)⟩
+
+<span class="cm">/-- 子集的差集分解：`s ⊆ t` 時 `t` 可拆成 `s` 與 `t \ s`（依賴 `em`）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">eq_union_diff</span> {⟦s42-s⟧ ⟦s42-t⟧ : Set ⟦s42-α⟧} (⟦s42-h⟧ : ⟦s42-s⟧ ⊆ ⟦s42-t⟧) : ⟦s42-t⟧ = ⟦s42-s⟧ ∪ (⟦s42-t⟧ \ ⟦s42-s⟧) :=
+  <span class="kw">ext</span> fun ⟦s42-a⟧ =&gt;
+    ⟨fun ha =&gt; (<span class="bi">em</span> (⟦s42-a⟧ ∈ ⟦s42-s⟧)).elim Or.inl fun hns =&gt; Or.inr ⟨ha, hns⟩,
+     fun hst =&gt; hst.elim (fun hs =&gt; h hs) fun hd =&gt; hd.left⟩
+
+<span class="cm">/-- 差集只補上不在 `s` 的部分（無條件成立，依賴 `em`）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">union_diff_self</span> (⟦s43-s⟧ ⟦s43-t⟧ : Set ⟦s43-α⟧) : ⟦s43-s⟧ ∪ (⟦s43-t⟧ \ ⟦s43-s⟧) = ⟦s43-s⟧ ∪ ⟦s43-t⟧ :=
+  <span class="kw">ext</span> fun ⟦s43-a⟧ =&gt;
+    ⟨fun h =&gt; h.elim Or.inl fun hd =&gt; Or.inr hd.left,
+     fun h =&gt;
+       (<span class="bi">em</span> (⟦s43-a⟧ ∈ ⟦s43-s⟧)).elim Or.inl fun hns =&gt; Or.inr ⟨h.resolve_left hns, hns⟩⟩
+
+<span class="cm">/-- `s ∩ sᶜ = ∅`。 -/</span>
+<span class="kw">theorem</span> <span class="bi">inter_compl_self</span> (⟦s44-s⟧ : Set ⟦s44-α⟧) : ⟦s44-s⟧ ∩ compl ⟦s44-s⟧ = ∅ :=
+  <span class="kw">ext</span> fun ⟦s44-a⟧ =&gt; ⟨fun h =&gt; h.right h.left, fun h =&gt; absurd h (not_mem_empty ⟦s44-a⟧)⟩
+
+<span class="cm">/-- 雙重補集回到原集合（依賴 `em`）。 -/</span>
+<span class="kw">theorem</span> <span class="bi">compl_compl</span> (⟦s45-s⟧ : Set ⟦s45-α⟧) : compl (compl ⟦s45-s⟧) = ⟦s45-s⟧ :=
+  <span class="kw">ext</span> fun ⟦s45-a⟧ =&gt;
+    ⟨fun h =&gt; (<span class="bi">em</span> (⟦s45-a⟧ ∈ ⟦s45-s⟧)).elim id fun hns =&gt; absurd hns h, fun h hn =&gt; hn h⟩
+
+<span class="cm">/-- 空集的補集是全集。 -/</span>
+<span class="kw">theorem</span> <span class="bi">compl_empty</span> : compl (∅ : Set ⟦s46-α⟧) = univ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun _ =&gt; trivial, fun _ h =&gt; h⟩
+
+<span class="cm">/-- 全集的補集是空集。 -/</span>
+<span class="kw">theorem</span> <span class="bi">compl_univ</span> : compl (univ : Set ⟦s47-α⟧) = ∅ :=
+  <span class="kw">ext</span> fun _a =&gt; ⟨fun h =&gt; h trivial, fun h =&gt; absurd h (not_mem_empty _)⟩</code></pre>
+<div class="math-block">$$
+\begin{aligned}
+s \cup s^c &= U\\
+s \subseteq t &\;\Longrightarrow\; t = s \cup (t \setminus s)\\
+s \cup (t \setminus s) &= s \cup t\\
+s \cap s^c &= \varnothing\\
+(s^c)^c &= s\\
+\varnothing^c &= U \qquad U^c = \varnothing
+\end{aligned}
+$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">h</span>（<span class="mono">eq_union_diff</span>）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(h : s ⊆ t)</span>，顯式假設。<br>
+      <strong>型別</strong>：<span class="mono">∀ ⦃a⦄, a ∈ s → a ∈ t</span>。<br>
+      <strong>作用</strong>：反方向的證明中，<span class="mono">h hs</span> 把「<span class="mono">a ∈ s</span>」提升成「<span class="mono">a ∈ t</span>」。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">ha</span>（<span class="mono">eq_union_diff</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a ∈ t</span>。<br>
+      <strong>作用</strong>：正向證明的起點。用 <span class="mono">em</span> 二分 <span class="mono">a ∈ s</span>：在 → <span class="mono">Or.inl</span>；不在 → <span class="mono">Or.inr ⟨ha, hns⟩</span>（<span class="mono">a ∈ t \ s</span>）。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hns</span></dt>
+  <dd><strong>型別</strong>：<span class="mono">¬ a ∈ s</span>。<br>
+      <strong>作用</strong>：排中律的右分支。與 <span class="mono">a ∈ t</span> 組成 <span class="mono">a ∈ t \ s</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">hst</span>（<span class="mono">eq_union_diff</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">a ∈ s ∨ (a ∈ t ∧ ¬ a ∈ s)</span>。<br>
+      <strong>作用</strong>：反向證明：<span class="mono">hst.elim (fun hs =&gt; h hs) fun hd =&gt; hd.left</span>——左支用 <span class="mono">h</span> 提升，右支直接取 <span class="mono">hd.left : a ∈ t</span>。</dd>
+  <dt><span class="mono" style="color:var(--r-pe)">h</span>（<span class="mono">compl_compl</span>）</dt>
+  <dd><strong>型別</strong>：<span class="mono">¬ ¬ a ∈ s</span>（<span class="mono">¬ (¬ (a ∈ s))</span>）。<br>
+      <strong>作用</strong>：<span class="mono">hn h</span>——把 <span class="mono">h : a ∈ s</span> 餵給否定，得到矛盾。<br>
+      <strong>為什麼需要 <span class="mono">em</span>？</strong>因為要從 <span class="mono">¬ ¬ (a ∈ s)</span> 推出 <span class="mono">a ∈ s</span>，這是<strong>雙重否定消去</strong>，直覺主義做不到。</dd>
+</dl>
+<div class="ok">
+  <strong><span class="mono">em</span> 的四種用法在本層全部出現：</strong><br>
+  ① <span class="mono">union_compl</span>：<span class="mono">a ∈ s ∨ ¬ a ∈ s</span> → <span class="mono">a ∈ s ∪ s^c</span>。<br>
+  ② <span class="mono">eq_union_diff</span>：<span class="mono">a ∈ s</span> 或 <span class="mono">a ∉ s</span> → 決定放進 <span class="mono">s</span> 還是 <span class="mono">t \ s</span>。<br>
+  ③ <span class="mono">union_diff_self</span>：同理，用 <span class="mono">h.resolve_left hns</span> 從 <span class="mono">a ∈ s ∨ a ∈ t</span> 中取出 <span class="mono">a ∈ t</span>。<br>
+  ④ <span class="mono">compl_compl</span>：雙重否定消去。<br>
+  <strong>共同形狀</strong>：<span class="mono">(em (a ∈ s)).elim … fun hns =&gt; …</span>——<span class="mono">elim</span> 把析取的兩支分別處理。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2>9. 映像與原像 <span class="tag cl">theorem</span></h2>
+  <div class="body">
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">image_union</span> (⟦s48-f⟧ : ⟦s48-α⟧ → ⟦s48-β⟧) (⟦s48-s⟧ ⟦s48-t⟧ : Set ⟦s48-α⟧) :
+    image ⟦s48-f⟧ (⟦s48-s⟧ ∪ ⟦s48-t⟧) = image ⟦s48-f⟧ ⟦s48-s⟧ ∪ image ⟦s48-f⟧ ⟦s48-t⟧ := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun ⟦s48-b⟧ =&gt; ?_
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">refine</span> <span class="bi">Exists.elim</span> h fun ⟦s48-a⟧ ⟦s48-ha⟧ =&gt; ?_
+    <span class="kw">cases</span> ⟦s48-ha⟧.left <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s48-hs⟧ =&gt; <span class="kw">exact</span> Or.inl ⟨⟦s48-a⟧, ⟦s48-hs⟧, ⟦s48-ha⟧.right⟩
+    | <span class="kw">inr</span> ⟦s48-ht⟧ =&gt; <span class="kw">exact</span> Or.inr ⟨⟦s48-a⟧, ⟦s48-ht⟧, ⟦s48-ha⟧.right⟩
+  · <span class="kw">intro</span> h
+    <span class="kw">cases</span> h <span class="kw">with</span>
+    | <span class="kw">inl</span> ⟦s48-hx⟧ =&gt;
+      <span class="kw">exact</span> <span class="bi">Exists.elim</span> ⟦s48-hx⟧ fun ⟦s48-a⟧ ⟦s48-ha⟧ =&gt; ⟨⟦s48-a⟧, Or.inl ⟦s48-ha⟧.left, ⟦s48-ha⟧.right⟩
+    | <span class="kw">inr</span> ⟦s48-hx⟧ =&gt;
+      <span class="kw">exact</span> <span class="bi">Exists.elim</span> ⟦s48-hx⟧ fun ⟦s48-a⟧ ⟦s48-ha⟧ =&gt; ⟨⟦s48-a⟧, Or.inr ⟦s48-ha⟧.left, ⟦s48-ha⟧.right⟩</code></pre>
+<div class="math-block">$$f(s \cup t) = f(s) \cup f(t)$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-pe)">f</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">(f : α → β)</span>，<strong>顯式</strong>參數。<br>
+      <strong>型別</strong>：<span class="mono">α → β</span>。<br>
+      <strong>作用</strong>：被映的函數。<strong>注意</strong>：<span class="mono">image_union</span> 的 <span class="mono">f</span> 是<strong>顯式</strong>的（而 <span class="mono">image_mono</span> 的 <span class="mono">f</span> 是<strong>隱式</strong>的）——這是原始碼的風格差異，沒有對錯。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">b</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">ext fun b =&gt; ?_</span> 的 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">β</span>——<strong>像</strong>的元素。<br>
+      <strong>作用</strong>：被檢驗的像元素。</dd>
+  <dt><span class="mono" style="color:var(--r-lambda)">a, ha</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">Exists.elim h fun a ha =&gt; …</span> 的 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">a : α</span>、<span class="mono">ha : a ∈ s ∪ t ∧ f a = b</span>。<br>
+      <strong>作用</strong>：<span class="mono">ha.left</span> 是「<span class="mono">a</span> 在 <span class="mono">s ∪ t</span> 裡」，<span class="mono">ha.right</span> 是「<span class="mono">f a = b</span>」。<br>
+      <strong>關鍵</strong>：<span class="mono">ha.right</span> 在兩個分支中<strong>都被重用</strong>——因為不論 <span class="mono">a</span> 來自 <span class="mono">s</span> 還是 <span class="mono">t</span>，<span class="mono">f a = b</span> 都成立。</dd>
+  <dt><span class="mono" style="color:var(--r-case)">hs, ht</span></dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">cases ha.left</span> 的分支綁定。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ s</span> 與 <span class="mono">a ∈ t</span>。<br>
+      <strong>作用</strong>：決定包成 <span class="mono">Or.inl</span> 還是 <span class="mono">Or.inr</span>。</dd>
+</dl>
+<h3>9.1 原像的三條性質：<strong>直接展開就好</strong></h3>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">preimage_union</span> (⟦s49-f⟧ : ⟦s49-α⟧ → ⟦s49-β⟧) (⟦s49-s⟧ ⟦s49-t⟧ : Set ⟦s49-β⟧) :
+    preimage ⟦s49-f⟧ (⟦s49-s⟧ ∪ ⟦s49-t⟧) = preimage ⟦s49-f⟧ ⟦s49-s⟧ ∪ preimage ⟦s49-f⟧ ⟦s49-t⟧ := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun ⟦s49-a⟧ =&gt; ?_
+  simp only [mem_preimage, mem_union]
+
+<span class="kw">theorem</span> <span class="bi">preimage_inter</span> (⟦s50-f⟧ : ⟦s50-α⟧ → ⟦s50-β⟧) (⟦s50-s⟧ ⟦s50-t⟧ : Set ⟦s50-β⟧) :
+    preimage ⟦s50-f⟧ (⟦s50-s⟧ ∩ ⟦s50-t⟧) = preimage ⟦s50-f⟧ ⟦s50-s⟧ ∩ preimage ⟦s50-f⟧ ⟦s50-t⟧ := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun _a =&gt; ?_
+  simp only [mem_preimage, mem_inter]
+
+<span class="kw">theorem</span> <span class="bi">preimage_compl</span> (⟦s51-f⟧ : ⟦s51-α⟧ → ⟦s51-β⟧) (⟦s51-t⟧ : Set ⟦s51-β⟧) :
+    preimage ⟦s51-f⟧ (compl ⟦s51-t⟧) = compl (preimage ⟦s51-f⟧ ⟦s51-t⟧) := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">ext</span> fun _a =&gt; ?_
+  simp only [mem_preimage, mem_compl]
+
+<span class="cm">/-- 原像對子集單調。 -/</span>
+<span class="kw">theorem</span> <span class="bi">preimage_mono</span> {⟦s52-f⟧ : ⟦s52-α⟧ → ⟦s52-β⟧} {⟦s52-s⟧ ⟦s52-t⟧ : Set ⟦s52-β⟧} (⟦s52-h⟧ : ⟦s52-s⟧ ⊆ ⟦s52-t⟧) :
+    preimage ⟦s52-f⟧ ⟦s52-s⟧ ⊆ preimage ⟦s52-f⟧ ⟦s52-t⟧ :=
+  fun _a ha =&gt; h ha</code></pre>
+<div class="math-block">$$
+\begin{aligned}
+f^{-1}(s \cup t) &= f^{-1}(s) \cup f^{-1}(t)\\
+f^{-1}(s \cap t) &= f^{-1}(s) \cap f^{-1}(t)\\
+f^{-1}(t^c) &= (f^{-1}(t))^c\\
+s \subseteq t &\;\Longrightarrow\; f^{-1}(s) \subseteq f^{-1}(t)
+\end{aligned}
+$$</div>
+<dl class="kv">
+  <dt><span class="mono" style="color:var(--r-lambda)">ha</span>（<span class="mono">preimage_mono</span>）</dt>
+  <dd><strong>誰綁定</strong>：<span class="mono">fun _a ha =&gt; h ha</span> 的第二個 lambda 參數。<br>
+      <strong>型別</strong>：<span class="mono">a ∈ preimage f s</span>，展開是 <span class="mono">f a ∈ s</span>。<br>
+      <strong>去哪</strong>：<span class="mono">h ha</span>——直接餵給子集假設，得到 <span class="mono">f a ∈ t</span>。</dd>
+</dl>
+<div class="ok">
+  <strong>為什麼原像的定理這麼短？</strong>因為原像的定義 <span class="mono">preimage f t := fun a =&gt; f a ∈ t</span> <strong>只是「套個函數」</strong>，<strong>沒有</strong>析取／合取／否定混在裡面。所以用 <span class="mono">simp only [mem_preimage, mem_union]</span> 一行就化簡完了。<br>
+  對比：<span class="mono">image_union</span> 的定義含 <span class="mono">∃</span>，所以必須手動 <span class="mono">cases</span> 拆解。<strong>這是「定義的複雜度決定證明的長度」最好的例子。</strong>
+</div>
+<div class="warn">
+  <strong>原像 vs 映像：為什麼原像保留運算而映像不保留？</strong><br>
+  原像 <span class="mono">f⁻¹</span> <strong>保留</strong> <span class="mono">∪</span>、<span class="mono">∩</span>、<span class="mono">compl</span>——甚至保留<strong>補集</strong>，這很特別。<br>
+  映像 <span class="mono">f</span> <strong>不</strong>保留補集（<span class="mono">f(s^c) ≠ f(s)^c</span> 一般不成立），也不保留 <span class="mono">∩</span>。<br>
+  原因是：原像是<strong>單純的代入</strong>（<span class="mono">a ↦ f a</span>），而「代入 <span class="mono">f a</span>」與布林運算<strong>可交换</strong>；映像則涉及<strong>存在量化</strong>，<span class="mono">∃</span> 與 <span class="mono">∨</span> 的交換需要<strong>排中律</strong>才能保證。
+</div>
+  </div>
+</section>
+
+<section class="sec" id="s10">
+  <h2>10. 公理稽核與總結 <span class="tag">audit</span></h2>
+  <div class="body">
+<h3>10.1 公理稽核總表（實測 <span class="mono">#print axioms</span>）</h3>
+<table class="vt">
+<thead><tr><th>定理</th><th>依賴的公理</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td class="mono">ext</td><td class="mono">[propext, Quot.sound]</td><td>外延性：核心的 <span class="mono">funext</span> + <span class="mono">propext</span></td></tr>
+<tr><td class="mono">subset_antisymm</td><td class="mono">[propext, Quot.sound]</td><td>經由 <span class="mono">ext</span></td></tr>
+<tr><td class="mono">inter_self, union_empty, …</td><td class="mono">[propext, Quot.sound]</td><td>所有代數律都經由 <span class="mono">ext</span></td></tr>
+<tr><td class="mono">compl_union</td><td class="mono">[propext, Quot.sound]</td><td><strong>不需要</strong> <span class="mono">em</span></td></tr>
+<tr><td class="mono">compl_inter</td><td class="mono">[propext, em, Quot.sound]</td><td><strong>需要</strong> <span class="mono">em</span>（析取版德摩根）</td></tr>
+<tr><td class="mono">union_compl</td><td class="mono">[propext, em, Quot.sound]</td><td><strong>需要</strong> <span class="mono">em</span></td></tr>
+<tr><td class="mono">compl_compl</td><td class="mono">[propext, em, Quot.sound]</td><td><strong>需要</strong> <span class="mono">em</span>（雙重否定消去）</td></tr>
+<tr><td class="mono">eq_union_diff, union_diff_self</td><td class="mono">[propext, em, Quot.sound]</td><td><strong>需要</strong> <span class="mono">em</span></td></tr>
+<tr><td class="mono">image_union</td><td class="mono">[propext, Quot.sound]</td><td>不需要 <span class="mono">em</span></td></tr>
+<tr><td class="mono">preimage_union</td><td class="mono">[propext, Quot.sound]</td><td>不需要 <span class="mono">em</span></td></tr>
+</tbody>
+</table>
+<div class="math-block">$$\text{本層公理} = \{\texttt{propext},\ \texttt{Quot.sound}\}_{\text{Lean 核心}} \cup \{\texttt{em}\}_{\text{Logic 層}}$$</div>
+<div class="ok">
+  <strong>結論：</strong>本層<strong>沒有自己的公理</strong>。<br>
+  所有集合恆等式只依賴「函式外延性 + 命題外延性」這兩條 Lean 核心公理；其中<strong>只有四類</strong>定理額外需要邏輯層的排中律 <span class="mono">em</span>。<br>
+  對比 ZFC 的八條公理（空集、配對、并集、冪集、無限、選擇…），<strong>這是一個非常小的基礎</strong>。
+</div>
+<h3>10.2 本層怎麼驅動其他層</h3>
+<pre class="mermaid">
+flowchart LR
+  L["Logic<br/>em"] --> S["Set<br/>union_compl, compl_compl"]
+  S --> P["ProbStat<br/>機率公理 p_add"]
+  S --> C["Calculus<br/>實數公理化"]
+  C --> G["Geometry"]
+  C --> PS["ProbStat"]
+</pre>
+<ul class="tight">
+  <li><strong>向上</strong>：<span class="mono">ProbStat</span> 層的機率空間建立在集合論之上；<span class="mono">Calculus</span> 層的實數公理化也用到集合與序的組合。</li>
+  <li><strong>橫向</strong>：集合的「<strong>補集保留</strong>」性質在機率層特別關鍵——<span class="mono">compl_compl</span> 保證「補事件的補事件就是原事件」。</li>
+</ul>
+<h3>10.3 總結：讀 Set.lean 的四個層次 <span class="tag">回顧</span></h3>
+<ol class="tight">
+  <li><strong>定義層</strong>：集合＝謂詞。所有運算（<span class="mono">∪ ∩ ∅ compl \ image preimage</span>）都只是「把邏輯連接詞寫成函數」。</li>
+  <li><strong>引擎層</strong>：<span class="mono">ext</span>（<span class="mono">funext</span> + <span class="mono">propext</span>）是唯一的證明套路——幾乎每條定理都是 <span class="mono">ext fun a =&gt; ⟨…,…⟩</span>。</li>
+  <li><strong>經典層</strong>：只有涉及「析取版德摩根」「雙重否定」的四類定理需要 <span class="mono">em</span>。其餘全部直覺主義可證。</li>
+  <li><strong>應用層</strong>：原像保留所有布林運算，映像不保留——這個差異直接來自定義中「有沒有 <span class="mono">∃</span>」。</li>
+</ol>
+<div class="quote">
+  <p style="margin:0"><strong>一句話</strong></p>
+  <p style="margin:.3rem 0 0">整個 <span class="mono">Set.lean</span> 只做一件事：<strong>把集合論翻譯成邏輯學</strong>——把「集合相等」變成「逐點等價」，然後把每一條集合恆等式都還原成一條邏輯恆等式。<strong>本層沒有新的數學，只有新的詞彙。</strong></p>
+</div>
+  </div>
+</section>
+
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>綁定圖例</h3>
+  <div class="legend">
+    <div><span class="dot" style="background:var(--r-pi)"></span>隱式參數 <span class="mono">{x : T}</span></div>
+    <div><span class="dot" style="background:var(--r-pe)"></span>顯式參數 <span class="mono">(x : T)</span></div>
+    <div><span class="dot" style="background:var(--r-lambda)"></span><span class="mono">fun</span> 綁定的參數</div>
+    <div><span class="dot" style="background:var(--r-case)"></span>分支綁定 <span class="mono">inl/inr</span></div>
+    <div><span class="dot" style="background:var(--r-local)"></span>局部 <span class="mono">have</span> / 模式匹配</div>
+    <div><span class="dot" style="background:var(--r-hole)"></span>洞 <span class="mono">?_</span></div>
+    <div><span class="dot" style="background:var(--r-builtin)"></span>內建 / 本層定理</div>
+  </div>
+  <h3>檢視器</h3>
+  <div class="box" id="inspector">
+    <div class="empty">點擊程式碼中的彩色變數，這裡會顯示它的型別與資料流。</div>
+  </div>
+</aside>
+</div>
+
+<div id="tip"></div>
+
+</body>
+</html>

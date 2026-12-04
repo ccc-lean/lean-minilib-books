@@ -1,0 +1,183 @@
+<section class="sec" id="s1">
+  <h2>7.1 連續函數會不會跑到無窮大 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">第 6 章的 Rolle 定理用到了極值定理，但它還沒被證明。現在來補上。</p>
+
+    <p>先問一個基礎問題：$f$ 在 $[0,1]$ 上連續，會不會在某處跑到 $10^6$？
+    直覺上不會——因為連續函數不能「跳躍」，所以如果它要從 $f(0)$ 爬到 $10^6$，
+    一定會經過中間的所有值。</p>
+
+    <p>但這只是直覺。真正的問題是：<strong>怎麼把「爬到無窮大」排除掉？</strong></p>
+
+    <div class="box note">
+      <div class="hd">證明的關鍵想法</div>
+      <p>用<strong>反證法 + 上確界</strong>：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>假設 $f$ 在 $[a,b]$ 上無界。那麼對每個 $M$，都存在 $x$ 使 $f(x) > M$。</li>
+        <li>考慮集合 $S = \{\,f(x) \mid x \in [a,b]\,\}$（函數值的集合）。
+        它非空，且<strong>沒有上界</strong>。用 Archimedean 性質，可以找到一個點
+        使函數值「特別大」——大到和鄰居差距超過某個 $\varepsilon$。</li>
+        <li>但連續性說：附近的值都應該差不多。矛盾。</li>
+      </ol>
+      <p>注意第 2 步用到「沒有上界」這個資訊——在第 2 章的框架裡，
+      「非空有上界的集合有最小上界」<strong>幫不上忙</strong>，因為我們沒有上界。
+      真正用得上的是 Archimedean 性質（第 2.4 節），它同樣源自完备性公理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 極值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">連續函數在閉區間上一定取得最大值與最小值。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（極值定理 EVT）</div>
+      <p>設 $f$ 在閉區間 $[a,b]$ 上連續。則存在 $x_1, x_2 \in [a,b]$ 使得</p>
+      <div class="math-block">$$f(x_1) = \max_{x\in[a,b]} f(x), \qquad f(x_2) = \min_{x\in[a,b]} f(x).$$</div>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">兩個必要條件都不能省</div>
+      <p><strong>閉區間</strong>：$f(x) = 1/x$ 在 $(0,1]$ 上連續但沒有最大值（$x\to0^+$ 時發散）。</p>
+      <p><strong>連續</strong>：令 $f(x) = x$（$0 \le x &lt; 1$）、$f(1) = 0$、$f(x) = 0$（$x &lt; 0$）。
+      在 $[0,1]$ 上有斷點，上確界是 $1$ 但<strong>取不到</strong>。</p>
+    </div>
+
+    <h3>證明的 idea：上確界 + 反證</h3>
+    <ol style="margin:.3rem 0">
+      <li><strong>先證有界。</strong>反設 $f$ 無界。用第 7.1 節的想法，找到 $x_0$ 使
+      $f(x_0)$ 比某個鄰域都大出一截，與連續性矛盾。</li>
+      <li><strong>取上確界。</strong>令 $M = \sup\{\,f(x) \mid x\in[a,b]\,\}$。
+      這個集合非空（有界性剛剛保證了）且有上界，<strong>用完备性公理</strong>取其最小上界 $M$。</li>
+      <li><strong>證明 $M$ 可達。</strong>若不可達，則每個 $x$ 處 $f(x) &lt; M$，
+      由連續性，每點附近都有小於 $M$ 的上界。把這些上界往上「合併」，
+      得到整個區間的一個上界 $C &lt; M$——與 $M$ 是最小上界矛盾。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">和第 2.6 節的 $\sqrt{2}$ 比較</div>
+      <p>結構完全一樣：<strong>取上確界 → 假設不可達 → 用上確界刻劃往下逼近 → 製造矛盾</strong>。
+      差別只在於「製造矛盾」時用的是「連續性給出的局部上界」而不是「平方的代數性質」。</p>
+    </div>
+
+    {{lean:evt|對照：極值定理（最大值）}}
+
+    {{lean:evt_min|對照：極值定理（最小值）}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 介值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">連續函數會取到端點值之間的每一個值。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（介值定理 IVT）</div>
+      <p>設 $f$ 在 $[a,b]$ 上連續，且 $f(a) \le c \le f(b)$。則存在 $x \in [a,b]$ 使 $f(x) = c$。</p>
+    </div>
+
+    <div class="math-block">$$
+    \text{連續} + f(a)\le c \le f(b) \quad\Longrightarrow\quad \exists\, x\in[a,b]: f(x)=c
+    $$</div>
+
+    <h3>證明的 idea：又一次上確界</h3>
+    <p>令</p>
+    <div class="math-block">$$S = \{\,x \in [a,b] \mid f(x) \le c\,\}.$$</div>
+    <p>$S$ 非空（$a \in S$）且有上界（$b$ 是上界）。取 $s = \sup S$。
+    然後證明 $f(s) = c$：</p>
+    <ul style="margin:.3rem 0">
+      <li>若 $f(s) > c$：由連續性，$s$ 附近有點 $x &lt; s$ 使 $f(x) > c$，但 $s$ 是 $S$ 的上確界，
+      表示 $S$ 的點可以任意接近 $s$——取那個附近的 $S$ 中的點，它的函數值 $\le c$，
+      與連續性矛盾。</li>
+      <li>若 $f(s) &lt; c$：由連續性，$s$ 右側附近有點 $x > s$ 使 $f(x) &lt; c$，於是 $x \in S$，
+      但 $x > s$ 與 $s$ 是上界矛盾。</li>
+    </ul>
+    <p>所以 $f(s) = c$。</p>
+
+    {{lean:ivt|對照：介值定理}}
+
+    <div class="box ex">
+      <div class="hd">應用：方程有解</div>
+      <p>要證明方程 $x^3 + x - 1 = 0$ 有實根：令 $f(x) = x^3+x-1$，
+      則 $f(0) = -1 &lt; 0 &lt; 1 = f(1)$，由介值定理知存在 $c\in(0,1)$ 使 $f(c)=0$。</p>
+      <p>更一般地，<strong>任何連續函數的「正負變號」都伴隨著一個零點</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">介值定理的極限版本（很重要！）</div>
+      <p>若 $f$ 在 $[a,b]$ 連續，且極限 $\lim_{x\to a^+} f(x) = L_+$ 存在，
+      則 $L_+$ 與 $f(b)$ 之間的每個值都會被取到（即使 $f$ 在 $a$ 沒定義）。</p>
+      <p>這是後面處理 $\sqrt{x}$、$\log x$ 等「在端點不連續」的函數時的標準工具。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 Darboux 定理：導函數也遵守介值性質 <span class="tag">重要</span></h2>
+  <div class="body">
+    <p class="lead">即使 $f'$ 不連續，它仍然不會「跳過」任何值。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Darboux 定理）</div>
+      <p>設 $f$ 在 $[a,b]$ 上可微，且 $f'(a) &lt; c &lt; f'(b)$。則存在 $x \in (a,b)$ 使 $f'(x) = c$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼值得注意？</div>
+      <p>一般的連續函數才有介值性質。而 $f'$ 可能不連續——
+      例如 $f(x) = x^2\sin(1/x)$（$f(0)=0$）的導數在 $0$ 附近不連續。</p>
+      <p>Darboux 定理說：<strong>就算不連續，導函數也一定有介值性質</strong>。
+      這是導函數的一個非常特別的性質。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>令 $g(x) = f(x) - cx$，則 $g'(x) = f'(x) - c$。目標是找 $x$ 使 $g'(x) = 0$。</p>
+    <ol style="margin:.3rem 0">
+      <li>由 $f'(a) &lt; c$ 知 $g'(a) &lt; 0$；由 $f'(b) > c$ 知 $g'(b) > 0$。</li>
+      <li>「$g'(a)&lt;0$」的局部意義是：$a$ 右側某點 $t$ 有 $g(t) &lt; g(a)$。</li>
+      <li>「$g'(b)>0$」的局部意義是：$b$ 左側某點 $t$ 有 $g(t) &lt; g(b)$。</li>
+      <li>所以 $g$ 的最小值<strong>不在端點</strong>，必在內部某處 $x_0$ 取得。
+      那裡 $g$ 取局部最小值，用 Fermat 引理得 $g'(x_0) = 0$，即 $f'(x_0) = c$。$\blacksquare$</li>
+    </ol>
+
+    {{lean:darboux|對照：Darboux 定理}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>7.5 附錄：一維不動點定理 <span class="tag">應用</span></h2>
+  <div class="body">
+    <p class="lead">連續函數把區間映回自己，就一定有一個「不動點」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（一維不動點定理）</div>
+      <p>若 $f : [a,b] \to [a,b]$ 連續，則存在 $c \in [a,b]$ 使 $f(c) = c$。</p>
+    </div>
+
+    <p>證明用介值定理：令 $h(x) = x - f(x)$，則 $h(a) = a - f(a) \le 0$（因為 $f(a)\ge a$），
+    $h(b) = b - f(b) \ge 0$（因為 $f(b)\le b$）。由介值定理，$h(c) = 0$，即 $f(c) = c$。</p>
+
+    <div class="box ex">
+      <div class="hd">應用：牛頓法的存在性</div>
+      <p>牛頓法求 $g(x)=0$ 的根，迭代式是 $x_{n+1} = x_n - g(x_n)/g'(x_n)$。
+      若 $g$ 在 $[a,b]$ 上連續可微、$g' \ne 0$、且迭代永遠留在 $[a,b]$ 裡，
+      則不動點定理保證迭代會<strong>收斂到某個根</strong>（這是收斂性分析的第一步）。</p>
+    </div>
+
+    {{lean:fixed_point|對照：一維不動點定理}}
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>7.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>極值定理</strong>：連續函數在閉區間上取得最大值與最小值。閉區間與連續性兩個條件都不能省。</li>
+      <li><strong>介值定理</strong>：連續函數取到端點值之間的每個值。⇒ 方程有解的判別法。</li>
+      <li>兩者的證明骨幹都是：<strong>取上確界 + 上確界刻劃 + 反證</strong>——完备性的第二次兌現。</li>
+      <li><strong>Darboux 定理</strong>：導函數即使不連續，也有介值性質。</li>
+      <li>不動點定理是介值定理的直接應用，牛頓法收斂性的第一步靠它。</li>
+    </ul>
+  </div>
+</section>

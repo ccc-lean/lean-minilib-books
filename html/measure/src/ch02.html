@@ -1,0 +1,132 @@
+<section class="sec" id="s1">
+  <h2>2.1 測度的公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">三條公理，定義「長度」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（測度）</div>
+      <p>$\mu$ 是 σ-代數 $\mathcal{M}$ 上的<strong>測度</strong>，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>非負性</strong>：$\mu(A)\ge 0$（$A\in\mathcal{M}$）；</li>
+        <li><strong>正規化</strong>：$\mu(\varnothing)=0$；</li>
+        <li><strong>可數可加</strong>：若 $(A_n)$ 兩兩不交且都可測，則
+        $\sum_n\mu(A_n) = \mu\bigl(\bigcup_n A_n\bigr)$。</li>
+      </ol>
+    </div>
+
+    {{lean:ms_finitemeasure|對照：測度的結構}}
+
+    {{lean:ms_file_head|對照：Measure.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">本庫的「有限」限制</div>
+      <p><code>FiniteMeasure</code> 的值域是 $\mathbb{R}$（不是擴張實數 $[0,\infty]$）。
+      這是一個<strong>技術性的取捨</strong>：要處理無窮測度，
+      會需要擴張實數的算術（$+\infty + 1 = +\infty$ 之類），麻煩很多。</p>
+      <p>所以本庫的「有限測度」指的是<strong>值有限</strong>的測度。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（兩兩不交）</div>
+      <p>集合列 $(A_n)$ <strong>兩兩不交</strong>，若 $i\ne j$ 時 $A_i\cap A_j=\varnothing$。</p>
+    </div>
+
+    {{lean:ms_pairwise|對照：兩兩不交的定義}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 從可數可加到有限可加 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把兩個集合塞進一個「只有兩項非零」的無窮列。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{pairSeq}(s,t) = (s,\ t,\ \varnothing,\ \varnothing,\ \dots).$$</p>
+    </div>
+
+    {{lean:ms_pairseq|對照：把兩個集合接成集合列}}
+
+    <div class="box thm">
+      <div class="hd">引理</div>
+      <p>若數列 $u_n$ 從某個 $N$ 起都是 $0$，則它的和等於前 $N$ 項的部分和。</p>
+    </div>
+
+    {{lean:ms_eventually_const_hasSum|對照：最終為零的數列之和}}
+
+    <div class="box thm">
+      <div class="hd">定理（有限可加）</div>
+      <p>若 $s,t$ 可測且不相交，則</p>
+      <div class="math-block">$$\mu(s\cup t) = \mu(s)+\mu(t).$$</div>
+    </div>
+
+    {{lean:ms_add_disjoint|對照：有限可加性}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>取集合列 $A = \mathrm{pairSeq}(s,t)$。它是兩兩不交的（$s,t$ 不相交，之後全是空集）。</li>
+      <li>由可數可加：$\sum_n\mu(A_n) = \mu(\bigcup_n A_n) = \mu(s\cup t)$。</li>
+      <li>另一方面 $\sum_n\mu(A_n) = \mu(s)+\mu(t)+0+0+\cdots = \mu(s)+\mu(t)$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">這一步的意義</div>
+      <p>它讓我們<strong>用可數的裝備去證有限的命題</strong>。
+      而且它也說明了為什麼第 1 章的機率公理只寫<strong>有限</strong>可加：
+      有限可加才是「基礎」，可數可加才是「推廣」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 單調性與差集 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $s\subseteq t$ 且都可測，則 $\mu(s)\le\mu(t)$。</p>
+    </div>
+
+    <p>證明的 idea：$t$ 可以拆成「$s$」與「$t\setminus s$」這兩塊不相交的部分，
+    所以 $\mu(t)=\mu(s)+\mu(t\setminus s)\ge\mu(s)$。</p>
+
+    {{lean:ms_mono|對照：測度的單調性}}
+
+    <div class="box thm">
+      <div class="hd">定理（差集公式）</div>
+      <p>若 $s\subseteq t$ 且都可測，則</p>
+      <div class="math-block">$$\mu(t\setminus s) = \mu(t)-\mu(s).$$</div>
+    </div>
+
+    {{lean:ms_measure_diff|對照：測度的差集公式}}
+
+    {{lean:ms_union_diff_eq|對照：集合恆等式 s ∪ (t \ s) = t}}
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>$$\mu(A)\le\mu(X), \qquad \mu(A\cup B)\le\mu(A)+\mu(B).$$</p>
+    </div>
+
+    {{lean:ms_le_univ|對照：測度不超過全空間}}
+
+    {{lean:ms_union_le|對照：測度的次可加性}}
+
+    <div class="box note">
+      <div class="hd">這幾條和機率論完全平行</div>
+      <p>第 2 章的機率書裡有同樣的公式（只是把 $\mu$ 換成 $P$，把 $X$ 換成 $\Omega$）。</p>
+      <p>差別在於：機率是<strong>正規化</strong>的測度（$\mu(\Omega)=1$），
+      而一般的測度沒有這個要求。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>測度</strong>：非負、$\mu(\varnothing)=0$、<strong>可數可加</strong>（兩兩不交）。</li>
+      <li>用 <code>pairSeq</code> 從可數可加推出<strong>有限可加</strong>。</li>
+      <li><strong>單調性</strong>、<strong>差集公式</strong>、次可加、$\mu(A)\le\mu(X)$。</li>
+      <li>本庫的測度值域是 $\mathbb{R}$（有限值）。</li>
+    </ul>
+  </div>
+</section>

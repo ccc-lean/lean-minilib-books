@@ -1,0 +1,148 @@
+<section class="sec" id="s1">
+  <h2>2.1 補集公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">第一個推論：$P(A^c) = 1 - P(A)$。</p>
+
+    <p>理由很簡單：$A$ 和 $A^c$ 不相交，而且合起來是整個 $\Omega$。
+    所以由可加性，$P(A) + P(A^c) = P(\Omega) = 1$。</p>
+
+    {{lean:ps_p_add_compl|對照：全集分解}}
+
+    <div class="box thm">
+      <div class="hd">定理（補集公式）</div>
+      <p>$$P(A^c) = 1 - P(A).$$</p>
+    </div>
+
+    {{lean:ps_p_compl|對照：補集公式}}
+
+    <div class="box note">
+      <div class="hd">這條公式的實用價值</div>
+      <p>「某事件<strong>不</strong>發生」的機率，
+      永遠是「$1$ 減去它發生的機率」。</p>
+      <p>所以在計算時，人們<strong>只算「容易算」的那一半</strong>：
+      例如「至少有一顆正面」很難，直接算反面「全是反面」就簡單了。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 機率不超過一、單調性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$0 \le P(A) \le 1.$$</p>
+    </div>
+
+    <p>下界來自公理；上界來自 $P(A^c)\ge 0$ 與補集公式。</p>
+
+    {{lean:ps_p_le_one|對照：機率不超過一}}
+
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $A \subseteq B$，則 $P(A) \le P(B)$。</p>
+    </div>
+
+    <p>證明的 idea：$B$ 可以拆成「$A$」與「$B\setminus A$」這兩塊不相交的部分，
+    所以 $P(B) = P(A) + P(B\setminus A) \ge P(A)$。</p>
+
+    {{lean:ps_p_mono|對照：單調性}}
+
+    <div class="box note">
+      <div class="hd">單調性是「機率版的包含關係」</div>
+      <p>集合的包含 $\subseteq$ 對應到機率的序 $\le$。
+      這聽起來理所當然，但它是<strong>推出來的</strong>，不是公理。</p>
+      <p>同樣地，$A\cap B\subseteq A$ 給出 $P(A\cap B)\le P(A)$。</p>
+    </div>
+
+    {{lean:ps_p_inter_le_left|對照：交集的機率不超過左邊}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 容斥公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩個事件都發生的機率，要扣掉一次。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（容斥公式）</div>
+      <p>$$P(A\cup B) = P(A) + P(B) - P(A\cap B).$$</p>
+    </div>
+
+    {{lean:ps_p_union|對照：容斥公式}}
+
+    <div class="box note">
+      <div class="hd">為什麼要減去 $P(A\cap B)$</div>
+      <p>因為 $P(A) + P(B)$ 把 $A\cap B$ 裡的元素算<strong>兩次</strong>。
+      容斥公式就是把那一份補回來。</p>
+      <p>不過要注意：$A$ 與 $B$ <strong>不相交</strong>時，$P(A\cap B) = 0$，
+      容斥公式就退化回可加性。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Boole 不等式 / 次可加）</div>
+      <p>$$P(A\cup B) \le P(A) + P(B).$$</p>
+    </div>
+
+    <p>由容斥公式與 $P(A\cap B)\ge 0$ 立刻得到。</p>
+
+    {{lean:ps_p_union_le|對照：Boole 不等式}}
+
+    <div class="box note">
+      <div class="hd">「至多」的技巧</div>
+      <p>次可加性讓你可以<strong>放寬</strong>條件：
+      「$A$ 或 $B$ 發生」的機率，
+      不超過「$A$ 發生」與「$B$ 發生」兩個機率的<strong>和</strong>。</p>
+      <p>這是第 8 章 Markov 不等式、第 10 章弱大數法則的<strong>同一個技巧</strong>：
+      放寬事件集合 → 得到上界。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：擲兩枚骰子</div>
+      <p>兩枚公平骰子，求「至少有一枚是 6」的機率。</p>
+      <p>用容斥：$P(A_1\cup A_2) = \frac16 + \frac16 - \frac1{36} = \frac{11}{36}$。</p>
+      <p>用補集更快：$1 - \frac{25}{36} = \frac{11}{36}$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 差集 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（差集公式）</div>
+      <p>$$P(A\setminus B) = P(A) - P(A\cap B).$$</p>
+    </div>
+
+    {{lean:ps_p_diff|對照：差集公式}}
+
+    <p>這個式子告訴你：把某個部分<strong>扣掉</strong>，機率就<strong>減去</strong>那部分的機率。</p>
+
+    <div class="box note">
+      <div class="hd">本章的運算律總表</div>
+      <table class="vt">
+        <thead><tr><th>公式</th><th>條件</th></tr></thead>
+        <tbody>
+          <tr><td>$P(A^c) = 1 - P(A)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A) \le P(B)$</td><td>$A\subseteq B$</td></tr>
+          <tr><td>$P(A\cup B) = P(A)+P(B)-P(A\cap B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\cup B) \le P(A)+P(B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\setminus B) = P(A)-P(A\cap B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\cup B) = P(A)+P(B)$</td><td>$A\cap B=\varnothing$（公理）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>補集公式</strong>：$P(A^c)=1-P(A)$。</li>
+      <li><strong>單調性</strong>：$A\subseteq B \Rightarrow P(A)\le P(B)$。</li>
+      <li><strong>容斥公式</strong>：$P(A\cup B)=P(A)+P(B)-P(A\cap B)$。</li>
+      <li><strong>次可加</strong>（Boole 不等式）：$P(A\cup B)\le P(A)+P(B)$。</li>
+      <li>這些全部是<strong>公理推出來的</strong>，不是公理本身。</li>
+    </ul>
+  </div>
+</section>

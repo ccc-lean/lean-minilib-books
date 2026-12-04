@@ -1,0 +1,156 @@
+<section class="sec" id="s1">
+  <h2>2.1 導數的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">差商的極限。</p>
+
+    <div class="box def">
+      <div class="hd">定義（導數）</div>
+      <p>$$f'(a) = \lim_{x\to a}\frac{f(x)-f(a)}{x-a}.$$</p>
+    </div>
+
+    {{lean:li_hasderivat|對照：導數的定義（差商）}}
+
+    <div class="box note">
+      <div class="hd">差商是「切線斜率」</div>
+      <p>$\frac{f(x)-f(a)}{x-a}$ 是割線 $(a,f(a))$ 與 $(x,f(x))$ 的斜率。
+      令 $x\to a$，割線變成切線，斜率就是導數。</p>
+      <p>注意 <code>HasDerivAt</code> 的定義裡，
+      分母 $x-a$ 與 $f(x)-f(a)$ <strong>同時</strong>趨近零——
+      這是一個「$0/0$ 型」的極限，也是為什麼導數的運算律需要小心證明。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（基本導數）</div>
+      <p>$$\frac{d}{dx}c = 0, \qquad \frac{d}{dx}x = 1.$$</p>
+    </div>
+
+    {{lean:li_deriv_const|對照：常數函數的導數}}
+
+    {{lean:li_deriv_id|對照：恆等函數的導數}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 導數的運算律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$(f+g)'=f'+g', \qquad (fg)'=f'g+fg', \qquad (cf)'=cf',$$</p>
+      <p>$$(f-g)'=f'-g', \qquad \left(\frac{f}{g}\right)'=\frac{f'g-fg'}{g^2}\ \ (g(a)\ne0),$$</p>
+      <p>$$(g\circ f)'(a)=g'(f(a))\cdot f'(a).$$</p>
+    </div>
+
+    {{lean:li_deriv_add|對照：導數的加法律}}
+
+    {{lean:li_deriv_neg|對照：導數的取負律}}
+
+    {{lean:li_deriv_sub|對照：導數的減法律}}
+
+    {{lean:li_deriv_const_mul|對照：常數倍的導數}}
+
+    {{lean:li_deriv_mul|對照：乘積法則}}
+
+    {{lean:li_deriv_div|對照：商法則}}
+
+    {{lean:li_deriv_inv|對照：倒數的導數}}
+
+    {{lean:li_deriv_comp|對照：鏈式法則}}
+
+    <div class="box note">
+      <div class="hd">乘積法則的證明想法</div>
+      <p>把差商拆開：</p>
+    </div>
+
+    {{lean:li_deriv_mul|對照：乘積法則}}
+
+    <div class="box note">
+      <div class="hd">「$f'(a)$ 的值可以換成相等的式子」</div>
+      <p>這是個小但好用的引理——證明時常需要把 $f'(a)$ 換成一個更方便的形式。</p>
+    </div>
+
+    {{lean:li_deriv_eq_of|對照：導數值可替換為相等式}}
+
+    <div class="box note">
+      <div class="hd">鏈式法則是最重要的</div>
+      <p>$(g\circ f)'=g'(f(a))f'(a)$ 是「複合函數的導數」——
+      它把「先 $f$ 再 $g$」的變化率拆成兩段。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 可導 ⇒ 連續 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f$ 在 $a$ 可導，則 $f$ 在 $a$ 連續。</p>
+    </div>
+
+    {{lean:li_deriv_continuous|對照：可導 ⇒ 連續}}
+
+    <h3>證明的 idea</h3>
+    <p>把差寫成「差商 × 差」：</p>
+    <div class="math-block">$$f(x)-f(a) = \frac{f(x)-f(a)}{x-a}\,(x-a).$$</div>
+    <p>當 $x\to a$ 時，第一個因子 $\to f'(a)$（有界），第二個 $\to0$，
+    所以乘積 $\to0$——正是 $f(x)\to f(a)$。</p>
+
+    <div class="box note">
+      <div class="hd">逆命題不成立</div>
+      <p>連續不一定可導：$f(x)=|x|$ 在 $0$ 連續但不可導。</p>
+      <p>所以「可導 $\Rightarrow$ 連續」是<strong>單向</strong>的。
+      第 10 章的 Darboux 定理會說明：即使導數本身不連續，它仍有中間值性質。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Fermat 引理</div>
+      <p>若 $f$ 在 $c$ 取到<strong>局部極大值</strong>且可導，則 $f'(c)=0$。</p>
+    </div>
+
+    {{lean:li_fermat|對照：Fermat 引理}}
+
+    <div class="box note">
+      <div class="hd">Fermat 引理的證明想法</div>
+      <p>局部極大值意味著：$c$ 附近的 $f(y)\le f(c)$。
+      對右側取差商：$\frac{f(c+h)-f(c)}{h}\le0$；對左側：$\ge0$。
+      兩個方向的極限都是 $f'(c)$，所以 $f'(c)\le0$ 且 $\ge0$，得 $f'(c)=0$。</p>
+    </div>
+
+    {{lean:li_local_max_of_global|對照：全域上界⇒局部上界}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 反函數的導數 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（反函數求導）</div>
+      <p>若 $f'(a)\ne0$、$g(f(y))=y$、$g(f(a))=a$ 且 $g$ 在 $f(a)$ 連續，則</p>
+      <div class="math-block">$$g'(f(a)) = \frac{1}{f'(a)}.$$</div>
+    </div>
+
+    {{lean:li_deriv_inverse|對照：反函數的導數}}
+
+    <div class="box note">
+      <div class="hd">為什麼需要「連續」這個額外假設</div>
+      <p>因為反函數的導數不能用差商直接算（$f$ 不一定可逆到微分那一層）。
+      本庫的做法是：先證「<strong>局部</strong>版本」（只在 $f(a)$ 附近需要反函數），
+      再推出全局版本。</p>
+      <p>本庫的 <code>deriv_inverse_local</code> 說明：
+      只需要 $f$ 在 $f(a)$ 的一個小鄰域內有反函數。</p>
+      <p>典型例子：$\log$ 在正實數上的導數是 $1/x$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>導數</strong> = 差商的極限（$0/0$ 型）。</li>
+      <li>運算律：加、減、乘、常數倍、商、<strong>鏈式法則</strong>。</li>
+      <li><strong>可導 ⇒ 連續</strong>（單向）。</li>
+      <li><strong>Fermat 引理</strong>：局部極值點的導數為零。</li>
+      <li>反函數的導數 $=1/f'(a)$（需 $f'(a)\ne0$）。</li>
+    </ul>
+  </div>
+</section>

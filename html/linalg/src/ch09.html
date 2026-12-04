@@ -1,0 +1,163 @@
+<section class="sec" id="s1">
+  <h2>9.1 內積空間 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「長度」與「角度」放進向量空間。</p>
+
+    {{lean:ip_file_head|對照：InnerProduct.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（內積空間）</div>
+      <p>一個實向量空間 $V$ 加上一個函數 $\langle\cdot,\cdot\rangle : V\times V\to\mathbb{R}$，
+      滿足：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>對稱</strong>：$\langle u,v\rangle = \langle v,u\rangle$；</li>
+        <li><strong>線性</strong>：$\langle u, v+w\rangle = \langle u,v\rangle+\langle u,w\rangle$、
+        $\langle u, cv\rangle = c\langle u,v\rangle$；</li>
+        <li><strong>正定</strong>：$0\le \langle u,u\rangle$。</li>
+      </ul>
+    </div>
+
+    {{lean:ip_innervs|對照：內積空間的公理}}
+
+    <div class="box note">
+      <div class="hd">對稱 + 第一變數線性 ⇒ 第二變數也線性</div>
+      <p>這是白送的一半：$\langle u, v+w\rangle = \langle v+w, u\rangle
+      = \langle v,u\rangle+\langle w,u\rangle = \langle u,v\rangle+\langle u,w\rangle$。</p>
+    </div>
+
+    {{lean:ip_inner_add_right|對照：內積對第二變數的線性}}
+
+    <p>而 $\mathbb{R}$ 本身是內積空間，內積就是乘法：</p>
+
+    {{lean:ip_realInner|對照：ℝ 是內積空間}}
+
+    <div class="box note">
+      <div class="hd">和幾何書的關係</div>
+      <p>第 5 章的<strong>幾何層</strong>用內積表示垂直，用外積表示共線；
+      這裡的內積空間是它的<strong>推廣</strong>——不再限於二維，
+      而且是抽象的向量空間。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 展開式與平行四邊形律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（展開式）</div>
+      <p>$$\langle su+tv,\; su+tv\rangle = s^2\langle u,u\rangle + 2st\langle u,v\rangle + t^2\langle v,v\rangle.$$</p>
+    </div>
+
+    {{lean:ip_inner_expand|對照：內積的展開式}}
+
+    <div class="box thm">
+      <div class="hd">定理（平行四邊形律）</div>
+      <p>$$\langle u+v,u+v\rangle + \langle u-v,u-v\rangle = 2\langle u,u\rangle + 2\langle v,v\rangle.$$</p>
+    </div>
+
+    {{lean:ip_parallelogram|對照：平行四邊形律}}
+
+    <div class="box note">
+      <div class="hd">平行四邊形律的意義</div>
+      <p>它是幾何書第 5 章的平行四邊形定理的<strong>內積版本</strong>，
+      而且不假設垂直。</p>
+      <p>它是一個<strong>中點公式</strong>：平行四邊形的兩條對角線平方和，
+      等於兩邊平方和的兩倍。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理）</div>
+      <p>若 $\langle u,v\rangle = 0$，則</p>
+      <div class="math-block">$$\langle u+v,u+v\rangle = \langle u,u\rangle + \langle v,v\rangle.$$</div>
+    </div>
+
+    {{lean:ip_pythagoras|對照：畢氏定理（內積版）}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 Cauchy–Schwarz 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Cauchy–Schwarz）</div>
+      <p>$$\langle u,v\rangle^2 \le \langle u,u\rangle\,\langle v,v\rangle.$$</p>
+    </div>
+
+    {{lean:ip_cauchy_schwarz|對照：Cauchy–Schwarz 不等式}}
+
+    <h3>證明的 idea：判別式法</h3>
+    <p>考慮關於 $t$ 的二次式</p>
+    <div class="math-block">$$f(t) = \langle u + tv,\; u+tv\rangle = \langle u,u\rangle + 2t\langle u,v\rangle + t^2\langle v,v\rangle.$$</div>
+    <p>由正定性，$f(t)\ge 0$ 對所有 $t$ 成立，所以這是個<strong>非負的二次式</strong>，
+    它的判別式 $\le 0$：</p>
+    <div class="math-block">$$4\langle u,v\rangle^2 - 4\langle u,u\rangle\langle v,v\rangle \le 0.$$</div>
+    <p>這就是所求的不等式。</p>
+
+    <div class="box note">
+      <div class="hd">「判別式法」的威力</div>
+      <p>這個方法<strong>完全不需要除法</strong>——所以它在任意交換環上都能用，
+      而不只是域。</p>
+      <p>本庫的證明用四個點的值（$t=0,1,-1$ 之類）把判別式「算出來」，
+      避免了引進分式的麻煩。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">等號條件</div>
+      <p>等號成立 $\iff$ $u$ 與 $v$ <strong>相依</strong>（其中一個是另一個的倍數）。</p>
+      <p>這正是幾何上的「兩向量平行」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 Bessel 不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「投影到正交族上的能量」不會超過全部能量。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Bessel 不等式）</div>
+      <p>若 $e_0,\dots,e_{n-1}$ 是<strong>標準正交族</strong>
+      （$\langle e_i,e_j\rangle = \delta_{ij}$），則</p>
+      <div class="math-block">$$\sum_{i&lt;n}\langle u,e_i\rangle^2 \le \langle u,u\rangle.$$</div>
+    </div>
+
+    {{lean:ip_bessel|對照：Bessel 不等式}}
+
+    <h3>證明的 idea</h3>
+    <p>令 $p = \sum_{i&lt;n}\langle u,e_i\rangle e_i$（$u$ 在正交族上的「投影」）。
+    考慮 $u-p$：</p>
+    <div class="math-block">$$
+  0 \le \langle u-p,u-p\rangle
+  = \langle u,u\rangle - \sum_i\langle u,e_i\rangle^2.
+  $$</div>
+    <p>（用標準正交性 $\langle e_i,e_j\rangle=\delta_{ij}$ 展開，中間項全消。）</p>
+
+    <div class="box note">
+      <div class="hd">有限線性組合的內積</div>
+      <p>證明需要「內積對有限和的線性性」：</p>
+    </div>
+
+    {{lean:ip_lsum|對照：有限線性組合}}
+
+    {{lean:ip_kronecker_sum|對照：Kronecker delta 的求和}}
+
+    <div class="box note">
+      <div class="hd">Bessel 不等式的意義</div>
+      <p>它說明：把 $u$ 投影到一組正交方向上，<strong>得到的那部分的長度不會超過 $u$ 本身</strong>。</p>
+      <p>當正交族是<strong>完备</strong>時（張成整個空間），等號成立——
+      那時 $u$ 就完全由它的「座標」決定。這是傅立葉分析的入口。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>內積空間</strong>：對稱、線性、正定。</li>
+      <li><strong>展開式</strong>、<strong>平行四邊形律</strong>、<strong>畢氏定理</strong>。</li>
+      <li><strong>Cauchy–Schwarz</strong> $\langle u,v\rangle^2\le\langle u,u\rangle\langle v,v\rangle$——用判別式法，不用除法。</li>
+      <li><strong>Bessel 不等式</strong>：$\sum_i\langle u,e_i\rangle^2\le\langle u,u\rangle$。</li>
+    </ul>
+  </div>
+</section>

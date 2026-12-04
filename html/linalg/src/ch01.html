@@ -1,0 +1,211 @@
+<section class="sec" id="s1">
+  <h2>1.1 線性代數在處理什麼 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">把「對很多東西同時做同一件事」變成一個可以計算的物件。</p>
+
+    <p>線性代數研究的問題長這樣：</p>
+    <ul style="margin:.3rem 0 0">
+      <li>把一個向量<strong>變換</strong>成另一個向量（矩陣乘向量）；</li>
+      <li>解<strong>線性方程組</strong> $Ax = b$；</li>
+      <li>找出「在某些方向上被放大／壓縮／旋轉」的<strong>特殊方向</strong>（特徵向量）；</li>
+      <li>判斷「是否退化」（行列式）；</li>
+      <li>計算「體積被改變了多少倍」（行列式）。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">一句話的版本</div>
+      <p>線性代數是<strong>線性變換</strong>的理論。而「線性」的意思是：</p>
+      <div class="math-block">$$T(\alpha u + \beta v) = \alpha\,T(u) + \beta\,T(v).$$</div>
+      <p>這個式子<strong>只有兩件事</strong>：加法與倍乘。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼這個條件這麼有力</div>
+      <p>因為「線性」的東西<strong>完全由它在基底上的值決定</strong>。</p>
+      <p>一旦知道 $T$ 對每個基底向量的作用，就知道它對<strong>任何</strong>向量的作用。
+      這就是本庫整個 <code>Matrix</code> 層的結構：
+      所有的定理都是「逐項驗證」的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 有限和 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">矩陣乘法的核心，其實只是一個有限和。</p>
+
+    <p>要對「有限多個」東西求和，通常用 $\sum_{i&lt;n}$。
+    在 Lean 裡，索引集是 <code>Fin n</code>——「小於 $n$ 的自然數」——
+    所以求和寫成 $\sum_{i:\mathrm{Fin}\,n} f(i)$。</p>
+
+    {{lean:mx_sumFin|對照：有限和的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\sum_{i&lt;n}\bigl(f(i)+g(i)\bigr) = \sum_{i&lt;n}f(i) + \sum_{i&lt;n}g(i),
+      \qquad c\sum_{i&lt;n}f(i) = \sum_{i&lt;n}c\,f(i).$$</p>
+    </div>
+
+    {{lean:mx_sumFin_add|對照：有限和的線性性}}
+
+    {{lean:mx_mul_sumFin|對照：純量倍與求和可交換}}
+
+    <div class="box thm">
+      <div class="hd">定理（更換求和順序）</div>
+      <p>$$\sum_{i&lt;m}\sum_{j&lt;n} f(i,j) = \sum_{j&lt;n}\sum_{i&lt;m} f(i,j).$$</p>
+    </div>
+
+    {{lean:mx_sumFin_comm|對照：更換求和順序}}
+
+    <div class="box note">
+      <div class="hd">這條引理有多重要</div>
+      <p><strong>矩陣乘法的結合律</strong>與<strong>追蹤的循環性</strong>，
+      證明的核心都是這一條——把 $\sum_i\sum_j$ 換成 $\sum_j\sum_i$。</p>
+      <p>換句話說：矩陣的「維度」其實是<strong>可交換的</strong>——
+      這在純組合論裡很自然，但在數學中是很特別的性質。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（指示和）</div>
+      <p>$$\sum_{k&lt;n}\bigl(\text{if } i=k \text{ then } x(k) \text{ else } 0\bigr) = x(i)
+      \quad (i&lt;n).$$</p>
+    </div>
+
+    {{lean:mx_sumFin_ite|對照：指示和}}
+
+    <div class="box note">
+      <div class="hd">指示和的用處</div>
+      <p>它是「單位矩陣」的作用：$I$ 的第 $i$ 列只有一個非零元素（在第 $i$ 個位置）。
+      乘上它，其他項全部被「指示和」殺掉，只留下想要的那一項。</p>
+      <p>這就是 $IA = A$ 與 $AI = A$ 的證明。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 矩陣 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">一個函數，兩個參數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（矩陣）</div>
+      <p>$$A \in \mathrm{Mat}(n,R) := \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to R.$$</p>
+      <p>也就是一個雙參數函數：$A(i,j)$ 是第 $i$ 列第 $j$ 行的元素。</p>
+    </div>
+
+    {{lean:mx_Mat|對照：矩陣的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼是函數而不是「二維陣列」</div>
+      <p>因為在 Lean 裡，「二維陣列」本來就<strong>是</strong>雙參數函數。
+      這個表示的好處是：所有運算都可以用函數的語言寫，
+      而「逐項驗證」變成 <code>ext</code>（外延性）一行。</p>
+    </div>
+
+    {{lean:mx_ext|對照：矩陣的外延性}}
+
+    <div class="box note">
+      <div class="hd">「逐項驗證」是全書的策略</div>
+      <p>幾乎每一條矩陣定理的證明，都是：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>用 <code>ext</code> 把矩陣相等化為「每個 $(i,j)$ 都相等」；</li>
+        <li>然後用代數律（結合律、分配律、交換律）收尾。</li>
+      </ol>
+      <p>這是「用一個好的表示，把結構性定理變成計算」的典型例子。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">四個基本運算</div>
+      <div class="math-block">$$
+      \begin{aligned}
+      (A+B)_{ij} &amp;= A_{ij}+B_{ij} &amp;&amp; \text{（加法）}\\
+      (AB)_{ij} &amp;= \sum_{k&lt;n} A_{ik}B_{kj} &amp;&amp; \text{（乘法）}\\
+      I_{ij} &amp;= \begin{cases}1 &amp; i=j\\ 0 &amp; i\ne j\end{cases} &amp;&amp; \text{（單位矩陣）}\\
+      (cA)_{ij} &amp;= c\,A_{ij} &amp;&amp; \text{（純量倍）}
+      \end{aligned}
+      $$</div>
+    </div>
+
+    {{lean:mx_add|對照：矩陣加法}}
+
+    {{lean:mx_mul|對照：矩陣乘法}}
+
+    <div class="box note">
+      <div class="hd">矩陣乘法的定義式</div>
+      <p>把它單獨寫出來，方便之後引用：</p>
+    </div>
+
+    {{lean:mx_mul_apply|對照：矩陣乘法的定義式}}
+
+    <div class="box note">
+      <div class="hd">矩陣乘法的定義式</div>
+      <p>把它單獨寫出來，方便之後引用：</p>
+    </div>
+
+    {{lean:mx_mul_apply|對照：矩陣乘法的定義式}}
+
+    {{lean:mx_one|對照：單位矩陣}}
+
+    {{lean:mx_smul|對照：純量倍}}
+
+    <div class="box def">
+      <div class="hd">定義（轉置）</div>
+      <p>$$(A^T)_{ij} = A_{ji}.$$</p>
+    </div>
+
+    {{lean:mx_transpose|對照：轉置}}
+
+    <div class="box note">
+      <div class="hd">乘法的那一行最重要</div>
+      <p>$$(AB)_{ij} = \sum_k A_{ik}B_{kj}$$</p>
+      <p>讀法：<strong>$AB$ 的第 $(i,j)$ 項，是 $A$ 的第 $i$ 列與 $B$ 的第 $j$ 行的內積</strong>。</p>
+      <p>用一句話：矩陣乘法就是「<strong>逐列乘逐行再求和</strong>」。
+      這是整個線性代數的核心公式——第 8 章會看到它就是「$A$ 把 $B$ 的第 $j$ 個列向量映成 $AB$ 的第 $j$ 列」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 這一整層的特色 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">零公理，而且推廣到任意交換環。</p>
+
+    {{lean:mx_file_head|對照：Matrix.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">「任意交換環」是什麼意思</div>
+      <p>整個 <code>Matrix</code> 層只在<strong>交換環</strong>上工作——
+      這包括實數、複數、有理數、$\mathbb{Z}/m\mathbb{Z}$、矩陣環……</p>
+      <p>所以「矩陣乘法結合律」、「$\det(AB)=\det A\det B$」這些定理，
+      在所有這些系統裡都成立。</p>
+    </div>
+
+    <pre class="mermaid">
+flowchart TD
+  ALG["交換環<br/>Algebra"] --> MX["矩陣<br/>Matrix"]
+  MX --> DET["一般行列式<br/>Det"]
+  DET --> DMUL["行列式乘法性<br/>DetMul"]
+  DMUL --> ADJ["任意列展開・伴隨矩陣<br/>Adjugate"]
+  PS["形式冪級數<br/>PowerSeries"] --> CH["Cayley–Hamilton<br/>CayleyHamilton"]
+  ADJ --> CH
+  CH --> CP["特徵多項式求值<br/>CharPoly"]
+  FTA["代數基本定理<br/>FTA"] --> EI["特徵值存在<br/>Eigen"]
+  CP --> EI
+  NS["範數空間<br/>NormedSpace"] --> IP["內積空間<br/>InnerProduct"]
+  GEO["平面幾何<br/>Geometry"] --> VC["向量微積分<br/>VectorCalculus"]
+    </pre>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>線性代數 = <strong>線性變換</strong>的理論；線性性只有「加法 + 倍乘」兩件事。</li>
+      <li>矩陣是<strong>雙參數函數</strong>；定理用 <code>ext</code> 逐項驗證。</li>
+      <li>$(AB)_{ij}=\sum_k A_{ik}B_{kj}$：逐列乘逐行再求和。</li>
+      <li>有限和的<strong>更換求和順序</strong>是結合律與追蹤循環性的引擎。</li>
+      <li>整層<strong>零公理</strong>，且在<strong>任意交換環</strong>上成立。</li>
+    </ul>
+  </div>
+</section>

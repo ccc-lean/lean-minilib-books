@@ -1,0 +1,214 @@
+<section class="sec" id="s1">
+  <h2>9.1 二項式係數與二項式定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">二項分布的「數學引擎」。</p>
+
+    {{lean:bn_file_head|對照：Binomial.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（二項式係數）</div>
+      <p>由 Pascal 遞迴定義：$C(n,0)=1$，$C(0,k)=0\ (k>0)$，</p>
+      <div class="math-block">$$C(n+1,k+1) = C(n,k)+C(n,k+1).$$</div>
+    </div>
+
+    {{lean:bn_choose|對照：二項式係數（Pascal 遞迴）}}
+
+    <div class="box thm">
+      <div class="hd">定理（對稱性）</div>
+      <p>$C(n,k) = C(n,n-k)$（$k\le n$）。</p>
+    </div>
+
+    {{lean:bn_choose_symm|對照：二項式係數的對稱性}}
+
+    <p>在 Lean 裡，「把 $m$ 個 $x$ 加起來」寫成 <code>nsmul</code>——
+    這樣就不需要假設自然數可以嵌入任意的環。</p>
+
+    {{lean:bn_nsmul|對照：環上的自然數倍}}
+
+    <p>有限和則是 <code>sumRange</code>：</p>
+
+    {{lean:bn_sumRange|對照：有限和的定義}}
+
+    {{lean:bn_sumRange_add|對照：有限和的線性性}}
+
+    <div class="box thm">
+      <div class="hd">定理（二項式定理）</div>
+      <p>在任意交換環中，</p>
+      <div class="math-block">$$(a+b)^n = \sum_{k=0}^{n} C(n,k)\,a^k b^{n-k}.$$</div>
+    </div>
+
+    {{lean:bn_binomial|對照：二項式定理}}
+
+    <div class="box note">
+      <div class="hd">二項式展開的每一項</div>
+      <p>第 $k$ 項就是 <code>term a b n k</code>：</p>
+    </div>
+
+    {{lean:bn_term|對照：二項式展開的第 k 項}}
+
+    <div class="box note">
+      <div class="hd">附帶一提：等比數列</div>
+      <p>同一層還證明了等比數列求和 $(1-r)\sum_{k&lt;n}r^k = 1-r^n$——
+      它在<strong>任何交換環</strong>裡都成立（不需要除法）。</p>
+    </div>
+
+    {{lean:bn_geom_sum|對照：等比數列求和}}
+
+    <div class="box note">
+      <div class="hd">「任意交換環」是很強的說法</div>
+      <p>二項式定理在實數、在複數、在任何模 $m$ 的環裡都成立。
+      本庫把它放在<strong>代數層</strong>（只依賴 <code>Algebra</code>，零公理），
+      因為它根本不需要機率。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（係數和）</div>
+      <p>$$\sum_{k=0}^{n} C(n,k) = 2^n.$$</p>
+    </div>
+
+    {{lean:bn_sum_choose|對照：二項式係數和等於 2ⁿ}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 二項分布 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$n$ 次試驗中成功 $k$ 次」的機率。</p>
+
+    <div class="box def">
+      <div class="hd">定義（二項分布）</div>
+      <p>$$P(X = k) = C(n,k)\,p^k (1-p)^{n-k}, \qquad 0\le k\le n.$$</p>
+    </div>
+
+    {{lean:dp_binomPmf|對照：二項分布的機率質量函數}}
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>若 $0\le p\le 1$，則每個 $P(X=k)\ge 0$。</p>
+    </div>
+
+    {{lean:dp_binomPmf_nonneg|對照：二項分布的非負性}}
+
+    <div class="box thm">
+      <div class="hd">定理（正規化）</div>
+      <p>$$\sum_{k=0}^{n} P(X=k) = 1.$$</p>
+    </div>
+
+    <p>證明的 idea：套用二項式定理，取 $a=p$、$b=1-p$：</p>
+    <div class="math-block">$$
+  \sum_{k=0}^{n}C(n,k)p^k(1-p)^{n-k} = (p+(1-p))^n = 1^n = 1.
+  $$</div>
+
+    {{lean:dp_binomPmf_sum|對照：二項分布的正規化}}
+
+    <div class="box note">
+      <div class="hd">這一步的意義</div>
+      <p>「總和為 1」說明這些數字<strong>真的是</strong>一個機率分布。
+      而且它完全是<strong>代數</strong>的——不需要任何機率公理。</p>
+      <p>這也說明為什麼二項分布能從二項式定理「長」出來：
+      它本來就是 $(p+(1-p))^n$ 展開後各項的係數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 二項分布的平均與變異數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（平均數）</div>
+      <p>$$E[X] = np.$$</p>
+    </div>
+
+    {{lean:dp_binom_mean|對照：二項分布的平均數 np}}
+
+    <h3>證明的 idea：吸收恆等式</h3>
+    <p>關鍵是這個恆等式：</p>
+    <div class="math-block">$$(k+1)\,C(n+1,k+1) = (n+1)\,C(n,k).$$</div>
+
+    {{lean:bn_succ_mul_choose|對照：吸收恆等式}}
+
+    <p>它把「$k$ 乘上係數」變成「$(n+1)$ 乘上移一位的係數」，
+    於是求和時可以<strong>降一階</strong>，最後歸結到二項式定理。</p>
+
+    <div class="box note">
+      <div class="hd">本庫的引擎</div>
+      <p>這個「降一階」的步驟被抽成一個一般的引理
+      <code>sum_nsmul_term</code>：</p>
+      <div class="math-block">$$\sum_k k\,C(n+1,k)\,a^k b^{n+1-k} = (n+1)\,a\,(a+b)^n.$$</div>
+    </div>
+
+    {{lean:bn_sum_nsmul_term|對照：一階動差的降階公式}}
+
+    <div class="box thm">
+      <div class="hd">定理（二階動差）</div>
+      <p>$$E[X(X-1)] = n(n-1)p^2.$$</p>
+    </div>
+
+    {{lean:dp_binom_fact2|對照：二項分布的二階動差}}
+
+    <div class="box thm">
+      <div class="hd">定理（變異數）</div>
+      <p>$$\mathrm{Var}(X) = np(1-p).$$</p>
+    </div>
+
+    {{lean:dp_binom_var|對照：二項分布的變異數 np(1−p)}}
+
+    <h3>證明的 idea</h3>
+    <p>把 $(k-np)^2$ 展開成 $k^2 - 2np\cdot k + n^2p^2$，再用</p>
+    <div class="math-block">$$k^2 = k(k-1)+k$$</div>
+    <p>（這是本庫的 <code>natCast_sq_eq</code> 引理），
+    於是只需要 $E[X(X-1)]$、$E[X]$ 與 $E[1]=1$ 三樣東西。</p>
+
+    <div class="box note">
+      <div class="hd">這就是第 5 章公式的威力</div>
+      <p>如果直接用 $\mathrm{Var} = E[X^2]-E[X]^2$，會需要算 $E[X^2]$——
+    而 $k^2$ 沒有那麼乾淨的吸收恆等式。</p>
+    <p>用 $k^2 = k(k-1)+k$ 把它拆成「二階動差」+「一階動差」，
+    兩者都有漂亮的吸收恆等式。這是<strong>技巧</strong>，不是巧合。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">二階版引理</div>
+      <p>本庫把它抽成 <code>sum_nsmul2_term</code>：</p>
+      <div class="math-block">$$\sum_k k(k-1)\,C(n+2,k)\,a^k b^{n+2-k} = (n+2)(n+1)\,a^2(a+b)^n.$$</div>
+    </div>
+
+    {{lean:bn_sum_nsmul2_term|對照：二階動差的降階公式}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 二項分布的 Chebyshev 不等式 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $0\le p\le 1$ 且 $c>0$，則</p>
+      <div class="math-block">$$c^2\,P\bigl(|X-np|\ge c\bigr)\le np(1-p).$$</div>
+    </div>
+
+    {{lean:dp_binom_chebyshev|對照：二項分布的 Chebyshev 不等式}}
+
+    <div class="box note">
+      <div class="hd">這個不等式意味著什麼</div>
+      <p>把 $np(1-p)$ 換成 $\sigma^2 = np(1-p)$（二項分布的變異數），得</p>
+      <div class="math-block">$$P\bigl(|X-np|\ge c\bigr)\le \frac{\sigma^2}{c^2}.$$</div>
+      <p>也就是 Chebyshev 不等式對二項分布的版本。
+      它告訴我們：當 $n$ 變大時，$\sigma^2 \approx np$，
+      所以<strong>絕對偏差</strong>要達到固定大小 $c$ 會越來越難。</p>
+      <p>但這還不夠——我們想知道的是<strong>相對</strong>偏差（除以 $n$），
+      那正是第 10 章的大數法則。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>二項式定理</strong>在任意交換環成立（零公理層）。</li>
+      <li><strong>二項分布</strong> $P(X=k)=C(n,k)p^k(1-p)^{n-k}$；總和為 1（由二項式定理）。</li>
+      <li><strong>吸收恆等式</strong> $(k+1)C(n+1,k+1)=(n+1)C(n,k)$ 是求動差的引擎。</li>
+      <li>$E[X]=np$，$\mathrm{Var}(X)=np(1-p)$。</li>
+    </ul>
+  </div>
+</section>

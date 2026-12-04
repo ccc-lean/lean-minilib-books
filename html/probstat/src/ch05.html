@@ -1,0 +1,156 @@
+<section class="sec" id="s1">
+  <h2>5.1 有限資料 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">先不談機率，只談「一列數字」。</p>
+
+    {{lean:st_file_head|對照：Stats.lean 的檔頭}}
+
+    {{lean:st_file_head|對照：Stats.lean 的檔頭}}
+
+    <p>拿到有限的一列實數 $x_1, x_2, \dots, x_n$，我們想問：它們的「代表值」是什麼？
+    它們「散得有多開」？</p>
+
+    <div class="box def">
+      <div class="hd">定義（總和）</div>
+      <p>$$\textstyle\sum_{i=1}^{n} x_i := x_1 + x_2 + \cdots + x_n.$$</p>
+    </div>
+
+    <p>在 Lean 裡，資料是一個 <code>List Real</code>，總和是遞迴定義的：</p>
+
+    {{lean:st_listSum|對照：有限總和的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\sum_{x\in xs} x + \sum_{x\in ys} x = \sum_{x\in xs\,+\,ys} x$$</p>
+    </div>
+
+    {{lean:st_listSum_append|對照：總和對串接可拆}}
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>若每一項都 $\ge 0$，則總和 $\ge 0$。</p>
+    </div>
+
+    {{lean:st_listSum_nonneg|對照：總和的非負性}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 平均數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（平均數）</div>
+      <p>$$\mathrm{mean}(x_1,\dots,x_n) = \frac{x_1+\cdots+x_n}{n}.$$</p>
+    </div>
+
+    {{lean:st_mean|對照：平均數的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>非負資料的平均數非負；逐點 $\le$ 的資料，平均數也 $\le$。</p>
+    </div>
+
+    {{lean:st_mean_nonneg|對照：非負資料的平均數非負}}
+
+    <h3>總和層的線性性與單調性</h3>
+
+    {{lean:st_listSum_add_map|對照：總和的線性性}}
+
+    {{lean:st_listSum_mono|對照：總和的單調性}}
+
+    {{lean:st_mean_mono|對照：平均數的單調性}}
+
+    <div class="box note">
+      <div class="hd">平均數的線性性</div>
+      <p>最重要的性質是<strong>線性</strong>：</p>
+      <div class="math-block">$$\mathrm{mean}(f+g) = \mathrm{mean}(f) + \mathrm{mean}(g), \qquad \mathrm{mean}(c\cdot f) = c\cdot\mathrm{mean}(f).$$</div>
+      <p>這是第 8 章「期望值的線性性」的原型。</p>
+    </div>
+
+    {{lean:st_mean_add_map|對照：平均數的加法線性性}}
+
+    {{lean:st_mean_neg_map|對照：平均數的取負線性性}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 變異數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「散得有多開」——用「離平均數的距離的平方」衡量。</p>
+
+    <div class="box def">
+      <div class="hd">定義（變異數）</div>
+      <p>$$\mathrm{Var}(x_1,\dots,x_n) = \frac1n\sum_{i=1}^n \bigl(x_i - \mathrm{mean}(x)\bigr)^2.$$</p>
+    </div>
+
+    {{lean:st_variance|對照：變異數的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（非負性）</div>
+      <p>$$\mathrm{Var}\ge 0.$$</p>
+    </div>
+
+    <p>因為每一個平方都 $\ge 0$，而平方的平均也 $\ge 0$。</p>
+
+    {{lean:st_variance_nonneg|對照：變異數非負}}
+
+    <div class="box note">
+      <div class="hd">為什麼要「平方」</div>
+      <p>因為<strong>偏差有正負</strong>。若不平方，$+3$ 與 $-3$ 會互相抵消，
+      「很整齊但平均值兩邊都有」的資料會顯得沒有變異。</p>
+      <p>平方之後，距離只增不減；而且平方讓「偏差大小」和「機率大小」可以相乘——
+      這是第 8 章 Chebyshev 不等式的關鍵。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 教科書上的變異數公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\mathrm{Var}(X) = E[X^2] - E[X]^2.$$</p>
+    </div>
+
+    {{lean:st_variance_eq|對照：Var = E[X²] − E[X]²}}
+
+    <h3>證明的 idea</h3>
+    <p>展開平方：</p>
+    <div class="math-block">$$
+  (x-\mu)^2 = x^2 - 2\mu x + \mu^2.
+  $$</div>
+    <p>然後用平均數的<strong>線性性</strong>逐項處理：</p>
+    <div class="math-block">$$
+  \mathrm{Var} = \frac1n\sum x_i^2 - \frac{2\mu}{n}\sum x_i + \mu^2
+  = E[X^2] - 2\mu\cdot\mu + \mu^2 = E[X^2] - \mu^2.
+  $$</div>
+
+    <div class="box note">
+      <div class="hd">這個公式為什麼重要</div>
+      <p>因為它把變異數寫成<strong>兩個可以直接算的量</strong>：$E[X^2]$ 與 $E[X]$。</p>
+      <p>而期望值是可以用<strong>線性性</strong>算出來的（第 8 章），
+      不需要真的展開平方——這在第 9 章計算二項分布的變異數時是決定性的簡化。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本層零公理</div>
+      <p>整個 <code>Stats</code> 層<strong>沒有任何公理</strong>——
+      它只依賴實數。這就是說：平均數與變異數純粹是實數代數的產物，
+      完全不需要機率空間。</p>
+      <p>第 8 章會看到，一旦有了機率空間，這些式子就升格成<strong>期望值</strong>與<strong>變異數</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>有限資料：<strong>總和</strong>、<strong>平均數</strong>、<strong>變異數</strong>。</li>
+      <li>平均數與總和都是<strong>線性</strong>的。</li>
+      <li>變異數 $\ge 0$；用<strong>平方</strong>是為了避免正負偏差互相抵消。</li>
+      <li><strong>Var = E[X²] − E[X]²</strong>——把變異數化為兩個可算的量。</li>
+      <li>本層<strong>零公理</strong>，只是實數代數。</li>
+    </ul>
+  </div>
+</section>

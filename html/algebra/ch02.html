@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　幺半群與群：冪與反元素 — 代數學：從運算律到群論</title>
+<meta name="description" content="自然數冪、消去律、單位元與反元素的唯一性">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 2 章　幺半群與群：冪與反元素</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 自然數冪 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「$a$ 的 $n$ 次方」在任何乘法結構裡都能定義。</p>
+
+    <p>不需要具體的乘法，只要知道「怎麼乘」和「單位元是什麼」，就能遞迴定義：</p>
+    <div class="math-block">$$a^0 = 1, \qquad a^{n+1} = a^n \cdot a.$$</div>
+
+    <details class="lean">
+<summary>對照：自然數冪的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">npow</span> {<span class="bi">R</span> : Type} [<span class="bi">Mul</span> <span class="bi">R</span>] [<span class="bi">One</span> <span class="bi">R</span>] (a : <span class="bi">R</span>) : Nat → <span class="bi">R</span>
+  | <span class="num">0</span> =&gt; <span class="bi">One</span>.<span class="bi">one</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">npow</span> a n * a</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要特別定義這個？</div>
+      <p>因為 Lean 內建的 <code>HPow</code> / <code>Monoid.npow</code> 需要
+      <code>NatPow</code> 類別（更強的結構）。本庫定義了自己的 <code>npow</code>，
+      它只需要 <code>Mul</code> 與 <code>One</code>——所以它對<strong>所有</strong>乘法結構都成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 冪的運算律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">冪把「加法」變成「乘法」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>在幺半群中：</p>
+      <div class="math-block">$$a^{m+n} = a^m \cdot a^n.$$</div>
+    </div>
+
+    <p>證明的 idea：對 $n$ 做數學歸納法（用到第 6 章的歸納法，
+    或者用第 5 章級數裡的思路）。</p>
+
+    <details class="lean">
+<summary>對照：冪與加法相容<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">pow_add</span> (a : <span class="bi">G</span>) (m n : Nat) : <span class="bi">npow</span> a (m + n) = <span class="bi">npow</span> a m * <span class="bi">npow</span> a n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">rw</span> [<span class="bi">npow_zero</span>]
+    <span class="kw">show</span> <span class="bi">npow</span> a m = <span class="bi">npow</span> a m * <span class="bi">one</span>
+    <span class="kw">rw</span> [<span class="bi">mul_one</span>]
+  | succ n ih =&gt;
+    <span class="kw">have</span> he : m + (n + <span class="num">1</span>) = m + n + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">omega</span>
+    <span class="kw">rw</span> [he, <span class="bi">npow_succ</span>, ih, <span class="bi">npow_succ</span>, <span class="bi">mul_assoc</span>]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼重要？</div>
+      <p>因為它讓我們把<strong>指數的加法</strong>（容易處理）換成<strong>冪的乘法</strong>。</p>
+      <p>例如在有限群裡（第 7 章），$a$ 的冪構成一個<strong>循環</strong>：
+      $a^{n+d} = a^n$（$d$ 是循環長度）。指數對 $d$ 取模——這就是「週期」的來源。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 群：反元素與消去律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「可以約掉」這件事，需要反元素。</p>
+
+    <div class="box def">
+      <div class="hd">定義（群）</div>
+      <p>幺半群 $G$，且每個 $a \in G$ 有<strong>反元素</strong> $\mathrm{inv}\,a$ 滿足
+      $\mathrm{inv}\,a \cdot a = 1$。</p>
+    </div>
+
+    <p>有了反元素，<strong>消去律</strong>就成立了：</p>
+
+    <div class="box thm">
+      <div class="hd">定理（左消去律）</div>
+      <p>若 $a \cdot x = a \cdot y$，則 $x = y$。</p>
+    </div>
+
+    <p>證明的 idea：左邊乘上 $\mathrm{inv}\,a$：</p>
+    <div class="math-block">$$
+  x = 1\cdot x = (\mathrm{inv}\,a \cdot a)\cdot x = \mathrm{inv}\,a\cdot(a\cdot x)
+  = \mathrm{inv}\,a\cdot(a\cdot y) = (\mathrm{inv}\,a\cdot a)\cdot y = 1\cdot y = y.
+  $$</div>
+    <p>中間用到<strong>結合律</strong>——這是幺半群公理在這裡唯一被用到的部分。</p>
+
+    <details class="lean">
+<summary>對照：左消去律<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_left_cancel</span> (a x y : <span class="bi">G</span>) (h : a * x = a * y) : x = y :=
+  <span class="kw">calc</span> x = <span class="bi">one</span> * x := (<span class="bi">one_mul</span> x).symm
+    _ = (<span class="bi">inv</span> a * a) * x := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">mul_left_inv</span>]
+    _ = <span class="bi">inv</span> a * (a * x) := <span class="bi">mul_assoc</span> _ _ _
+    _ = <span class="bi">inv</span> a * (a * y) := <span class="kw">by</span> <span class="kw">rw</span> [h]
+    _ = (<span class="bi">inv</span> a * a) * y := (<span class="bi">mul_assoc</span> _ _ _).symm
+    _ = <span class="bi">one</span> * y := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">mul_left_inv</span>]
+    _ = y := <span class="bi">one_mul</span> y</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">右反元素是推導出來的</div>
+      <p>Lean's <code>Group</code> 只要求 $\mathrm{inv}\,a\cdot a = 1$。
+      那麼 $a\cdot\mathrm{inv}\,a = 1$ 呢？</p>
+      <p>證明：令 $b = \mathrm{inv}\,a$。則 $\mathrm{inv}\,b\cdot b = 1$。
+      又 $a\cdot\mathrm{inv}\,a = a\cdot b = (\mathrm{inv}\,b\cdot b)\cdot a\cdot b$，
+      中間用結合律化簡……最終得到 $a\cdot b = 1$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：反元素的反元素<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inv_inv</span> (a : <span class="bi">G</span>) : <span class="bi">inv</span> (<span class="bi">inv</span> a) = a :=
+  <span class="bi">inv_unique</span> (<span class="bi">mul_left_inv</span> (<span class="bi">inv</span> a)) (<span class="bi">mul_left_inv</span> a)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 唯一性定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">單位元和反元素都是唯一的。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（單位元唯一）</div>
+      <p>若 $e$ 對所有 $a$ 滿足 $e \cdot a = a$，則 $e = 1$。</p>
+    </div>
+    <p>證明：$e = e\cdot 1 = 1$。　$\blacksquare$</p>
+
+    <details class="lean">
+<summary>對照：單位元唯一<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">one_unique</span> (e : <span class="bi">G</span>) (h1 : ∀ a, e * a = a) : e = <span class="bi">one</span> :=
+  <span class="kw">calc</span> e = e * <span class="bi">one</span> := (<span class="bi">mul_one</span> e).symm
+    _ = <span class="bi">one</span> := h1 <span class="bi">one</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（反元素唯一）</div>
+      <p>若 $b\cdot a = 1$ 且 $a\cdot c = 1$，則 $b = c$。</p>
+    </div>
+    <p>證明：</p>
+    <div class="math-block">$$
+  b = b\cdot 1 = b\cdot(a\cdot c) = (b\cdot a)\cdot c = 1\cdot c = c.
+  $$</div>
+
+    <details class="lean">
+<summary>對照：反元素唯一<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inv_unique</span> {a b c : <span class="bi">G</span>} (h1 : b * a = <span class="bi">one</span>) (h2 : a * c = <span class="bi">one</span>) : b = c :=
+  <span class="kw">calc</span> b = b * <span class="bi">one</span> := (<span class="bi">mul_one</span> b).symm
+    _ = b * (a * c) := <span class="kw">by</span> <span class="kw">rw</span> [h2]
+    _ = b * a * c := (<span class="bi">mul_assoc</span> b a c).symm
+    _ = <span class="bi">one</span> * c := <span class="kw">by</span> <span class="kw">rw</span> [h1]
+    _ = c := <span class="bi">one_mul</span> c</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">唯一性定理為什麼是骨幹</div>
+      <p>因為它讓「我們可以談論某個東西」變成嚴格的事實。</p>
+      <p>例如：有了唯一性，「$g$ 的階」（最小的 $n$ 使 $g^n = 1$）
+      才有明確意義；「群的中心」才是一個子群而不是一堆候選；
+      商群的商（第 8 章）才well-defined。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">另一個視角：消去律 ⇔ 反元素存在</div>
+      <p>在幺半群中，<strong>左消去律</strong>其實<strong>等價</strong>於「每個元素有左反元素」。</p>
+      <p>（$\Leftarrow$ 剛才證了；$\Rightarrow$ 的話，令 $x = y = 1$，
+      由 $a\cdot x = a\cdot y$ 得 $x=y$……更仔細的版本要用一點技巧。）</p>
+      <p>這說明「消去」與「可逆」是<strong>同一件事</strong>的兩種說法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$a^0 = 1$，$a^{n+1} = a^n\cdot a$；只需要乘法與單位元。</li>
+      <li>$a^{m+n} = a^m\cdot a^n$——指數的加法變成冪的乘法。</li>
+      <li>群 = 幺半群 + 反元素；<strong>左消去律</strong>由反元素推出（用到結合律）。</li>
+      <li>Lean's <code>Group</code> 只要求<strong>左</strong>反元素；右反元素是推導出來的。</li>
+      <li><strong>單位元唯一</strong>、<strong>反元素唯一</strong>——這是後面所有定義能成立的地基。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>代數結構：把運算當資料</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>環：加法、減法與負元</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html" class="active"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

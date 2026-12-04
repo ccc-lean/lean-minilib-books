@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章　域：反元素、除法與二次方程 — 代數學：從運算律到群論</title>
+<meta name="description" content="零因子、配方、求根公式、Vieta 公式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 5 章　域：反元素、除法與二次方程</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch05.html">第 5 章</a>
+  <a class="btn" href="ch04.html">← 上章</a>
+  <a class="btn" href="ch06.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>5.1 域與零因子 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">域是「什麼都能除」的環。</p>
+
+    <div class="box def">
+      <div class="hd">定義（域）</div>
+      <p>交換環 $F$，且每個 $a \ne 0$ 有反元素 $\mathrm{inv}\,a$ 滿足 $a\cdot\mathrm{inv}\,a = 1$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：域的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Field</span> (<span class="bi">F</span> : Type) extends <span class="bi">CommRing</span> <span class="bi">F</span> <span class="kw">where</span>
+  <span class="bi">inv</span> : <span class="bi">F</span> → <span class="bi">F</span>
+  <span class="bi">mul_inv_cancel</span> : ∀ a : <span class="bi">F</span>, a ≠ <span class="num">0</span> → a * <span class="bi">inv</span> a = <span class="num">1</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">本庫的 <code>Field</code> 只要求<strong>右</strong>反元素</div>
+      <p>$\mathrm{inv}\,a \cdot a = 1$；另一個方向由交換律得到。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（域沒有零因子）</div>
+      <p>在域裡，若 $a\cdot b = 0$，則 $a = 0$ 或 $b = 0$。</p>
+    </div>
+
+    <p>證明的 idea：若 $a \ne 0$，則 $a$ 可逆，兩邊乘上 $\mathrm{inv}\,a$ 得 $b = 0$。</p>
+
+    <details class="lean">
+<summary>對照：域沒有零因子<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_eq_zero</span> (a b : <span class="bi">F</span>) (h : a * b = <span class="num">0</span>) : a = <span class="num">0</span> ∨ b = <span class="num">0</span> := <span class="kw">by</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理重要？</div>
+      <p>它是<strong>整數代數</strong>的根基。舉例：</p>
+      <div class="math-block">$$\text{在 }\mathbb{Z}\text{ 裡 } 2\cdot 3 = 6,\quad \text{但 } 2\cdot 3 \ne 0 \text{ 仍可能嗎？}$$</div>
+      <p>在 $\mathbb{Z}$（不是域）裡，$2\cdot 3 \ne 0$，但 $6 \ne 0$ 也成立，
+      所以「零因子」不是 $\mathbb{Z}$ 的問題——$\mathbb{Z}$ 的問題是<strong>不可逆</strong>：
+      $2$ 沒有反元素。</p>
+      <p>但在 $\mathbb{Z}/6\mathbb{Z}$ 裡，$2\cdot 3 = 0$ 而 $2\ne0,\ 3\ne0$：
+      這就是<strong>零因子</strong>，域裡不可能出現。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 反元素與除法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">除法是「乘以反元素」的別名。</p>
+
+    <div class="box def">
+      <div class="hd">定義（除法）</div>
+      <p>$$\frac{a}{b} \;:=\; a\cdot\mathrm{inv}\,b \qquad (b \ne 0).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：除法的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-- 除法。 -/</span>
+<span class="kw">instance</span> : <span class="bi">Div</span> <span class="bi">F</span> := ⟨<span class="kw">fun</span> a b =&gt; a * <span class="bi">inv</span> b⟩
+
+<span class="kw">theorem</span> <span class="bi">div_eq_mul_inv</span> (a b : <span class="bi">F</span>) : a / b = a * <span class="bi">inv</span> b := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\mathrm{inv}\,a\cdot a = 1$、$\mathrm{inv}(\mathrm{inv}\,a) = a$、
+      $\dfrac{a}{a} = 1$、$\dfrac{a+b}{c} = \dfrac ac + \dfrac bc$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：反元素的另一側<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">inv_mul_cancel</span> (a : <span class="bi">F</span>) (ha : a ≠ <span class="num">0</span>) : <span class="bi">inv</span> a * a = <span class="num">1</span> := <span class="kw">by</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">除法的「相消律」</div>
+      <p>$$\frac{a}{b}\cdot\frac{b}{c} = \frac{a}{c} \qquad (b \ne 0).$$</p>
+      <p>這是分數最實用的性質：在算式裡約掉一個非零因子。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用法：化簡</div>
+      <p>$\dfrac{x^2-1}{x-1} = \dfrac{(x-1)(x+1)}{x-1} = x+1$（$x \ne 1$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 配方與求根公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">二次方程的解法，是代數學最漂亮的公式之一。</p>
+
+    <p>要解 $ax^2 + bx + c = 0$（$a \ne 0$），關鍵是<strong>配方</strong>：
+    把 $x^2$ 補成 $(x + \frac{b}{2a})^2$。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（配方）</div>
+      <p>在域裡（$t = 1+1 \ne 0$）：</p>
+      <div class="math-block">$$
+      t\cdot t\cdot a\cdot(a\cdot x\cdot x + b\cdot x + c)
+      = (t\cdot a\cdot x + b)\cdot(t\cdot a\cdot x + b) - (b\cdot b - t\cdot t\cdot a\cdot c).
+      $$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：配方<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">complete_square</span> {t : <span class="bi">F</span>} (ht : t = <span class="num">1</span> + <span class="num">1</span>) (a b c x : <span class="bi">F</span>) :
+    t * t * a * (a * x * x + b * x + c)
+      = (t * a * x + b) * (t * a * x + b) - (b * b - t * t * a * c) := <span class="kw">by</span>
+  <span class="kw">rw</span> [ht]; ring_ac_cancel_left (b * b)</code></pre>
+</details>
+
+    <h3>求根公式</h3>
+    <p>令判別式 $D = b^2 - 4ac$。配方後得到：</p>
+    <div class="math-block">$$
+  (2ax+b)^2 = D \quad\Longrightarrow\quad 2ax+b = \pm\sqrt{D}
+  \quad\Longrightarrow\quad
+  x = \frac{-b \pm \sqrt{D}}{2a}.
+  $$</div>
+
+    <div class="box thm">
+      <div class="hd">定理（求根公式）</div>
+      <p>在域裡（$t = 1+1$，$t \ne 0$，$a \ne 0$，且 $s^2 = b^2 - t^2ac$）：</p>
+      <div class="math-block">$$
+      a x^2 + bx + c = 0
+      \;\Longleftrightarrow\;
+      x = \frac{-b+s}{ta} \;\vee\; x = \frac{-b-s}{ta}.
+      $$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：求根公式（任意域）<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">quadratic_eq_zero_iff</span> {t a b c s x : <span class="bi">F</span>} (ht : t = <span class="num">1</span> + <span class="num">1</span>) (h2 : t ≠ <span class="num">0</span>) (ha : a ≠ <span class="num">0</span>)
+    (hs : b * b - t * t * a * c = s * s) :
+    a * x * x + b * x + c = <span class="num">0</span> ↔ x = (-b + s) / (t * a) ∨ x = (-b - s) / (t * a) := <span class="kw">by</span>
+  <span class="kw">have</span> h2a : t * a ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> <span class="bi">mul_eq_zero</span> _ _ h <span class="kw">with</span>
+    | inl h' =&gt; <span class="kw">exact</span> h2 h'
+    | inr h' =&gt; <span class="kw">exact</span> ha h'
+  <span class="kw">have</span> h4a : t * t * a ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">mul_assoc</span>] <span class="kw">at</span> h
+    <span class="kw">cases</span> <span class="bi">mul_eq_zero</span> _ _ h <span class="kw">with</span>
+    | inl h' =&gt; <span class="kw">exact</span> h2 h'
+    | inr h' =&gt; <span class="kw">exact</span> h2a h'
+  <span class="kw">have</span> hdiv : ∀ y, y / (t * a) * (t * a) = y := <span class="kw">fun</span> y =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">div_eq_mul_inv</span>, <span class="bi">mul_assoc</span>, <span class="bi">inv_mul_cancel</span> _ h2a, <span class="bi">mul_one</span>]
+  <span class="cm">-- `x = (y − b)/(ta)` ⇔ `tax + b = y`</span>
+  <span class="kw">have</span> hsolve : ∀ y, x = (y - b) / (t * a) ↔ t * a * x + b = y := <span class="kw">by</span>
+    <span class="kw">intro</span> y
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> hx
+      <span class="kw">rw</span> [hx, <span class="bi">mul_comm</span>, hdiv, <span class="bi">sub_add_cancel</span>]
+    · <span class="kw">intro</span> hy
+      <span class="kw">apply</span> <span class="bi">mul_left_cancel</span> (t * a) h2a
+      <span class="kw">rw</span> [<span class="bi">mul_comm</span> (t * a) ((y - b) / (t * a)), hdiv, ← hy, <span class="bi">add_sub_cancel</span>]
+  <span class="kw">have</span> e1 : -b + s = s - b := <span class="kw">by</span> ring_ac
+  <span class="kw">have</span> e2 : -b - s = -s - b := <span class="kw">by</span> ring_ac
+  <span class="kw">rw</span> [e1, e2, hsolve, hsolve]
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> hq
+    <span class="kw">apply</span> <span class="bi">eq_or_eq_neg_of_mul_self_eq</span>
+    <span class="kw">have</span> h := <span class="bi">complete_square</span> ht a b c x
+    <span class="kw">rw</span> [hq, <span class="bi">mul_zero</span>] <span class="kw">at</span> h
+    <span class="kw">rw</span> [← hs]
+    <span class="kw">exact</span> <span class="bi">sub_eq_zero</span> h.symm
+  · <span class="kw">intro</span> hy
+    <span class="kw">have</span> hsq : (t * a * x + b) * (t * a * x + b) = b * b - t * t * a * c := <span class="kw">by</span>
+      <span class="kw">cases</span> hy <span class="kw">with</span>
+      | inl h =&gt; <span class="kw">rw</span> [h, hs]
+      | inr h =&gt; <span class="kw">rw</span> [h, <span class="bi">neg_mul</span>, <span class="bi">mul_neg</span>, <span class="bi">neg_neg</span>, hs]
+    <span class="kw">have</span> h := <span class="bi">complete_square</span> ht a b c x
+    <span class="kw">rw</span> [hsq, <span class="bi">sub_self</span>] <span class="kw">at</span> h
+    <span class="kw">cases</span> <span class="bi">mul_eq_zero</span> _ _ h <span class="kw">with</span>
+    | inl h' =&gt; <span class="kw">exact</span> absurd h' h4a
+    | inr h' =&gt; <span class="kw">exact</span> h'</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要在一般的域裡做？</div>
+      <p>因為求根公式在<strong>任何域</strong>都成立——包括有限域！
+      這說明「二次方程有兩個根（可能相同）」是一個純代數的事實，
+      與我們生活在 $\mathbb{R}$ 還是 $\mathbb{F}_7$ 無關。</p>
+      <p>本庫用 $t$ 代表「$2$」，因為在特徵 $2$ 的域裡 $1+1 = 0$，
+      那時求根公式要改寫成別的形式。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">在實數上的版本</div>
+      <p>本庫另外給了實數專用的版本（用 $\sqrt{\cdot}$）：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：求根公式（實數，用 √）<span class="src">Minilib/Sqrt.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">quadratic_formula</span> {a b c x : <span class="bi">Real</span>} (ha : a ≠ <span class="num">0</span>)
+    (hD : <span class="num">0</span> ≤ b * b - <span class="num">4</span> * a * c) :
+    a * x * x + b * x + c = <span class="num">0</span> ↔
+      x = (-b + <span class="bi">sqrt</span> (b * b - <span class="num">4</span> * a * c)) / (<span class="num">2</span> * a) ∨
+      x = (-b - <span class="bi">sqrt</span> (b * b - <span class="num">4</span> * a * c)) / (<span class="num">2</span> * a) :=
+  <span class="bi">Field</span>.quadratic_eq_zero_iff two_eq (<span class="bi">Ne</span>.symm two_pos.right) ha
+    (<span class="kw">by</span> <span class="kw">rw</span> [← four_eq, <span class="bi">mul_self_sqrt</span> hD])</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 Vieta 公式與因式分解 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">根與係數之間有直接的關係。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Vieta 公式）</div>
+      <p>若兩根為 $r = \frac{-b+d}{ta}$、$s = \frac{-b-d}{ta}$（$d^2 = b^2 - t^2ac$），則</p>
+      <div class="math-block">$$a(r+s) = -b, \qquad a\cdot r\cdot s = c.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Vieta 公式<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">vieta</span> {t a b c d : <span class="bi">F</span>} (ht : t = <span class="num">1</span> + <span class="num">1</span>) (h2 : t ≠ <span class="num">0</span>) (ha : a ≠ <span class="num">0</span>)
+    (hd : b * b - t * t * a * c = d * d) :
+    a * ((-b + d) / (t * a) + (-b - d) / (t * a)) = -b ∧
+      a * ((-b + d) / (t * a) * ((-b - d) / (t * a))) = c := <span class="kw">by</span>
+  <span class="kw">have</span> hta : t * a ≠ <span class="num">0</span> := <span class="kw">fun</span> h =&gt; <span class="kw">by</span>
+    <span class="kw">cases</span> <span class="bi">mul_eq_zero</span> _ _ h <span class="kw">with</span>
+    | inl h' =&gt; <span class="kw">exact</span> h2 h'
+    | inr h' =&gt; <span class="kw">exact</span> ha h'
+  <span class="kw">have</span> hk : t * a * <span class="bi">inv</span> (t * a) = <span class="num">1</span> := <span class="bi">mul_inv_cancel</span> _ hta
+  <span class="kw">rw</span> [<span class="bi">div_eq_mul_inv</span>, <span class="bi">div_eq_mul_inv</span>]
+  generalize <span class="bi">inv</span> (t * a) = k <span class="kw">at</span> hk
+  <span class="kw">constructor</span>
+  · <span class="kw">have</span> e : a * ((-b + d) * k + (-b - d) * k) = -b * (t * a * k) := <span class="kw">by</span>
+      <span class="kw">rw</span> [ht]; ring_ac_cancel (a * d * k)
+    <span class="kw">rw</span> [e, hk, <span class="bi">mul_one</span>]
+  · <span class="kw">have</span> hbd : b * b - d * d = t * t * a * c := <span class="kw">by</span> <span class="kw">rw</span> [← hd]; ring_ac_cancel (b * b)
+    <span class="kw">have</span> e : a * ((-b + d) * k * ((-b - d) * k)) = a * k * k * (b * b - d * d) := <span class="kw">by</span>
+      ring_ac_cancel (a * b * d * k * k)
+    <span class="kw">have</span> e2 : a * k * k * (t * t * a * c) = c * ((t * a * k) * (t * a * k)) := <span class="kw">by</span> ring_ac
+    <span class="kw">rw</span> [e, hbd, e2, hk, <span class="bi">mul_one</span>, <span class="bi">mul_one</span>]</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">用法：不解方程就知道根的性質</div>
+      <p>對 $x^2 - 5x + 6 = 0$：$a=1, b=-5, c=6$。
+      由 Vieta，兩根<strong>和</strong>是 $5$、<strong>積</strong>是 $6$ ——
+      所以是 $2$ 和 $3$。</p>
+      <p>這在「不解出根，只想知道根的性質」時非常方便。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（因式分解）</div>
+      <p>$$ax^2 + bx + c = a\,(x - r)\,(x - s).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：二次式的因式分解<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">quadratic_factor</span> {t a b c d : <span class="bi">F</span>} (ht : t = <span class="num">1</span> + <span class="num">1</span>) (h2 : t ≠ <span class="num">0</span>) (ha : a ≠ <span class="num">0</span>)
+    (hd : b * b - t * t * a * c = d * d) (x : <span class="bi">F</span>) :
+    a * x * x + b * x + c
+      = a * ((x - (-b + d) / (t * a)) * (x - (-b - d) / (t * a))) := <span class="kw">by</span>
+  obtain ⟨hsum, hprod⟩ := <span class="bi">vieta</span> ht h2 ha hd
+  generalize (-b + d) / (t * a) = r <span class="kw">at</span> hsum hprod ⊢
+  generalize (-b - d) / (t * a) = s <span class="kw">at</span> hsum hprod ⊢
+  <span class="kw">have</span> e : a * ((x - r) * (x - s)) = a * x * x + -(a * (r + s)) * x + a * (r * s) := <span class="kw">by</span> ring_ac
+  <span class="kw">rw</span> [e, hsum, hprod, <span class="bi">neg_neg</span>]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條定理的深意</div>
+      <p>它說：<strong>二次多項式 = 三個一次因子的乘積</strong>（差一個常數 $a$）。</p>
+      <p>第 10 章會看到，這是因式定理的一般情況；
+      而「根的個數不超過次數」這條定理，也從這裡開始。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>域 = 交換環 + 非零元素可逆；<strong>域沒有零因子</strong>（$ab=0 \Rightarrow a=0$ 或 $b=0$）。</li>
+      <li>除法是定義：$a/b := a\cdot\mathrm{inv}\,b$；相消律 $\frac ab\cdot\frac bc = \frac ac$。</li>
+      <li><strong>配方</strong>是求根公式的關鍵；公式在<strong>任何域</strong>都成立。</li>
+      <li><strong>Vieta</strong>：$a(r+s) = -b$、$a\cdot rs = c$——不解根也能知道根的和與積。</li>
+      <li><strong>因式分解</strong>：$ax^2+bx+c = a(x-r)(x-s)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch04.html"><span class="lbl">← 第 4 章</span>交換環：平方差與正規化</a>
+<a class="next" href="ch06.html"><span class="lbl">第 6 章 →</span>群同態：核、像與單射</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html" class="active"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

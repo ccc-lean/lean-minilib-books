@@ -1,0 +1,107 @@
+<section class="sec" id="s1">
+  <h2>3.1 像與原像 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把集合送進函數」與「把函數拉回來」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（像與原像）</div>
+      <p>$$f(s) = \{b : \exists a\in s,\ f(a)=b\}, \qquad
+      f^{-1}(t) = \{a : f(a)\in t\}.$$</p>
+    </div>
+
+    {{lean:st_image|對照：像}}
+
+    {{lean:st_preimage|對照：原像}}
+
+    <div class="box note">
+      <div class="hd">像與原像的「方向」不同</div>
+      <p><strong>像</strong> $f(s)$：$s\subseteq\alpha$，結果在 $\beta$。
+      它把集合<strong>往前推</strong>，而且<strong>可能變小</strong>（若 $f$ 不是單射）。</p>
+
+      <p><strong>原像</strong> $f^{-1}(t)$：$t\subseteq\beta$，結果在 $\alpha$。
+      它把集合<strong>往回拉</strong>，而且<strong>不會變小</strong>。</p>
+
+      <p>這個區別在第 4 章的 Cantor 定理裡是決定性的：
+      原像<strong>保持</strong>大小，而像可能把整個 $\mathcal{P}(X)$ 壓成一個點。</p>
+    </div>
+
+    {{lean:st_mem_image|對照：像的成員判準}}
+
+    {{lean:st_mem_preimage|對照：原像的成員判準}}
+
+    <div class="box def">
+      <div class="hd">定義（單元素集合）</div>
+      <p>$$\{a\} = \{x : x=a\}.$$</p>
+    </div>
+
+    {{lean:st_singleton|對照：單元素集合}}
+
+    {{lean:st_mem_singleton|對照：單元素集合的成員判準}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 單調性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$s\subseteq t\Rightarrow f(s)\subseteq f(t), \qquad
+      s\subseteq t\Rightarrow f^{-1}(s)\subseteq f^{-1}(t).$$</p>
+    </div>
+
+    {{lean:st_image_mono|對照：像保持包含}}
+
+    {{lean:st_preimage_mono|對照：原像保持包含}}
+
+    <div class="box note">
+      <div class="hd">「像保持包含」需要小心</div>
+      <p>把 $s\subseteq t$ 送進 $f$，一般只能得到 $f(s)\subseteq f(t)$——
+      因為 $f(s)$ 是 $f(t)$ 的一部分（每個 $b\in f(s)$ 都來自某個 $a\in s\subseteq t$）。</p>
+
+      <p>但反過來<strong>不成立</strong>：$f(s)\subseteq f(t)$ 不蘊含 $s\subseteq t$
+      （若 $f$ 把 $t$ 裡的元素都映到 $f(s)$ 裡）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 像與原像的運算律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$f(s\cup t) = f(s)\cup f(t), \qquad
+      f^{-1}(s\cup t) = f^{-1}(s)\cup f^{-1}(t),$$</p>
+      <p>$$f^{-1}(s\cap t) = f^{-1}(s)\cap f^{-1}(t), \qquad
+      f^{-1}(s^c) = f^{-1}(s)^c.$$</p>
+    </div>
+
+    {{lean:st_image_union|對照：像對並集}}
+
+    {{lean:st_preimage_union|對照：原像對並集}}
+
+    {{lean:st_preimage_inter|對照：原像對交集}}
+
+    {{lean:st_preimage_compl|對照：原像對補集}}
+
+    <div class="box note">
+      <div class="hd">原像幾乎像「求值」</div>
+      <p>原像<strong>保留</strong>所有的集合運算——它是布林代數的同態。</p>
+      <p>而像只保留並集（因為 $f(s\cap t)\subseteq f(s)\cap f(t)$，
+      等號需要 $f$ 是單射）。</p>
+      <p>這個差別正是第 4 章 Cantor 定理的機制：
+      它用原像把 $\mathcal{P}(X)$ 的「大小」拉回到 $\mathcal{P}(X)$ 裡。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>像</strong>往前推（可能變小），<strong>原像</strong>往回拉（不會變小）。</li>
+      <li>兩者都<strong>單調</strong>。</li>
+      <li>原像<strong>保留</strong>所有集合運算（布林代數同態）；像只保留並集。</li>
+      <li>這個差別是 Cantor 定理的關鍵。</li>
+    </ul>
+  </div>
+</section>

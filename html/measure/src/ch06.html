@@ -1,0 +1,112 @@
+<section class="sec" id="s1">
+  <h2>6.1 Carathéodory 判準 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「這個集合把每個集合都切得剛剛好」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Carathéodory 可測）</div>
+      <p>對外測度 $\mu^*$，集合 $s$ 稱為 <strong>Carathéodory 可測</strong>，若對<strong>每個</strong>集合 $t$：</p>
+      <div class="math-block">$$\mu^*(t) = \mu^*(t\cap s) + \mu^*(t\setminus s).$$</div>
+    </div>
+
+    {{lean:ca_iscara|對照：Carathéodory 判準}}
+
+    {{lean:ca_file_head|對照：Caratheodory.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">這個定義的意思</div>
+      <p>把任何集合 $t$ 用 $s$ 切成兩塊，兩塊的外測度<strong>剛好加起來</strong>等於 $t$ 的外測度。</p>
+      <p>換句話說：$s$ 對 $t$ 的「切割」沒有造成任何資訊損失。</p>
+      <p>這與測度的可加性是同一件事——差別是「精確」而非「不超過」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（充分判準）</div>
+      <p>只需檢查<strong>不等式</strong> $\mu^*(t\cap s)+\mu^*(t\setminus s)\le\mu^*(t)$ 即可。</p>
+    </div>
+
+    {{lean:ca_iscara_of_le|對照：只檢查不等式即可}}
+
+    <h3>證明的 idea</h3>
+    <p>反向不等式由<strong>次可加</strong>自動成立：
+    $t=(t\cap s)\sqcup(t\setminus s)$，所以
+    $\mu^*(t)\le\mu^*(t\cap s)+\mu^*(t\setminus s)$。</p>
+
+    <div class="box note">
+      <div class="hd">「切開」這個集合恆等式</div>
+      <p>$(t\cap s)\cup(t\setminus s)=t$，而且兩部分不交——
+      這是集合論的基本事實，但值得寫成一個引理，因為它反覆被用到。</p>
+    </div>
+
+    {{lean:ca_inter_union_diff|對照：集合恆等式}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 可測集合的封閉性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">Carathéodory 可測集合構成一個代數（差一點就是 σ-代數）。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s_1,s_2$ 可測，則：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>$\varnothing$、$X$ 可測；</li>
+        <li>$s_1^c$ 可測；</li>
+        <li>$s_1\cup s_2$、$s_1\cap s_2$、$s_1\setminus s_2$ 可測。</li>
+      </ul>
+    </div>
+
+    {{lean:ca_iscara_empty|對照：空集可測}}
+
+    {{lean:ca_iscara_compl|對照：對補集封閉}}
+
+    {{lean:ca_iscara_univ|對照：全集可測}}
+
+    {{lean:ca_iscara_union|對照：對聯集封閉}}
+
+    {{lean:ca_iscara_inter|對照：對交集封閉}}
+
+    {{lean:ca_iscara_diff|對照：對差集封閉}}
+
+    <div class="box note">
+      <div class="hd">「聯集可測」是唯一有點難的</div>
+      <p>補集、聯集都靠集合恆等式（De Morgan）互相轉換；
+      但「$s_1\cup s_2$ 可測 $\Rightarrow$ $s_1\cap s_2$ 可測」需要一個<strong>不等式</strong>技巧。</p>
+      <p>而且「可數聯集可測」是<strong>最難</strong>的一步——
+      必須先化成兩兩不交的情形（第 7 章）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 不交時的可加性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s_1$ 可測、$s_1\cap s_2=\varnothing$，則對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t\cap(s_1\cup s_2)) = \mu^*(t\cap s_1) + \mu^*(t\cap s_2).$$</div>
+    </div>
+
+    {{lean:ca_add_inter|對照：不交時外測度可加}}
+
+    <div class="box note">
+      <div class="hd">這條定理的用途</div>
+      <p>它是第 7 章「Carathéodory 定理」的<strong>工作馬</strong>：
+      有了它，就能在「兩兩不交」的情形下把外測度<strong>加起來</strong>。</p>
+      <p>而「可數可加」正是「兩兩不交的可數族」的加法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Carathéodory 可測</strong>：$\mu^*(t)=\mu^*(t\cap s)+\mu^*(t\setminus s)$ 對所有 $t$ 成立。</li>
+      <li>只需檢查不等式方向（另一邊由次可加自動成立）。</li>
+      <li>可測集合對補集、聯集、交集、差集封閉（但<strong>可數聯集</strong>留到第 7 章）。</li>
+      <li><code>add_inter</code>：不交時外測度可加——第 7 章的工作馬。</li>
+    </ul>
+  </div>
+</section>

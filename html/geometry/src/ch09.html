@@ -1,0 +1,107 @@
+<section class="sec" id="s1">
+  <h2>9.1 塔利斯定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「直徑所對的圓周角是直角」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（塔利斯定理）</div>
+      <p>設 $M$ 是 $AB$ 的中點，$C$ 滿足 $|CM| = |AM|$（即 $C$ 在以 $AB$ 為直徑的圓上）。
+      則 $(A-C)\cdot(B-C) = 0$，也就是 <strong>$\angle ACB$ 是直角</strong>。</p>
+    </div>
+
+    {{lean:geo_thales|對照：塔利斯定理}}
+
+    <h3>證明的 idea</h3>
+    <p>用第 8 章的阿波羅尼斯定理：</p>
+    <ol style="margin:.3rem 0 0">
+      <li>由 $|CM| = |AM|$ 且 $M$ 是 $AB$ 中點，得 $|CA|^2 + |CB|^2 = |AB|^2$；</li>
+      <li>由<strong>逆畢氏定理</strong>，$(A-C)\cdot(B-C) = 0$，即垂直。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理重要</div>
+      <p>它是<strong>圓</strong>這個概念的<strong>存在性證明</strong>。</p>
+      <p>「圓」有很多種定義方式（到圓心等距的點集？圓周方程？圓錐曲線的截面？），
+      塔利斯定理告訴你：<strong>用「直徑所對的圓周角是直角」這個性質，
+      和「等距」這個定義是等價的</strong>——兩者描述的是同一個東西。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">推論：圓周角定理</div>
+      <p>在直徑 $AB$ 上，$C$ 處的圓周角是 $90^\circ$。
+      更一般地，<strong>同弧所對的圓周角相等</strong>——
+      這是「圓周角等於圓心角的一半」的推論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 圓周與弧長 <span class="tag">計算</span></h2>
+  <div class="body">
+    <p class="lead">把圓「擺」成參數曲線，就可以計算它。</p>
+
+    <p>半徑為 $r$ 的圓可以用三角函數參數化：</p>
+    <div class="math-block">$$\gamma(t) = (r\cos t,\; r\sin t).$$</div>
+
+    <p>第 10 章會用到「曲線的速率」$\|\gamma'(t)\|$。先算出來：</p>
+    <div class="math-block">$$
+  \gamma'(t) = (-r\sin t,\; r\cos t), \qquad
+  \|\gamma'(t)\|^2 = r^2\sin^2 t + r^2\cos^2 t = r^2.
+  $$</div>
+    <p>用了畢氏定理（$\sin^2 + \cos^2 = 1$）！所以<strong>速率恆為 $r$</strong>。</p>
+
+    {{lean:pc_circle_speed|對照：圓的速率恆為半徑}}
+
+    <div class="box note">
+      <div class="hd">為什麼速率是常數 $r$？</div>
+      <p>因為沿著圓走，速度的切向分量大小永遠等於半徑——
+      這是「以角度為參數」的參數化的特性。
+      如果用弧長作參數，速率就會是 $1$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（圓的弧長）</div>
+      <p>半徑 $r > 0$ 的圓，從角度 $0$ 到 $\theta$ 的弧長是</p>
+      <div class="math-block">$$\text{arcLength} = r\,\theta.$$</div>
+    </div>
+
+    <p>證明：弧長定義為 $\int_0^\theta \|\gamma'(t)\|\,dt = \int_0^\theta r\,dt = r\theta$——
+    用的是第 10 章微積分書裡的「常數函數的積分」。</p>
+
+    {{lean:pc_circle_arcLength|對照：圓的弧長}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 圓的曲率 <span class="tag">預告</span></h2>
+  <div class="body">
+    <p class="lead">圓的曲率是 $1/r$——半徑越大，彎得越慢。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>半徑 $r>0$ 的圓，曲率恆為 $\frac1r$。</p>
+    </div>
+
+    {{lean:pc_circle_curvature|對照：圓的曲率}}
+
+    <div class="box note">
+      <div class="hd">這個常數有幾何意義</div>
+      <p>曲率是「每單位弧長轉過多少角度」。半徑 $r$ 的圓走過弧長 $s$，
+      轉過的角度是 $\theta = s/r$，所以曲率 $= 1/r$。</p>
+      <p>第 10 章會把這件事<strong>推導</strong>出來（用 $\sin^2+\cos^2=1$ 算二階導數）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>塔利斯定理</strong>：直徑所對的圓周角是直角。
+      證明用阿波羅尼斯定理 + 逆畢氏定理。</li>
+      <li>它同時是「圓」這個概念的<strong>存在性證明</strong>（等距定義 $\iff$ 直角性質）。</li>
+      <li>圓的參數化 $\gamma(t) = (r\cos t, r\sin t)$，<strong>速率恆為 $r$</strong>（用了畢氏定理）。</li>
+      <li><strong>弧長</strong> $= r\theta$；圓的<strong>曲率</strong> $= 1/r$。</li>
+    </ul>
+  </div>
+</section>

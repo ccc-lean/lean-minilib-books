@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>測度論：從外測度到 Lebesgue 測度</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>測度論：從外測度到 Lebesgue 測度</h2>
+    <p class="tagline">先給所有集合一個上界，再問哪些集合的切分是精確的。</p>
+    <div class="math">$$\mu^*(t)=\mu^*(t\cap s)+\mu^*(t\setminus s)
+      \qquad \lambda^*([p,q])=q-p \qquad \lambda(\mathbb{R})=1$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的測度論教科書。
+  每一章先講清楚「這個概念是什麼、為什麼要這樣定義、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>一條主線。</strong>外測度只給上界；
+      Carathéodory 判準問「切分是否精確」；
+      Carathéodory 定理把任何外測度<strong>升級</strong>成測度。</li>
+      <li><strong>零公理。</strong>整層沒有任何公理——
+      連「哪些集合可測」都是<strong>推導</strong>出來的，不是假設的。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">12 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 2 章（測度）、第 6 章（Carathéodory 判準）、
+    第 7 章（Carathéodory 定理）、第 10 章（Lebesgue 測度）是四個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">σ-代數</span></div>
+    <p>「長度」這個概念，比你想的難得多。</p>
+    <div class="card-foot"><span class="d">可數聯集與交集、σ-代數的定義與封閉性、兩個極端</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">測度</span></div>
+    <p>三條公理，定義「長度」。</p>
+    <div class="card-foot"><span class="d">三條公理、從可數可加推出有限可加、單調性與差集</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">測度的連續性</span></div>
+    <p>「一點一點加起來的集合」，它的測度是加起來的極限。</p>
+    <div class="card-foot"><span class="d">由下連續、由上連續、可數次可加</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">測度的例子</span></div>
+    <p>最簡單的測度：「全部的重量集中在一點」。</p>
+    <div class="card-foot"><span class="d">Dirac 測度、測度的和與倍數、機率測度</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">外測度</span></div>
+    <p>先給所有集合一個「上界」，再問哪些集合的值是確定的。</p>
+    <div class="card-foot"><span class="d">定義在所有集合上的上界、次可加、測度⇒外測度</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">Carathéodory 可測集</span></div>
+    <p>「這個集合把每個集合都切得剛剛好」。</p>
+    <div class="card-foot"><span class="d">判準、充分條件、封閉性、不交時的可加性</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">Carathéodory 定理</span></div>
+    <p>把可數的問題，先壓縮成有限的。</p>
+    <div class="card-foot"><span class="d">關鍵估計、可數聯集可測、外測度升級成測度</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">Lebesgue 外測度</span></div>
+    <p>「把集合用區間蓋起來，取總長的最小值」。</p>
+    <div class="card-foot"><span class="d">區間覆蓋、下確界、可逼近性、可數次可加</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">區間的長度</span></div>
+    <p>「要蓋住長度 $q-p$ 的區間，總長至少要 $q-p$」。</p>
+    <div class="card-foot"><span class="d">有限覆蓋不等式、λ*([p,q]) = q − p</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">Lebesgue 測度</span></div>
+    <p>最難的一步：證明 $(-\infty,c]$ 是可測的。</p>
+    <div class="card-foot"><span class="d">半直線可測、λ((p,q]) = q − p、λ(ℝ) = 1</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">可測函數</span></div>
+    <p>「幾乎所有點」的語言。</p>
+    <div class="card-foot"><span class="d">可測性的定義、代數封閉性、上確界</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">結語：測度論的地圖</span></div>
+    <p>整本書，其實只有一個轉換。</p>
+    <div class="card-foot"><span class="d">從上界到精確的主線、依賴總表、本庫的取捨</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的測度論層。整個層的特色是
+    <strong>零公理</strong>——所有結論都是實數的代數與完备性的推論，
+    而且「哪些集合可測」是<strong>推導</strong>出來的，不是外加的公理。</p>
+    <div class="math-block">$$
+    \underbrace{\text{σ-代數}}_{\text{SigmaAlgebra}}
+    \;\longrightarrow\;
+    \underbrace{\text{測度}}_{\text{Measure：可數可加}}
+    \;\longrightarrow\;
+    \underbrace{\text{連續性}}_{\text{MeasureCont：由下／上連續}}
+    \;\longrightarrow\;
+    \underbrace{\text{外測度}}_{\text{OuterMeasure：所有集合上的上界}}
+    \;\longrightarrow\;
+    \underbrace{\text{Carathéodory 定理}}_{\text{CaraTheorem：外測度} \to \text{測度}}
+    $$</div>
+    <p>第 8～10 章是全書的高潮：先用「區間覆蓋 + 下確界」定義 Lebesgue 外測度，
+    再證明半直線 $(-\infty,c]$ 是可測的（最難的一步），
+    最後得到 $\lambda(\mathbb{R})=1$——Lebesgue 測度竟然是<strong>機率測度</strong>。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/SigmaAlgebra.lean</code>、
+    <code>Measure.lean</code>、<code>MeasureCont.lean</code>、
+    <code>MeasureExamples.lean</code>、<code>OuterMeasure.lean</code>、
+    <code>Caratheodory.lean</code>、<code>CaraTheorem.lean</code>、
+    <code>LebesgueOuter.lean</code>、<code>IntervalLength.lean</code>、
+    <code>LebesgueMeasure.lean</code>、<code>MeasClosure.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

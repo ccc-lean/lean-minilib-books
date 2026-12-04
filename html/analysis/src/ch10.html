@@ -1,0 +1,206 @@
+<section class="sec" id="s1">
+  <h2>10.1 一致收斂的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$\delta$ 不依賴於 $x$」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（一致收斂）</div>
+      <p>$f_n\to f$ <strong>一致</strong>，若對每個 $\varepsilon>0$，存在 $N$ 使
+      $n\ge N\Rightarrow |f_n(y)-f(y)|&lt;\varepsilon$ 對<strong>所有</strong> $y$ 成立。</p>
+    </div>
+
+    {{lean:ul_unifconv|對照：一致收斂的定義}}
+
+    {{lean:ul_file_head|對照：UniformLimit.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">與逐點收斂的差別</div>
+      <table class="vt">
+        <thead><tr><th></th><th>逐點收斂</th><th>一致收斂</th></tr></thead>
+        <tbody>
+          <tr><td>$\delta$ 或 $N$</td><td>可以依賴 $y$</td><td><strong>不能</strong>依賴 $y$</td></tr>
+          <tr><td>圖形</td><td>可以「搖擺」著靠近</td><td>整條曲線一起靠近</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$f_n(x)=x^n$ 在 $[0,1]$ 上</div>
+      <p>逐點收斂到 $f(x)=0$（$x&lt;1$）與 $f(1)=1$——極限函數<strong>不連續</strong>。</p>
+      <p>但 $f_n$ 每一個都連續！
+      這說明逐點收斂<strong>不能</strong>保住連續性。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 一致極限仍是連續函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若每個 $f_n$ 在 $x$ 連續，且 $f_n\to f$ 一致，則 $f$ 在 $x$ 連續。</p>
+    </div>
+
+    {{lean:ul_continuousat_of_unif|對照：一致極限是連續函數}}
+
+    <div class="box note">
+      <div class="hd">$\varepsilon/3$ 論證</div>
+      <p>給定 $\varepsilon>0$，把誤差分成三份：</p>
+      <div class="math-block">$$
+  |f(y)-f(x)| \le |f(y)-f_N(y)| + |f_N(y)-f_N(x)| + |f_N(x)-f(x)|.
+  $$</div>
+      <ol style="margin:.3rem 0 0">
+        <li>第一項：一致收斂給出 $\le\varepsilon/3$（對<strong>所有</strong> $y$）；</li>
+        <li>第二項：$f_N$ 連續，小 $|y-x|$ 時 $\le\varepsilon/3$；</li>
+        <li>第三項：$f_N(x)$ 與 $f(x)$ 幾乎一樣，$\le\varepsilon/3$。</li>
+      </ol>
+      <p>關鍵在於：一致收斂讓第一項<strong>對所有</strong> $y$ 成立，
+      所以第二項的 $\delta$（來自 $f_N$ 的連續性）<strong>不必</strong>隨 $y$ 變動。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（區間版）</div>
+      <p>若每個 $f_n$ 在 $[a,b]$ 上連續且 $f_n\to f$ 一致，則 $f$ 在 $[a,b]$ 上連續。</p>
+    </div>
+
+    {{lean:ul_continuouson_of_unif|對照：一致極限在區間上連續}}
+
+    <div class="box note">
+      <div class="hd">區間上的一致收斂</div>
+      <p>把「整個空間」換成「區間 $[a,b]$」，就是後面 M 判別法與冪級數用的版本。</p>
+    </div>
+
+    {{lean:ts_unifoni|對照：區間上一致收斂的定義}}
+
+    {{lean:ts_continuousat_of_unifon|對照：一致極限在內點連續}}
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理是分水嶺</div>
+      <p>它是「逐點收斂不夠」的明確證據：
+      $f_n(x)=x^n$ 逐點收斂到不連續的極限函數，
+      所以<strong>不能</strong>用逐點收斂來推「極限函數連續」。</p>
+      <p>有了「一致 $\Rightarrow$ 連續」，我們就知道哪些操作（積分、微分）
+      可以安全地與極限交換——那正是第 10.4 節的主題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 Weierstrass M 判別法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（M 判別法）</div>
+      <p>若 $|u_n(y)|\le M_n$ 對所有 $y\in[a,b]$，且 $\sum M_n$ 收斂，
+      則 $\sum u_n(y)$ 在 $[a,b]$ 上<strong>一致收斂</strong>。</p>
+    </div>
+
+    {{lean:ts_mtest|對照：Weierstrass M 判別法}}
+
+    {{lean:ts_file_head|對照：TermwiseSeries.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">證明 idea</div>
+      <p>用「尾巴估計」：部分和之差（尾巴）被主控級數的尾巴控制。</p>
+    </div>
+
+    {{lean:ts_tail_bound|對照：尾巴估計}}
+
+    <div class="box note">
+      <div class="hd">M 判別法的威力</div>
+      <p>它把「一致收斂」化為「<strong>逐點</strong>收斂 + 一個可比較的級數」——
+      而後者可以用第 9 章的判別法處理。</p>
+      <p>這是處理冪級數、傅立葉級數的標準工具。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 逐項積分與逐項微分 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（逐項積分）</div>
+      <p>若 $F_n$ 在 $[a,b]$ 上連續且 $F_n\to f$ 一致，則</p>
+      <div class="math-block">$$\int_a^b F_n\longrightarrow\int_a^b f.$$</div>
+    </div>
+
+    {{lean:ts_integral_unif|對照：逐項積分}}
+
+    <div class="box thm">
+      <div class="hd">定理（逐項微分）</div>
+      <p>若 $F_n'=G_n$ 且 $G_n$ 連續、$G_n\to g$ 一致、$F_n\to f$ 逐點，
+      則 $f'=g$。</p>
+    </div>
+
+    {{lean:ts_deriv_of_unif|對照：逐項微分}}
+
+    <div class="box note">
+      <div class="hd">為什麼需要「一致」</div>
+      <p>逐項積分與逐項微分都是「極限與運算交換」——
+      而<strong>一致收斂</strong>正是讓這類交換合法的條件。</p>
+      <p>逐點收斂不夠：想想 $f_n(x)=x^n$ 在 $[0,1]$ 上——
+      逐點收斂但極限不連續，所以不能逐項積分。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">逐項微分的證明 idea</div>
+      <p>由微積分基本定理：$F_n(y)-F_n(x)=\int_x^y G_n$。
+      令 $n\to\infty$（用逐項積分）得到 $f(y)-f(x)=\int_x^y g$，
+      再對 $x$ 微分即得 $f'=g$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 冪級數 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（冪級數定理）</div>
+      <p>若 $\sum|a_n|R^n$ 收斂，則 $\sum a_nx^n$ 在 $[-R,R]$ 上<strong>一致收斂</strong>，
+      並在 $(-R,R)$ 上連續。</p>
+    </div>
+
+    {{lean:ts_power_series|對照：冪級數定理}}
+
+    <div class="box thm">
+      <div class="hd">定理（逐項微分）</div>
+      <p>若 $\sum|a_n|R^n$ 與 $\sum n|a_n|R^{n-1}$ 都收斂，
+      則 $\sum a_nx^n$ 可在 $(-R,R)$ 上<strong>逐項微分</strong>。</p>
+    </div>
+
+    {{lean:ts_power_deriv|對照：冪級數的逐項微分}}
+
+    <div class="box note">
+      <div class="hd">這兩個定理的威力</div>
+      <p>它們讓我們可以：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>把一個冪級數<strong>當成函數</strong>來研究（連續、可微）；</li>
+        <li>對冪級數<strong>逐項求導</strong>——這是求 $e^x$、$\sin x$ 等等級數的標準方法。</li>
+      </ul>
+      <p>證明完全靠 M 判別法：$\sum|a_n|R^n$ 收斂提供一致收斂，
+      $\sum n|a_n|R^{n-1}$ 收斂提供導數級數的一致收斂。</p>
+    </div>
+
+    {{lean:ts_cont_poly|對照：冪級數部分和連續}}
+
+    {{lean:ts_deriv_poly|對照：冪級數部分和的導數}}
+
+    <div class="box note">
+      <div class="hd">半徑 $R$ 的意義</div>
+      <p>冪級數在 $[-R,R]$ 上「表現良好」，在 $|x|>R$ 通常發散。
+      這個分界點叫<strong>收斂半徑</strong>——它是解析函數理論的入口。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>10.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>一致收斂</strong>：$N$ 不依賴 $y$。</li>
+      <li>一致極限是連續函數（$\varepsilon/3$ 論證）。</li>
+      <li><strong>M 判別法</strong>：$|u_n(y)|\le M_n$ 且 $\sum M_n$ 收斂 $\Rightarrow$ 一致收斂。</li>
+      <li><strong>逐項積分</strong>與<strong>逐項微分</strong>需要一致收斂。</li>
+      <li><strong>冪級數</strong>：一致收斂 + 連續 + 可逐項微分。</li>
+    </ul>
+  </div>
+</section>

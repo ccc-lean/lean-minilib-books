@@ -1,0 +1,180 @@
+<section class="sec" id="s1">
+  <h2>13.1 平面曲線的導數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">向量也可以「求導」——逐分量求導就好。</p>
+
+    <div class="box def">
+      <div class="hd">定義（曲線導數）</div>
+      <p>曲線 $\gamma:\mathbb{R}\to\text{Point}$ 在 $t$ 的速度是 $v$，
+      若兩個座標函數都在 $t$ 可導且導數是 $v_1, v_2$。</p>
+    </div>
+
+    {{lean:vc_hascurvederiv|對照：曲線導數的定義}}
+
+    {{lean:vc_file_head|對照：VectorCalculus.lean 的檔頭}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>直線 $\gamma(s) = p + s\,v$ 的速度是 $v$；速度對加法與倍乘相容；</p>
+      <p>內積的乘積法則：$(\gamma\cdot\eta)' = \gamma'\cdot\eta + \gamma\cdot\eta'$。</p>
+    </div>
+
+    {{lean:vc_curve_line|對照：直線的速度}}
+
+    {{lean:vc_curve_add|對照：速度對加法相容}}
+
+    {{lean:vc_curve_dot|對照：內積的乘積法則}}
+
+    <div class="box thm">
+      <div class="hd">定理（切線垂直於半徑）</div>
+      <p>若 $\gamma$ 在圓 $\|\gamma\|^2 = R$ 上，則 $\gamma(t)\cdot\gamma'(t) = 0$。</p>
+    </div>
+
+    {{lean:vc_tangent_perp_radius|對照：切線垂直於半徑}}
+
+    <div class="box note">
+      <div class="hd">這個定理的漂亮之處</div>
+      <p>「切線垂直於半徑」是幾何直覺，但它需要<strong>微分</strong>。
+      而這裡的證明只用一個小技巧：
+      $\gamma(t)\cdot\gamma(t)$ 是<strong>常數</strong>，所以它的導數是零，
+      而由乘積法則 $(2\gamma)\cdot\gamma' = 0$。</p>
+      <p>幾何書第 5 章用「內積 = 0 表示垂直」給了同樣的結論；這裡給的是
+      <strong>微積分</strong>版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>13.2 偏導數、梯度、散度、旋度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（偏導數與梯度）</div>
+      <p>$\partial_x f(p)$ 是 $x\mapsto f(x,p_2)$ 在 $p_1$ 的導數；
+      梯度 $\nabla f(p) = (\partial_xf(p),\partial_yf(p))$。</p>
+    </div>
+
+    {{lean:vc_haspartialx|對照：偏導數 ∂x}}
+
+    {{lean:vc_haspartialy|對照：偏導數 ∂y}}
+
+    {{lean:vc_hasgrad|對照：梯度的定義}}
+
+    <div class="box def">
+      <div class="hd">定義（散度與旋度）</div>
+      <p>$$\mathrm{div}\,F = \partial_x F_1 + \partial_y F_2, \qquad
+      \mathrm{curl}\,F = \partial_x F_2 - \partial_y F_1.$$</p>
+    </div>
+
+    {{lean:vc_hasdiv|對照：散度的定義}}
+
+    {{lean:vc_hascurl|對照：旋度的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\nabla x = (1,0), \qquad \nabla y = (0,1), \qquad
+      \nabla(f+g) = \nabla f + \nabla g, \qquad \nabla(fg) = g\nabla f + f\nabla g.$$</p>
+    </div>
+
+    {{lean:vc_grad_fst|對照：∇x = (1,0)}}
+
+    {{lean:vc_grad_snd|對照：∇y = (0,1)}}
+
+    {{lean:vc_grad_add|對照：梯度的加法性}}
+
+    {{lean:vc_grad_mul|對照：梯度的乘積法則}}
+
+    {{lean:vc_grad_xy|對照：∇(xy) = (y,x)}}
+
+    <div class="box ex">
+      <div class="hd">例</div>
+      <p>$\nabla(xy) = (y,x)$；恆等向量場的散度是 $2$；
+      旋轉向量場 $F(x,y) = (-y,x)$ 的旋度是 $2$。</p>
+    </div>
+
+    {{lean:vc_div_id|對照：恆等向量場的散度}}
+
+    {{lean:vc_curl_rot|對照：旋轉向量場的旋度}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>13.3 Schwarz 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">混合偏導數的順序不影響結果。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Schwarz 定理）</div>
+      <p>若 $f_x,f_y,f_{xy},f_{yx}$ 在 $p$ 的某個鄰域存在，且 $f_{xy},f_{yx}$
+      在 $p$ 連續，則</p>
+      <div class="math-block">$$f_{xy}(p) = f_{yx}(p).$$</div>
+    </div>
+
+    {{lean:vc_schwarz|對照：Schwarz 定理}}
+
+    <h3>證明的 idea</h3>
+    <p>考慮<strong>二階差分</strong>：</p>
+
+    {{lean:vc_secondDiff|對照：二階差分}}
+
+    <p>先對 $x$ 用均值定理、再對 $y$ 用，得到：</p>
+
+    {{lean:vc_secondDiff_xy|對照：先 x 後 y 的均值定理}}
+
+    <p>反過來（先 $y$ 後 $x$）：</p>
+
+    {{lean:vc_secondDiff_yx|對照：先 y 後 x 的均值定理}}
+
+    <p>兩個式子左邊<strong>完全相同</strong>，所以
+    $f_{xy}(\xi,\eta)h^2 = f_{yx}(\xi',\eta')h^2$。
+    令 $h\to 0$，用連續性得 $f_{xy}(p) = f_{yx}(p)$。</p>
+
+    <div class="box thm">
+      <div class="hd">推論（梯度場的旋度為零）</div>
+      <p>若 $F = \nabla f$，則 $\mathrm{curl}\,F = 0$。</p>
+    </div>
+
+    {{lean:vc_curl_grad|對照：梯度場的旋度為零}}
+
+    <div class="box note">
+      <div class="hd">「方框距離」的用途</div>
+      <p>證明需要「在鄰域內存在」這個條件。
+      本庫在平面上用的是<strong>方框距離</strong> $\max(|\Delta x|,|\Delta y|)$：
+      它產生的鄰域就是方形，方便處理「$x$ 方向與 $y$ 方向分開」的技巧。</p>
+    </div>
+
+    {{lean:vc_boxDist|對照：方框距離}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>13.4 為什麼在線性代數書裡談向量微積分 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box note">
+      <div class="hd">因為它展示的是同一個方法</div>
+      <p>向量微積分裡的每一件事，都是「把多變數的函數<strong>逐座標</strong>拆開，
+      然後用一維的定理」的結果。</p>
+      <p>這和矩陣定理的「<strong>逐項</strong>驗證」是<strong>完全相同</strong>的策略：
+      用一個好的座標表示，把結構性問題變成可計算的。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫刻意不做的部分</div>
+      <p><code>VectorCalculus.lean</code> 的檔頭說得很清楚：
+      只做固定維度 $\mathbb{R}^2$、只做微分。
+      全微分、多變數鏈式法則、積分定理（Green、Stokes）都不做。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>13.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>曲線導數 = <strong>逐座標</strong>求導；內積有乘積法則。</li>
+      <li><strong>切線垂直於半徑</strong>：$\gamma\cdot\gamma' = 0$。</li>
+      <li><strong>梯度、散度、旋度</strong>的定義與線性／乘積法則。</li>
+      <li><strong>Schwarz 定理</strong>：$f_{xy}=f_{yx}$——用二階差分 + 均值定理。</li>
+      <li>推論：<strong>梯度場的旋度為零</strong>。</li>
+    </ul>
+  </div>
+</section>

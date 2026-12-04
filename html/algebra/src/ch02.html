@@ -1,0 +1,138 @@
+<section class="sec" id="s1">
+  <h2>2.1 自然數冪 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">「$a$ 的 $n$ 次方」在任何乘法結構裡都能定義。</p>
+
+    <p>不需要具體的乘法，只要知道「怎麼乘」和「單位元是什麼」，就能遞迴定義：</p>
+    <div class="math-block">$$a^0 = 1, \qquad a^{n+1} = a^n \cdot a.$$</div>
+
+    {{lean:alg_npow|對照：自然數冪的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼要特別定義這個？</div>
+      <p>因為 Lean 內建的 <code>HPow</code> / <code>Monoid.npow</code> 需要
+      <code>NatPow</code> 類別（更強的結構）。本庫定義了自己的 <code>npow</code>，
+      它只需要 <code>Mul</code> 與 <code>One</code>——所以它對<strong>所有</strong>乘法結構都成立。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 冪的運算律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">冪把「加法」變成「乘法」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>在幺半群中：</p>
+      <div class="math-block">$$a^{m+n} = a^m \cdot a^n.$$</div>
+    </div>
+
+    <p>證明的 idea：對 $n$ 做數學歸納法（用到第 6 章的歸納法，
+    或者用第 5 章級數裡的思路）。</p>
+
+    {{lean:alg_pow_add|對照：冪與加法相容}}
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼重要？</div>
+      <p>因為它讓我們把<strong>指數的加法</strong>（容易處理）換成<strong>冪的乘法</strong>。</p>
+      <p>例如在有限群裡（第 7 章），$a$ 的冪構成一個<strong>循環</strong>：
+      $a^{n+d} = a^n$（$d$ 是循環長度）。指數對 $d$ 取模——這就是「週期」的來源。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 群：反元素與消去律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「可以約掉」這件事，需要反元素。</p>
+
+    <div class="box def">
+      <div class="hd">定義（群）</div>
+      <p>幺半群 $G$，且每個 $a \in G$ 有<strong>反元素</strong> $\mathrm{inv}\,a$ 滿足
+      $\mathrm{inv}\,a \cdot a = 1$。</p>
+    </div>
+
+    <p>有了反元素，<strong>消去律</strong>就成立了：</p>
+
+    <div class="box thm">
+      <div class="hd">定理（左消去律）</div>
+      <p>若 $a \cdot x = a \cdot y$，則 $x = y$。</p>
+    </div>
+
+    <p>證明的 idea：左邊乘上 $\mathrm{inv}\,a$：</p>
+    <div class="math-block">$$
+  x = 1\cdot x = (\mathrm{inv}\,a \cdot a)\cdot x = \mathrm{inv}\,a\cdot(a\cdot x)
+  = \mathrm{inv}\,a\cdot(a\cdot y) = (\mathrm{inv}\,a\cdot a)\cdot y = 1\cdot y = y.
+  $$</div>
+    <p>中間用到<strong>結合律</strong>——這是幺半群公理在這裡唯一被用到的部分。</p>
+
+    {{lean:alg_mul_left_cancel|對照：左消去律}}
+
+    <div class="box note">
+      <div class="hd">右反元素是推導出來的</div>
+      <p>Lean's <code>Group</code> 只要求 $\mathrm{inv}\,a\cdot a = 1$。
+      那麼 $a\cdot\mathrm{inv}\,a = 1$ 呢？</p>
+      <p>證明：令 $b = \mathrm{inv}\,a$。則 $\mathrm{inv}\,b\cdot b = 1$。
+      又 $a\cdot\mathrm{inv}\,a = a\cdot b = (\mathrm{inv}\,b\cdot b)\cdot a\cdot b$，
+      中間用結合律化簡……最終得到 $a\cdot b = 1$。</p>
+    </div>
+
+    {{lean:alg_inv_inv|對照：反元素的反元素}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 唯一性定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">單位元和反元素都是唯一的。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（單位元唯一）</div>
+      <p>若 $e$ 對所有 $a$ 滿足 $e \cdot a = a$，則 $e = 1$。</p>
+    </div>
+    <p>證明：$e = e\cdot 1 = 1$。　$\blacksquare$</p>
+
+    {{lean:alg_one_unique|對照：單位元唯一}}
+
+    <div class="box thm">
+      <div class="hd">定理（反元素唯一）</div>
+      <p>若 $b\cdot a = 1$ 且 $a\cdot c = 1$，則 $b = c$。</p>
+    </div>
+    <p>證明：</p>
+    <div class="math-block">$$
+  b = b\cdot 1 = b\cdot(a\cdot c) = (b\cdot a)\cdot c = 1\cdot c = c.
+  $$</div>
+
+    {{lean:alg_inv_unique|對照：反元素唯一}}
+
+    <div class="box note">
+      <div class="hd">唯一性定理為什麼是骨幹</div>
+      <p>因為它讓「我們可以談論某個東西」變成嚴格的事實。</p>
+      <p>例如：有了唯一性，「$g$ 的階」（最小的 $n$ 使 $g^n = 1$）
+      才有明確意義；「群的中心」才是一個子群而不是一堆候選；
+      商群的商（第 8 章）才well-defined。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">另一個視角：消去律 ⇔ 反元素存在</div>
+      <p>在幺半群中，<strong>左消去律</strong>其實<strong>等價</strong>於「每個元素有左反元素」。</p>
+      <p>（$\Leftarrow$ 剛才證了；$\Rightarrow$ 的話，令 $x = y = 1$，
+      由 $a\cdot x = a\cdot y$ 得 $x=y$……更仔細的版本要用一點技巧。）</p>
+      <p>這說明「消去」與「可逆」是<strong>同一件事</strong>的兩種說法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$a^0 = 1$，$a^{n+1} = a^n\cdot a$；只需要乘法與單位元。</li>
+      <li>$a^{m+n} = a^m\cdot a^n$——指數的加法變成冪的乘法。</li>
+      <li>群 = 幺半群 + 反元素；<strong>左消去律</strong>由反元素推出（用到結合律）。</li>
+      <li>Lean's <code>Group</code> 只要求<strong>左</strong>反元素；右反元素是推導出來的。</li>
+      <li><strong>單位元唯一</strong>、<strong>反元素唯一</strong>——這是後面所有定義能成立的地基。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,135 @@
+<section class="sec" id="s1">
+  <h2>5.1 垂直的代數刻劃 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「垂直」就是內積為零。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>向量 $u$ 與 $v$ <strong>垂直</strong>，若 $u\cdot v = 0$。</p>
+    </div>
+
+    <p>為什麼這是對的？直覺上，$u\cdot v = |u||v|\cos\theta$——
+    內積是「投影長度 × 長度」，角度 $90^\circ$ 時恰好為零。</p>
+
+    <div class="box note">
+      <div class="hd">不需要角度</div>
+      <p>本庫的幾何層<strong>沒有角度</strong>——角度要靠 $\arctan$ 之類的函數，
+      麻煩得多。用內積定義垂直，是<strong>純代數</strong>的做法。</p>
+      <p>而且它比角度更好用：垂直是<strong>等式</strong>，可以直接代數運算。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">關鍵引理（垂直分解）</div>
+      <p>若 $u\cdot w = 0$，則</p>
+      <div class="math-block">$$(u - w)\cdot(u-w) = u\cdot u + w\cdot w.$$</div>
+    </div>
+    <p>這是畢氏定理的<strong>全部內容</strong>——只是用向量寫出來。</p>
+
+    {{lean:geo_dot_add_pneg_self|對照：垂直分解引理}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 畢氏定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「直角三角形的兩股平方和等於斜邊平方」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理）</div>
+      <p>若 $(p-q)\cdot(r-q) = 0$（即在 $q$ 處成直角），則</p>
+      <div class="math-block">$$\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(q,r).$$</div>
+    </div>
+
+    {{lean:geo_pythagoras|對照：畢氏定理}}
+
+    <h3>證明的 idea</h3>
+    <p>把「$p$ 減 $r$」改寫成「$(p-q)$ 加上「$(r-q)$ 的相反數」」：</p>
+    <div class="math-block">$$p - r = (p - q) - (r - q).$$</div>
+    <p>然後用關鍵引理：兩個垂直向量的平方長度相加。</p>
+
+    <div class="box ex">
+      <div class="hd">用法：算出未知的邊</div>
+      <p>直角三角形的三邊比是 $3:4:5$。若斜邊是 $5$，一股是 $3$，
+      另一股 $x$ 滿足 $3^2 + x^2 = 5^2$，所以 $x = 4$。</p>
+      <p>在 Lean 裡這是三行：<code>pythagoras</code> 加上 <code>sq_eq_zero</code>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 逆畢氏定理 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">長度對得上，就一定是直角。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（逆畢氏定理）</div>
+      <p>若 $\mathrm{distSq}(p,r) = \mathrm{distSq}(p,q) + \mathrm{distSq}(q,r)$，
+      則 $(p-q)\cdot(r-q) = 0$。</p>
+    </div>
+
+    {{lean:geo_pythagoras_converse|對照：逆畢氏定理}}
+
+    <div class="box note">
+      <div class="hd">這是「充分必要」的思維</div>
+      <p>畢氏定理與逆畢氏定理合起來說：</p>
+      <div class="math-block">$$\text{直角} \;\Longleftrightarrow\; \text{平方和相等的關係}$$</div>
+      <p>這在數學裡很常見：一個條件常常既<strong>必要</strong>又<strong>充分</strong>，
+      而證明「兩者等價」通常比證明任何一個方向更難（因為要處理兩個方向）。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">用法：判定三角形是否為直角</div>
+      <p>給定三邊長 $a,b,c$，若 $a^2+b^2=c^2$，則夾 $a,b$ 的角是直角。
+      這就是著名的「畢氏定理的逆定理」，中國古代的「勾股術」正是它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 平行四邊形定理 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">兩條對角線的平方和等於四邊的平方和。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（平行四邊形定理）</div>
+      <p>$$|u+w|^2 + |u-w|^2 = 2|u|^2 + 2|w|^2.$$</p>
+    </div>
+
+    <p>在幾何上：平行四邊形的兩條對角線長度分別是 $|u+w|$ 與 $|u-w|$，
+    兩條鄰邊長度是 $|u|$ 與 $|w|$。定理說
+    <strong>對角線平方和 = 兩倍（鄰邊平方和）</strong>。</p>
+
+    {{lean:geo_parallelogram|對照：平行四邊形定理}}
+
+    <h3>證明的 idea</h3>
+    <p>用展開式：</p>
+    <div class="math-block">$$
+  |u+w|^2 = |u|^2 + 2(u\cdot w) + |w|^2, \qquad
+  |u-w|^2 = |u|^2 - 2(u\cdot w) + |w|^2.
+  $$</div>
+    <p>相加，交叉項相消。</p>
+
+    {{lean:geo_dot_add_self|對照：內積平方展開}}
+
+    <div class="box note">
+      <div class="hd">這個定理的用處：矩形</div>
+      <p>如果 $u \perp w$（平行四邊形是矩形），那麼
+      $|u+w|^2 = |u|^2 + |w|^2$（畢氏），
+      代入平行四邊形定理得 $2(|u|^2+|w|^2) = 2|u|^2+2|w|^2$——自動成立。</p>
+      <p>反過來，平行四邊形定理加上畢氏定理，就給出
+      <strong>對角線平方和 = 2（對邊平方和）</strong>這個常見的公式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>垂直</strong> $\iff$ 內積為零（不需要角度）。</li>
+      <li><strong>畢氏定理</strong>：垂直 $\Rightarrow$ 距離平方相加。</li>
+      <li><strong>逆畢氏</strong>：距離平方相加 $\Rightarrow$ 垂直。兩者等價。</li>
+      <li><strong>平行四邊形定理</strong>：$|u+w|^2+|u-w|^2 = 2|u|^2+2|w|^2$。</li>
+    </ul>
+  </div>
+</section>

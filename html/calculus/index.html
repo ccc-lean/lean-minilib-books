@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微積分：從直覺到形式化</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>微積分：從直覺到形式化</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>微積分：從直覺到形式化</h2>
+    <p class="tagline">先學會「數學怎麼說」，再看「機器怎麼驗」。</p>
+    <div class="math">$$\text{變化率} \quad+\quad \text{累積量} \quad=\quad \text{微積分}$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的微積分教科書。每一章先講清楚
+  「這個概念是什麼、為什麼這樣定義、定理怎麼來的」，然後在旁邊附上
+  <strong>同一件事的 Lean 形式化版本</strong>——那個版本是給想確認「這話到底對不對」的人看的，
+  <strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的三個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法與直覺。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>由淺入深。</strong>第 1～3 章幾乎不需要任何背景；
+      第 4 章之後才慢慢用到「對稱」與「連續」這類想法；
+      真正的難點（極值定理、泰勒定理）都留到後面，並且先給直覺再給形式。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code> 函式庫，
+      每一段都對應正文剛講過的那個定理。你可以把「書上的數學」和「機器的檢查」並排放著看。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子。</li>
+      <li>每個「▸ 對照 Lean 原始碼」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">12 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，第 1 章、第 6 章、第 11 章是三個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">導論：微積分在問什麼</span></div>
+    <p>微積分處理兩類問題。它們看起來毫不相干，但用的是同一套工具。</p>
+    <div class="card-foot"><span class="d">直覺、路線圖、Lean 的角色</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">實數：微積分的舞台</span></div>
+    <p>在談極限之前，先要有一個「數」的系統，能容得下極限存在的地方。</p>
+    <div class="card-foot"><span class="d">公理化的實數、完備性、Archimedean 性質</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">極限：ε-δ 的嚴格定義</span></div>
+    <p>「$x$ 趨近 $a$」這句話，直覺上很清楚，但要拿來做嚴格推理就不夠了。</p>
+    <div class="card-foot"><span class="d">函數極限、代數律、唯一性、夾擠定理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">連續性</span></div>
+    <p>「連續」的意思是：畫不出斷點。</p>
+    <div class="card-foot"><span class="d">連續的定義、可微蘊含連續</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">導數：差商與極限</span></div>
+    <p>把「割線斜率」的極限正式寫下來。</p>
+    <div class="card-foot"><span class="d">切線、導數運算律、鏈式法則</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">中值定理</span></div>
+    <p>第 5 章說「$f'(a) > 0$ 表示在 $a$ 附近上升」。這話到底算不算嚴格？</p>
+    <div class="card-foot"><span class="d">Rolle 定理、Lagrange 均值定理、單調性</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">極值、介值與 Darboux</span></div>
+    <p>第 6 章的 Rolle 定理用到了極值定理，但它還沒被證明。現在來補上。</p>
+    <div class="card-foot"><span class="d">極值定理、介值定理、導函數的介值性質</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">級數</span></div>
+    <p>$1 + 1 + 1 + \dots$ 到底是多少？</p>
+    <div class="card-foot"><span class="d">部分和、收斂、判別法、幾何級數、指數級數</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">超越函數：exp、log、sin、cos</span></div>
+    <p>指數函數是數學裡最常被「憑空定義」的函數，那就來看看有哪些選項。</p>
+    <div class="card-foot"><span class="d">以級數與微分方程定義，並求導</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">黎曼積分</span></div>
+    <p>第 1.3 節提過：積分是把曲線下的面積用矩形逼近。</p>
+    <div class="card-foot"><span class="d">分割、Riemann 和、積分的性質</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">Taylor 定理與 L'Hôpital 法則</span></div>
+    <p>多項式很單純：可以精確求導、可以精確積分。那就用它們來近似一般的函數。</p>
+    <div class="card-foot"><span class="d">高階近似、餘項估計</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">多元微積與學習地圖</span></div>
+    <p>到目前為止，所有函數都是 $\mathbb{R} \to \mathbb{R}$。但很多問題天生是二維的。</p>
+    <div class="card-foot"><span class="d">偏導數、全微分、接下來往哪走</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自同一個函式庫 <code>Minilib</code>。它把微積分建立在
+    <strong>三條公理</strong>上——「有一個型別叫實數」、「實數是線性有序域」、
+    「非空且有上界的子集必有最小上界」——其餘全部推導而來。</p>
+    <div class="math-block">$$\underbrace{\text{有序域}}_{\text{代數}} \quad+\quad \underbrace{\text{Dedekind 完備性}}_{\text{唯一的「超越代數」公理}} \quad=\quad \mathbb{R}$$</div>
+    <p>第 2 章會說明為什麼「完备性」是<strong>唯一</strong>需要額外假設的那一條，
+    以及它如何一路兌現成極值定理、介值定理、√2 的存在性。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Order.lean</code>、<code>Real.lean</code>、
+    <code>Limits.lean</code>、<code>RealAnalysis.lean</code>、<code>Series.lean</code>、
+    <code>Integral.lean</code>、<code>Exp.lean</code>、<code>Log.lean</code>、
+    <code>Trig.lean</code>、<code>TaylorN.lean</code>、<code>FDeriv.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html"><span class="n">12</span>多元微積與學習地圖</a></nav>
+</aside>
+</div>
+
+</body>
+</html>

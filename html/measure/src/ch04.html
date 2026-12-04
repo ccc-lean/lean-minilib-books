@@ -1,0 +1,95 @@
+<section class="sec" id="s1">
+  <h2>4.1 Dirac 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">最簡單的測度：「全部的重量集中在一點」。</p>
+
+    {{lean:me_file_head|對照：MeasureExamples.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（Dirac 測度）</div>
+      <p>固定 $x_0\in X$，令</p>
+      <div class="math-block">$$\delta_{x_0}(A) = \begin{cases}1 &amp; x_0\in A,\\ 0 &amp; x_0\notin A.\end{cases}$$</div>
+    </div>
+
+    {{lean:me_dirac|對照：Dirac 測度}}
+
+    <div class="box note">
+      <div class="hd">可數可加性從哪裡來？</div>
+      <p>因為在兩兩不交的集合列中，$x_0$ <strong>至多落在一個</strong>裡。
+      所以數列 $\bigl(\mathbb{1}_{x_0\in A_n}\bigr)$ 至多有一個 $1$，
+      其餘都是 $0$——它的和就是 $0$ 或 $1$。</p>
+    </div>
+
+    {{lean:me_partialsum_indicator|對照：指示數列的部分和}}
+
+    <div class="box note">
+      <div class="hd">這個「至多一個」的技術細節</div>
+      <p>本庫用 <code>partialSum_indicator</code> 算出指示數列的部分和，
+      再用「最終為零的數列之和 = 部分和」把無窮和化為有限和。</p>
+      <p>這是處理「無窮可加」的典型手法：<strong>把無窮的情況壓縮成有限</strong>。</p>
+    </div>
+
+    {{lean:me_dirac_isprob|對照：Dirac 測度是機率測度}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 測度的運算 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（測度的和與倍數）</div>
+      <p>$$(\mu+\nu)(A) = \mu(A)+\nu(A), \qquad (c\cdot\mu)(A) = c\,\mu(A)\quad(c\ge0).$$</p>
+    </div>
+
+    {{lean:me_add|對照：測度的和}}
+
+    {{lean:me_smul|對照：測度的非負倍數}}
+
+    <div class="box note">
+      <div class="hd">為什麼倍數要求 $c\ge 0$</div>
+      <p>因為測度必須<strong>非負</strong>。若 $c&lt;0$，$(c\cdot\mu)(A)$ 可能為負，
+      那就不是測度了。</p>
+      <p>這也說明「測度」和「帶號測度」是兩回事。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 機率測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（機率測度）</div>
+      <p>測度 $\mu$ 是<strong>機率測度</strong>，若 $\mu(X)=1$。</p>
+    </div>
+
+    {{lean:me_isprob|對照：機率測度的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理（補集公式）</div>
+      <p>若 $\mu$ 是機率測度且 $A$ 可測，則</p>
+      <div class="math-block">$$\mu(A^c) = 1-\mu(A).$$</div>
+    </div>
+
+    {{lean:me_prob_compl|對照：機率的補集公式}}
+
+    <div class="box note">
+      <div class="hd">測度論與機率論的關係</div>
+      <p>機率測度就是<strong>正規化</strong>的測度。
+      所以機率統計書第 1 章的 <code>ProbSpace</code>，
+      其實就是「測度 + $\mu(\Omega)=1$ + 有限可加」的另一種寫法。</p>
+      <p>差別在於：機率層只需要<strong>有限</strong>可加，
+      而測度層需要<strong>可數</strong>可加——後者更強，也更難。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Dirac 測度</strong> $\delta_{x_0}$：全部重量集中在一點。</li>
+      <li>測度可以<strong>相加</strong>、可以乘以<strong>非負</strong>純量。</li>
+      <li><strong>機率測度</strong> = $\mu(X)=1$ 的測度；此時補集公式是 $\mu(A^c)=1-\mu(A)$。</li>
+    </ul>
+  </div>
+</section>

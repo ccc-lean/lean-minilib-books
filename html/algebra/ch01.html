@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 章　代數結構：把運算當資料 — 代數學：從運算律到群論</title>
+<meta name="description" content="幺半群、群、環、域的階層與 Lean 的 class 設計">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 1 章　代數結構：把運算當資料</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch01.html">第 1 章</a>
+  <a class="btn" href="ch02.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>1.1 從具體例子抽象出來 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">代數學的起點，是察覺不同的數系有相同的「骨架」。</p>
+
+    <p>先看幾個看起來毫無關係的東西：</p>
+
+    <table class="vt">
+      <thead><tr><th>對象</th><th>「加法」</th><th>「乘法」</th></tr></thead>
+      <tbody>
+        <tr><td>整數 $\mathbb{Z}$</td><td>數值相加</td><td>數值相乘</td></tr>
+        <tr><td>實數 $\mathbb{R}$</td><td>相加</td><td>相乘</td></tr>
+        <tr><td>$2\times2$ 矩陣</td><td>矩陣相加</td><td>矩陣相乘</td></tr>
+        <tr><td>置換（置換群 $S_n$）</td><td>先做 $f$ 再做 $g$</td><td>—</td></tr>
+        <tr><td>多項式 $\mathbb{R}[x]$</td><td>係數相加</td><td>卷積</td></tr>
+        <tr><td>一個群的子群</td><td>群的乘法</td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <p>它們的具體運算完全不同，但都滿足同一組<strong>代數律</strong>：
+    結合律、交換律、有單位元、可以消去……</p>
+
+    <div class="box note">
+      <div class="hd">代數學的策略</div>
+      <p>不去研究每一個具體的運算，而是研究<strong>運算的規律</strong>。</p>
+      <p>一旦把「規律」抽取出來，就可以同時處理所有例子——
+      而且常常能推出<strong>具體例子裡看不出來</strong>的結論。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">一個典型的例子</div>
+      <p>「矩陣乘法可以消去」這件事，從矩陣本身不容易看出來；
+      但一旦知道矩陣構成一個<strong>群</strong>，就知道 $AB = AC \Rightarrow B = C$——
+      不必碰矩陣的具體形式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 結構的階層 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">由弱到強，四個關鍵結構。</p>
+
+    <div class="box def">
+      <div class="hd">定義（幺半群、群、環、域）</div>
+      <dl class="kv">
+        <dt><strong>幺半群</strong></dt>
+        <dd>有「乘法」與「單位元」，且乘法<strong>結合</strong>：$(ab)c = a(bc)$。</dd>
+        <dt><strong>群</strong></dt>
+        <dd>幺半群，且每個元素都有<strong>反元素</strong> $a^{-1}$ 滿足 $a^{-1}a = aa^{-1} = 1$。</dd>
+        <dt><strong>環</strong></dt>
+        <dd>有「加法 + 零 + 負元」與「乘法 + 一」，且乘法<strong>對加法分配</strong>。</dd>
+        <dt><strong>域</strong></dt>
+        <dd>交換環，且每個非零元素都有乘法反元素。</dd>
+      </dl>
+    </div>
+
+    <pre class="mermaid">
+flowchart TD
+  S["幺半群 Monoid<br/>結合 + 單位元"]
+  G["群 Group<br/>+ 反元素"]
+  R["環 Ring<br/>加法群 + 乘法幺半群 + 分配律"]
+  C["交換環 CommRing<br/>+ 乘法交換"]
+  F["域 Field<br/>+ 非零元素可逆"]
+  S --> G
+  R --> C
+  C --> F
+    </pre>
+
+    <div class="box note">
+      <div class="hd">為什麼「群」和「環」是兩條線？</div>
+      <p>它們看起來該合併，但實際上<strong>合併不起來</strong>：
+      群只需要一個運算，環需要兩個，而且兩個運算要互相相容（分配律）。</p>
+      <p>數學上最自然的看法是：<strong>環 = 加法群 + 乘法幺半群 + 分配律</strong>。
+      這個分解在證明時非常有用——第 3 章會看到，環裡的許多定理其實只需要「加法群」那一半。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 Lean 怎麼表達「結構」 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">用 <code>class</code> + <code>extends</code>，把階層直接寫進程式碼。</p>
+
+    <p>Lean's 類別階層跟數學的階層幾乎一一對應：</p>
+
+    <div class="box note">
+      <div class="hd"><code>class X extends Y</code> 的意思</div>
+      <p>「<strong>凡是</strong> $X$，都<strong>也是</strong> $Y$」——
+      而且 $Y$ 的所有欄位與定理，在 $X$ 的情境裡<strong>自動可用</strong>。</p>
+      <p>這就是「繼承」在數學裡的真正意義：不是語法糖，而是<strong>蘊含關係</strong>。</p>
+    </div>
+
+    <p>本庫的 <code>Minilib/Algebra.lean</code> 從頭到尾<strong>零公理</strong>
+    （除了底層的 Lean 內建），所有結構都是用這種方式堆起來的。
+    底下是整個檔案的骨架：</p>
+
+    <details class="lean">
+<summary>對照：字面值與自然數冪<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-! ## 字面值 -/</span>
+
+<span class="cm">/-- 有零元的型別可寫 `0`。 -/</span>
+<span class="kw">scoped</span> <span class="kw">instance</span> {<span class="bi">R</span> : Type} [<span class="bi">Zero</span> <span class="bi">R</span>] : <span class="bi">OfNat</span> <span class="bi">R</span> <span class="num">0</span> := ⟨<span class="bi">Zero</span>.zero⟩
+
+<span class="cm">/-- 有單位元的型別可寫 `1`。 -/</span>
+<span class="kw">scoped</span> <span class="kw">instance</span> {<span class="bi">R</span> : Type} [<span class="bi">One</span> <span class="bi">R</span>] : <span class="bi">OfNat</span> <span class="bi">R</span> <span class="num">1</span> := ⟨<span class="bi">One</span>.<span class="bi">one</span>⟩</code></pre>
+</details>
+
+    <h3>幺半群</h3>
+
+    <details class="lean">
+<summary>對照：幺半群的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Monoid</span> (<span class="bi">G</span> : Type) extends <span class="bi">Mul</span> <span class="bi">G</span> <span class="kw">where</span>
+  <span class="bi">one</span> : <span class="bi">G</span>
+  <span class="bi">mul_assoc</span> : ∀ a b c : <span class="bi">G</span>, a * b * c = a * (b * c)
+  <span class="bi">one_mul</span> : ∀ a : <span class="bi">G</span>, <span class="bi">one</span> * a = a
+  <span class="bi">mul_one</span> : ∀ a : <span class="bi">G</span>, a * <span class="bi">one</span> = a</code></pre>
+</details>
+
+    <h3>群：在幺半群上加一個反元素</h3>
+
+    <details class="lean">
+<summary>對照：群的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Group</span> (<span class="bi">G</span> : Type) extends <span class="bi">Monoid</span> <span class="bi">G</span> <span class="kw">where</span>
+  <span class="bi">inv</span> : <span class="bi">G</span> → <span class="bi">G</span>
+  <span class="bi">mul_left_inv</span> : ∀ a : <span class="bi">G</span>, <span class="bi">inv</span> a * a = <span class="bi">one</span></code></pre>
+</details>
+
+    <h3>環</h3>
+
+    <details class="lean">
+<summary>對照：環的九條公理<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Ring</span> (<span class="bi">R</span> : Type) extends <span class="bi">Zero</span> <span class="bi">R</span>, <span class="bi">One</span> <span class="bi">R</span>, <span class="bi">Add</span> <span class="bi">R</span>, <span class="bi">Mul</span> <span class="bi">R</span>, <span class="bi">Neg</span> <span class="bi">R</span> <span class="kw">where</span>
+  <span class="bi">add_assoc</span> : ∀ a b c : <span class="bi">R</span>, a + b + c = a + (b + c)
+  <span class="bi">add_comm</span> : ∀ a b : <span class="bi">R</span>, a + b = b + a
+  <span class="bi">add_zero</span> : ∀ a : <span class="bi">R</span>, a + <span class="num">0</span> = a
+  <span class="bi">add_left_neg</span> : ∀ a : <span class="bi">R</span>, -a + a = <span class="num">0</span>
+  <span class="bi">mul_assoc</span> : ∀ a b c : <span class="bi">R</span>, a * b * c = a * (b * c)
+  <span class="bi">one_mul</span> : ∀ a : <span class="bi">R</span>, <span class="num">1</span> * a = a
+  <span class="bi">mul_one</span> : ∀ a : <span class="bi">R</span>, a * <span class="num">1</span> = a
+  <span class="bi">left_distrib</span> : ∀ a b c : <span class="bi">R</span>, a * (b + c) = a * b + a * c
+  <span class="bi">right_distrib</span> : ∀ a b c : <span class="bi">R</span>, (a + b) * c = a * c + b * c
+  <span class="bi">zero_ne_one</span> : (<span class="num">0</span> : <span class="bi">R</span>) ≠ <span class="num">1</span></code></pre>
+</details>
+
+    <h3>交換環：只多一條</h3>
+
+    <details class="lean">
+<summary>對照：交換環的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">CommRing</span> (<span class="bi">R</span> : Type) extends <span class="bi">Ring</span> <span class="bi">R</span> <span class="kw">where</span>
+  <span class="bi">mul_comm</span> : ∀ a b : <span class="bi">R</span>, a * b = b * a</code></pre>
+</details>
+
+    <h3>域</h3>
+
+    <details class="lean">
+<summary>對照：域的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Field</span> (<span class="bi">F</span> : Type) extends <span class="bi">CommRing</span> <span class="bi">F</span> <span class="kw">where</span>
+  <span class="bi">inv</span> : <span class="bi">F</span> → <span class="bi">F</span>
+  <span class="bi">mul_inv_cancel</span> : ∀ a : <span class="bi">F</span>, a ≠ <span class="num">0</span> → a * <span class="bi">inv</span> a = <span class="num">1</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">注意「群」只要求<strong>左</strong>反元素</div>
+      <p>Lean's <code>Group</code> 只要求 $\mathrm{inv}\,a \cdot a = 1$。
+      右反元素的存在是<strong>推導</strong>出來的（第 2 章）。</p>
+      <p>這是形式化相對教科書的典型差異：形式化系統裡，
+      <strong>公理越少越好</strong>——多餘的假設會讓「這個結構有多強」變得不清楚。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>代數學研究<strong>運算的規律</strong>，而不是具體的運算。</li>
+      <li>四個基本結構：<strong>幺半群</strong>（結合 + 單位元）、<strong>群</strong>（+ 反元素）、
+      <strong>環</strong>（加法群 + 乘法幺半群 + 分配律）、<strong>域</strong>（交換環 + 可逆）。</li>
+      <li>群與環是兩條獨立的線；環 = 加法群 + 乘法幺半群 + 分配律。</li>
+      <li>Lean's <code>class X extends Y</code> 把「蘊含關係」直接寫成程式碼。</li>
+      <li>本庫的代數層<strong>零公理</strong>；所有定理都是從結構定義推出的。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="index.html"><span class="lbl">← 回到</span>本書目錄</a>
+<a class="next" href="ch02.html"><span class="lbl">第 2 章 →</span>幺半群與群：冪與反元素</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html" class="active"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

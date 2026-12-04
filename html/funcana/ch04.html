@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　賦範空間與 Banach 空間 — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="範數、Cauchy 數列與完備性、無限維的奇異幾何">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 4 章　賦範空間與 Banach 空間</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 範數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「長度」搬到任意向量空間上。</p>
+
+    <div class="box def">
+      <div class="hd">定義（賦範向量空間）</div>
+      <p>實向量空間 $V$ 加上一個<strong>範數</strong> $\|\cdot\|:V\to\mathbb{R}$，滿足：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\|u\|\ge0$；</li>
+        <li>$\|u\|=0\iff u=0$；</li>
+        <li>$\|cu\|=|c|\,\|u\|$（齊次）；</li>
+        <li>$\|u+v\|\le\|u\|+\|v\|$（三角不等式）。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">NormedVS</span> (<span class="bi">V</span> : Type) <span class="kw">where</span>
+  <span class="bi">add</span> : <span class="bi">V</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">zero</span> : <span class="bi">V</span>
+  <span class="bi">neg</span> : <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">smul</span> : <span class="bi">Real</span> → <span class="bi">V</span> → <span class="bi">V</span>
+  <span class="bi">norm</span> : <span class="bi">V</span> → <span class="bi">Real</span>
+  <span class="bi">add_assoc</span> : ∀ u v w, <span class="bi">add</span> (<span class="bi">add</span> u v) w = <span class="bi">add</span> u (<span class="bi">add</span> v w)
+  <span class="bi">add_comm</span> : ∀ u v, <span class="bi">add</span> u v = <span class="bi">add</span> v u
+  <span class="bi">add_zero</span> : ∀ u, <span class="bi">add</span> u <span class="bi">zero</span> = u
+  <span class="bi">add_neg</span> : ∀ u, <span class="bi">add</span> u (<span class="bi">neg</span> u) = <span class="bi">zero</span>
+  <span class="bi">smul_add</span> : ∀ (c : <span class="bi">Real</span>) u v, <span class="bi">smul</span> c (<span class="bi">add</span> u v) = <span class="bi">add</span> (<span class="bi">smul</span> c u) (<span class="bi">smul</span> c v)
+  <span class="bi">add_smul</span> : ∀ (c d : <span class="bi">Real</span>) u, <span class="bi">smul</span> (c + d) u = <span class="bi">add</span> (<span class="bi">smul</span> c u) (<span class="bi">smul</span> d u)
+  <span class="bi">mul_smul</span> : ∀ (c d : <span class="bi">Real</span>) u, <span class="bi">smul</span> (c * d) u = <span class="bi">smul</span> c (<span class="bi">smul</span> d u)
+  <span class="bi">one_smul</span> : ∀ u, <span class="bi">smul</span> <span class="num">1</span> u = u
+  <span class="bi">norm_nonneg</span> : ∀ u, <span class="num">0</span> ≤ <span class="bi">norm</span> u
+  <span class="bi">norm_eq_zero</span> : ∀ u, <span class="bi">norm</span> u = <span class="num">0</span> → u = <span class="bi">zero</span>
+  <span class="bi">norm_smul</span> : ∀ (c : <span class="bi">Real</span>) u, <span class="bi">norm</span> (<span class="bi">smul</span> c u) = <span class="bi">LinearOrderedField</span>.abs c * <span class="bi">norm</span> u
+  <span class="bi">norm_add</span> : ∀ u v, <span class="bi">norm</span> (<span class="bi">add</span> u v) ≤ <span class="bi">norm</span> u + <span class="bi">norm</span> v</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">instance</span> <span class="bi">realNormed</span> : <span class="bi">NormedVS</span> <span class="bi">Real</span> <span class="kw">where</span>
+  <span class="bi">add</span> := <span class="kw">fun</span> a b =&gt; a + b
+  <span class="bi">zero</span> := <span class="num">0</span>
+  <span class="bi">neg</span> := <span class="kw">fun</span> a =&gt; -a
+  <span class="bi">smul</span> := <span class="kw">fun</span> c a =&gt; c * a
+  <span class="bi">norm</span> := <span class="bi">LinearOrderedField</span>.abs
+  <span class="bi">add_assoc</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_comm</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_zero</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_neg</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">smul_add</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">add_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">mul_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">one_smul</span> := <span class="kw">by</span> <span class="kw">intros</span>; grind
+  <span class="bi">norm_nonneg</span> := abs_nonneg
+  <span class="bi">norm_eq_zero</span> := <span class="kw">fun</span> u h =&gt; <span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="bi">norm_smul</span> := <span class="kw">fun</span> c u =&gt; <span class="bi">LinearOrderedField</span>.abs_mul c u
+  <span class="bi">norm_add</span> := <span class="kw">fun</span> u v =&gt; abs_triangle u v</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（推論）</div>
+      <p>$$\|u-v\|=\|v-u\|, \qquad \|u-w\|\le\|u-v\|+\|v-w\|,$$</p>
+      <p>$$\bigl|\|u\|-\|v\|\bigr|\le\|u-v\|.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">norm_neg</span> (u : <span class="bi">V</span>) : <span class="bi">norm</span> (<span class="bi">neg</span> u) = <span class="bi">norm</span> u := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">neg_eq_smul</span>, <span class="bi">norm_smul</span>, <span class="kw">show</span> <span class="bi">LinearOrderedField</span>.abs (-<span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> <span class="kw">by</span>
+    <span class="kw">rw</span> [abs_neg]; <span class="kw">exact</span> abs_of_nonneg (le_of_lt zero_lt_one), one_mul]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">norm_sub_comm</span> (u v : <span class="bi">V</span>) : <span class="bi">norm</span> (<span class="bi">sub</span> u v) = <span class="bi">norm</span> (<span class="bi">sub</span> v u) := <span class="kw">by</span>
+  <span class="kw">have</span> : <span class="bi">sub</span> u v = <span class="bi">neg</span> (<span class="bi">sub</span> v u) := <span class="kw">by</span>
+    unfold <span class="bi">sub</span>; <span class="kw">rw</span> [<span class="bi">neg_add'</span>, <span class="bi">neg_neg'</span>, <span class="bi">add_comm</span>]
+  <span class="kw">rw</span> [<span class="kw">this</span>, <span class="bi">norm_neg</span>]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">norm_sub_le</span> (u v w : <span class="bi">V</span>) : <span class="bi">norm</span> (<span class="bi">sub</span> u w) ≤ <span class="bi">norm</span> (<span class="bi">sub</span> u v) + <span class="bi">norm</span> (<span class="bi">sub</span> v w) := <span class="kw">by</span>
+  <span class="kw">have</span> e : <span class="bi">sub</span> u w = <span class="bi">add</span> (<span class="bi">sub</span> u v) (<span class="bi">sub</span> v w) := <span class="kw">by</span>
+    unfold <span class="bi">sub</span>
+    <span class="kw">rw</span> [<span class="bi">add_assoc</span>, ← <span class="bi">add_assoc</span> (<span class="bi">neg</span> v) v, <span class="bi">add_comm</span> (<span class="bi">neg</span> v) v, <span class="bi">add_neg</span>, <span class="bi">add_comm</span> <span class="bi">zero</span>, <span class="bi">add_zero</span>]
+  <span class="kw">rw</span> [e]; <span class="kw">exact</span> <span class="bi">norm_add</span> _ _</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">abs_norm_sub_le</span> (u v : <span class="bi">V</span>) : <span class="bi">LinearOrderedField</span>.abs (<span class="bi">norm</span> u - <span class="bi">norm</span> v) ≤ <span class="bi">norm</span> (<span class="bi">sub</span> u v) := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : <span class="bi">norm</span> u ≤ <span class="bi">norm</span> (<span class="bi">sub</span> u v) + <span class="bi">norm</span> v := <span class="kw">by</span>
+    <span class="kw">have</span> : u = <span class="bi">add</span> (<span class="bi">sub</span> u v) v := <span class="kw">by</span>
+      unfold <span class="bi">sub</span>; <span class="kw">rw</span> [<span class="bi">add_assoc</span>, <span class="bi">add_comm</span> (<span class="bi">neg</span> v), <span class="bi">add_neg</span>, <span class="bi">add_zero</span>]
+    <span class="kw">calc</span> <span class="bi">norm</span> u = <span class="bi">norm</span> (<span class="bi">add</span> (<span class="bi">sub</span> u v) v) := <span class="kw">by</span> <span class="kw">rw</span> [← <span class="kw">this</span>]
+      _ ≤ _ := <span class="bi">norm_add</span> _ _
+  <span class="kw">have</span> h2 : <span class="bi">norm</span> v ≤ <span class="bi">norm</span> (<span class="bi">sub</span> v u) + <span class="bi">norm</span> u := <span class="kw">by</span>
+    <span class="kw">have</span> : v = <span class="bi">add</span> (<span class="bi">sub</span> v u) u := <span class="kw">by</span>
+      unfold <span class="bi">sub</span>; <span class="kw">rw</span> [<span class="bi">add_assoc</span>, <span class="bi">add_comm</span> (<span class="bi">neg</span> u), <span class="bi">add_neg</span>, <span class="bi">add_zero</span>]
+    <span class="kw">calc</span> <span class="bi">norm</span> v = <span class="bi">norm</span> (<span class="bi">add</span> (<span class="bi">sub</span> v u) u) := <span class="kw">by</span> <span class="kw">rw</span> [← <span class="kw">this</span>]
+      _ ≤ _ := <span class="bi">norm_add</span> _ _
+  <span class="kw">rw</span> [<span class="bi">norm_sub_comm</span> v u] <span class="kw">at</span> h2
+  grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這些推論重要</div>
+      <p>它們讓範數空間成為<strong>度量空間</strong>（距離 $d(u,v)=\|u-v\|$）。
+      於是第 1 章說的「有限維的免費午餐失效」，
+      現在有了精確的語言。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 收斂、Cauchy 數列與完备性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$u_n\to L \iff \forall\varepsilon>0\ \exists N\ \forall n\ge N:\ \|u_n-L\|<\varepsilon.$$</p>
+      <p>$(u_n)$ 是 <strong>Cauchy 數列</strong>若 $\forall\varepsilon>0\ \exists N\
+      \forall m,n\ge N:\ \|u_m-u_n\|<\varepsilon$。</p>
+      <p>$V$ <strong>完備</strong>若每個 Cauchy 數列都收斂（在 $V$ 內）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Tendsto</span> (u : Nat → <span class="bi">V</span>) (<span class="bi">L</span> : <span class="bi">V</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ n, <span class="bi">N</span> ≤ n → <span class="bi">norm</span> (<span class="bi">sub</span> (u n) <span class="bi">L</span>) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Cauchy</span> (u : Nat → <span class="bi">V</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ m n, <span class="bi">N</span> ≤ m → <span class="bi">N</span> ≤ n → <span class="bi">norm</span> (<span class="bi">sub</span> (u m) (u n)) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Complete</span> (<span class="bi">V</span> : Type) [<span class="bi">NormedVS</span> <span class="bi">V</span>] : Prop := ∀ u : Nat → <span class="bi">V</span>, <span class="bi">Cauchy</span> u → ∃ <span class="bi">L</span>, <span class="bi">Tendsto</span> u <span class="bi">L</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>極限唯一；收斂 $\Rightarrow$ Cauchy。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsto_unique</span> {u : Nat → <span class="bi">V</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">V</span>} (hL : <span class="bi">Tendsto</span> u <span class="bi">L</span>) (hM : <span class="bi">Tendsto</span> u <span class="bi">M</span>) : <span class="bi">L</span> = <span class="bi">M</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">eq_of_norm_sub_zero</span>
+  <span class="kw">refine</span> le_antisymm _ _ (<span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h =&gt; ?_) (<span class="bi">norm_nonneg</span> _)
+  <span class="kw">have</span> hp : <span class="num">0</span> &lt; <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) := lt_of_not_ge h
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  obtain ⟨<span class="bi">N1</span>, h1⟩ := hL _ (mul_pos hp (inv_pos h2))
+  obtain ⟨<span class="bi">N2</span>, h2'⟩ := hM _ (mul_pos hp (inv_pos h2))
+  <span class="kw">have</span> a := h1 (<span class="bi">N1</span> + <span class="bi">N2</span>) (<span class="kw">by</span> <span class="kw">omega</span>); <span class="kw">have</span> b := h2' (<span class="bi">N1</span> + <span class="bi">N2</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> t := <span class="bi">norm_sub_le</span> <span class="bi">L</span> (u (<span class="bi">N1</span> + <span class="bi">N2</span>)) <span class="bi">M</span>
+  <span class="kw">rw</span> [<span class="bi">norm_sub_comm</span> <span class="bi">L</span> (u (<span class="bi">N1</span> + <span class="bi">N2</span>))] <span class="kw">at</span> t
+  <span class="kw">have</span> e : <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) + <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) = <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) := <span class="kw">by</span>
+    <span class="kw">have</span> : <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) + <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) = <span class="bi">norm</span> (<span class="bi">sub</span> <span class="bi">L</span> <span class="bi">M</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span>
+      grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, i2, mul_one]
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cauchy_of_tendsto</span> {u : Nat → <span class="bi">V</span>} {<span class="bi">L</span> : <span class="bi">V</span>} (h : <span class="bi">Tendsto</span> u <span class="bi">L</span>) : <span class="bi">Cauchy</span> u := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  obtain ⟨<span class="bi">N</span>, hN⟩ := h _ (mul_pos hε (inv_pos h2))
+  <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> m n hm hn =&gt; ?_⟩
+  <span class="kw">have</span> t := <span class="bi">norm_sub_le</span> (u m) <span class="bi">L</span> (u n)
+  <span class="kw">rw</span> [<span class="bi">norm_sub_comm</span> <span class="bi">L</span> (u n)] <span class="kw">at</span> t
+  <span class="kw">have</span> a := hN m hm; <span class="kw">have</span> b := hN n hn
+  <span class="kw">have</span> e : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, i2, mul_one]
+  grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（$\mathbb{R}$ 是 Banach 空間）</div>
+      <p>$(\mathbb{R},|\cdot|)$ 是完備的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/NormedSpace.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">real_complete</span> : <span class="bi">NormedVS</span>.<span class="bi">Complete</span> <span class="bi">Real</span> := <span class="kw">fun</span> u hu =&gt; <span class="kw">by</span>
+  <span class="kw">have</span> hc : <span class="bi">IsCauchy</span> u := <span class="kw">fun</span> ε hε =&gt; hu ε hε
+  obtain ⟨<span class="bi">L</span>, hL⟩ := cauchy_iff.mp hc
+  <span class="kw">exact</span> ⟨<span class="bi">L</span>, <span class="kw">fun</span> ε hε =&gt; hL ε hε⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「Banach 空間」的命名</div>
+      <p>Banach 空間 = 完备的賦範向量空間。</p>
+      <p>「完备」是<strong>唯一</strong>需要假設的性質；其他所有結果
+      （極限唯一、級數收斂、算子理論）都從它推出來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 無限維的奇異幾何 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（度量空間與序緊緻）</div>
+      <p>$(X,d)$ 是度量空間若 $d(x,x)=0$、$d(x,y)=d(y,x)$、$d(x,z)\le d(x,y)+d(y,z)$。</p>
+      <p>$K$ <strong>序列緊緻</strong>若每個 $K$ 中的數列都有收斂到 $K$ 中某點的子序列。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">MetricSp</span> (<span class="bi">X</span> : Type) <span class="kw">where</span>
+  <span class="bi">d</span> : <span class="bi">X</span> → <span class="bi">X</span> → <span class="bi">Real</span>
+  <span class="bi">d_self</span> : ∀ x, <span class="bi">d</span> x x = <span class="num">0</span>
+  <span class="bi">d_comm</span> : ∀ x y, <span class="bi">d</span> x y = <span class="bi">d</span> y x
+  <span class="bi">d_tri</span> : ∀ x y z, <span class="bi">d</span> x z ≤ <span class="bi">d</span> x y + <span class="bi">d</span> y z</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Conv</span> (u : Nat → <span class="bi">X</span>) (<span class="bi">L</span> : <span class="bi">X</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ n, <span class="bi">N</span> ≤ n → <span class="bi">d</span> (u n) <span class="bi">L</span> &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">CauchyM</span> (u : Nat → <span class="bi">X</span>) : Prop := ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ m n, <span class="bi">N</span> ≤ m → <span class="bi">N</span> ≤ n → <span class="bi">d</span> (u m) (u n) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">SeqCompact</span> (<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>) : Prop :=
+  ∀ u : Nat → <span class="bi">X</span>, (∀ n, u n ∈ <span class="bi">K</span>) → ∃ φ : Nat → Nat, (∀ n, φ n &lt; φ (n + <span class="num">1</span>)) ∧ ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">K</span> ∧ <span class="bi">Conv</span> (<span class="kw">fun</span> n =&gt; u (φ n)) <span class="bi">L</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（序列緊緻 ⇒ 完備）</div>
+      <p>$K$ 序列緊緻，則 $K$ 中的 Cauchy 數列收斂到 $K$ 中的點。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/MetricCompact.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">seqCompact_complete</span> {<span class="bi">K</span> : <span class="bi">Set</span> <span class="bi">X</span>} (hK : <span class="bi">SeqCompact</span> <span class="bi">K</span>) {u : Nat → <span class="bi">X</span>} (hu : ∀ n, u n ∈ <span class="bi">K</span>) (hc : <span class="bi">CauchyM</span> u) :
+    ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">K</span> ∧ <span class="bi">Conv</span> u <span class="bi">L</span> := <span class="kw">by</span>
+  obtain ⟨φ, hφ, <span class="bi">L</span>, hLK, hL⟩ := hK u hu
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, hLK, <span class="kw">fun</span> ε hε =&gt; ?_⟩
+  <span class="kw">have</span> h2 : <span class="num">0</span> &lt; ε * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos hε (inv_pos (<span class="kw">by</span> grind))
+  obtain ⟨<span class="bi">N1</span>, hN1⟩ := hc _ h2
+  obtain ⟨<span class="bi">N2</span>, hN2⟩ := hL _ h2
+  <span class="kw">refine</span> ⟨<span class="bi">N1</span> + <span class="bi">N2</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> hφn := <span class="bi">phi_ge</span> hφ (<span class="bi">N1</span> + <span class="bi">N2</span>)
+  <span class="kw">have</span> a := hN1 n (φ (<span class="bi">N1</span> + <span class="bi">N2</span>)) (<span class="kw">by</span> <span class="kw">omega</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> b := hN2 (<span class="bi">N1</span> + <span class="bi">N2</span>) (<span class="kw">by</span> <span class="kw">omega</span>)
+  <span class="kw">have</span> t := <span class="bi">d_tri</span> (u n) (u (φ (<span class="bi">N1</span> + <span class="bi">N2</span>))) <span class="bi">L</span>
+  <span class="kw">have</span> : ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">have</span> := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+    <span class="kw">rw</span> [<span class="kw">show</span> ε * inv (<span class="num">1</span> + <span class="num">1</span>) + ε * inv (<span class="num">1</span> + <span class="num">1</span>) = ε * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, <span class="kw">this</span>, mul_one]
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">無限維球面的問題</div>
+      <p>在 $\ell^2$ 中，標準基底 $e_1,e_2,\dots$ 是<strong>有界</strong>的，
+      但沒有收斂子序列——因為 $\|e_m-e_n\|=\sqrt2$ 對 $m\ne n$。</p>
+      <p>所以<strong>單位球在無限維不緊緻</strong>。</p>
+      <p>而在 $\mathbb{R}^n$（有限維）裡，有界閉集<strong>就是</strong>緊緻的：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Topology.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">heine_borel</span> {<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span>} (hS : <span class="bi">IsClosed</span> (<span class="bi">F</span> := <span class="bi">Real</span>) <span class="bi">S</span>) {<span class="bi">B</span> : <span class="bi">Real</span>}
+    (hB : ∀ x, x ∈ <span class="bi">S</span> → abs x ≤ <span class="bi">B</span>) {u : Nat → <span class="bi">Real</span>} (hu : ∀ n, u n ∈ <span class="bi">S</span>) :
+    ∃ <span class="bi">L</span>, <span class="bi">L</span> ∈ <span class="bi">S</span> ∧ ∀ ε, <span class="num">0</span> &lt; ε → ∀ <span class="bi">N</span>, ∃ n, <span class="bi">N</span> ≤ n ∧ abs (u n - <span class="bi">L</span>) &lt; ε := <span class="kw">by</span>
+  obtain ⟨<span class="bi">L</span>, hL⟩ := bolzano_weierstrass (<span class="kw">fun</span> n =&gt; hB (u n) (hu n))
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, by_contra <span class="kw">fun</span> hn =&gt; ?_, hL⟩
+  obtain ⟨δ, hδ, hb⟩ := hS <span class="bi">L</span> hn
+  obtain ⟨n, _, hn'⟩ := hL δ hδ <span class="num">0</span>
+  <span class="kw">exact</span> hb (u n) hn' (hu n)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/CompactInterval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">compact_Icc</span> {a b : <span class="bi">Real</span>} (hab : a ≤ b) :
+    (metricTop <span class="bi">Real</span> <span class="bi">Real</span>).<span class="bi">IsCompact</span> (<span class="kw">fun</span> x =&gt; a ≤ x ∧ x ≤ b) := <span class="kw">by</span>
+  <span class="kw">intro</span> <span class="bi">S</span> hS hcov
+  <span class="cm">-- 每一點都在某個覆蓋集裡，且有 `δ`-球</span>
+  <span class="kw">have</span> hloc : ∀ s, a ≤ s → s ≤ b → ∃ <span class="bi">U</span> δ, <span class="bi">S</span> <span class="bi">U</span> ∧ <span class="num">0</span> &lt; δ ∧ ∀ y, <span class="bi">LinearOrderedField</span>.abs (y - s) &lt; δ → y ∈ <span class="bi">U</span> :=
+    <span class="kw">fun</span> s h1 h2 =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, hU, hsU⟩ := hcov ⟨h1, h2⟩
+      obtain ⟨δ, hδ, hb⟩ := hS <span class="bi">U</span> hU s hsU
+      <span class="kw">exact</span> ⟨<span class="bi">U</span>, δ, hU, hδ, <span class="kw">fun</span> y hy =&gt; hb y (<span class="kw">by</span> <span class="kw">rw</span> [dist_eq_abs]; <span class="kw">exact</span> hy)⟩
+  <span class="kw">have</span> key := interval_induction hab
+    (<span class="kw">fun</span> x =&gt; ∃ <span class="bi">L</span> : List (<span class="bi">Set</span> <span class="bi">Real</span>), (∀ s, s ∈ <span class="bi">L</span> → <span class="bi">S</span> s) ∧ ∀ y, a ≤ y → y ≤ x → y ∈ <span class="bi">TopSpace</span>.lUnion <span class="bi">L</span>)
+    (<span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, δ, hU, _, hb⟩ := hloc a (le_refl a) hab
+      <span class="kw">refine</span> ⟨[<span class="bi">U</span>], <span class="kw">fun</span> s hs =&gt; <span class="kw">by</span> <span class="kw">rw</span> [List.mem_singleton.mp hs]; <span class="kw">exact</span> hU, <span class="kw">fun</span> y h1 h2 =&gt; ?_⟩
+      <span class="kw">have</span> : y = a := le_antisymm _ _ h2 h1
+      <span class="kw">exact</span> <span class="bi">Or</span>.inl (hb y (<span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">this</span>, sub_self, abs_of_nonneg (le_refl <span class="num">0</span>)]; grind)))
+    (<span class="kw">fun</span> s h1 h2 =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">U</span>, δ, hU, hδ, hb⟩ := hloc s h1 h2
+      <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> x hx1 hx2 hxa ⟨<span class="bi">L</span>, hL, hcovL⟩ t ht1 ht2 ht3 =&gt; ⟨<span class="bi">U</span> :: <span class="bi">L</span>, ?_, <span class="kw">fun</span> y hy1 hy2 =&gt; ?_⟩⟩
+      · <span class="kw">intro</span> <span class="bi">V</span> hV; rcases List.mem_cons.mp hV <span class="kw">with</span> e | hV'
+        · <span class="kw">exact</span> e ▸ hU
+        · <span class="kw">exact</span> hL <span class="bi">V</span> hV'
+      · by_cases hyx : y ≤ x
+        · <span class="kw">exact</span> <span class="bi">Or</span>.inr (hcovL y hy1 hyx)
+        · <span class="kw">exact</span> <span class="bi">Or</span>.inl (hb y (<span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs])))
+  obtain ⟨<span class="bi">L</span>, hL, hcovL⟩ := key
+  <span class="kw">exact</span> ⟨<span class="bi">L</span>, hL, <span class="kw">fun</span> y hy =&gt; hcovL y hy.<span class="num">1</span> hy.<span class="num">2</span>⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">Heine–Borel 與緊緻性</div>
+      <p>「有界閉集 $\Leftrightarrow$ 緊緻」是 <strong>有限維</strong>的特權。
+      在無限維空間裡，「有界閉」<strong>不</strong>蘊含緊緻。</p>
+      <p>這是泛函分析與有限維分析的根本分水嶺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>賦範向量空間</strong>：非負、正定、齊次、三角不等式。</li>
+      <li><strong>Banach 空間</strong> = 完備的賦範空間；$\mathbb{R}$ 是 Banach 空間。</li>
+      <li>收斂 $\Rightarrow$ Cauchy；極限唯一。</li>
+      <li>序列緊緻 $\Rightarrow$ 完備；有界閉集緊緻<strong>只對有限維成立</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>可測函數與 Lebesgue 積分</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>線性泛函與對偶空間</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html" class="active"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

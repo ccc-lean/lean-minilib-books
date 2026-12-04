@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 章　一致收斂 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="一致收斂、一致極限連續、M 判別法、逐項積分與微分、冪級數">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 10 章　一致收斂</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch10.html">第 10 章</a>
+  <a class="btn" href="ch09.html">← 上章</a>
+  <a class="btn" href="ch11.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>10.1 一致收斂的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$\delta$ 不依賴於 $x$」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（一致收斂）</div>
+      <p>$f_n\to f$ <strong>一致</strong>，若對每個 $\varepsilon>0$，存在 $N$ 使
+      $n\ge N\Rightarrow |f_n(y)-f(y)|&lt;\varepsilon$ 對<strong>所有</strong> $y$ 成立。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一致收斂的定義<span class="src">Minilib/UniformLimit.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">UnifConv</span> (<span class="bi">Fn</span> : Nat → <span class="bi">F</span> → <span class="bi">F</span>) (f : <span class="bi">F</span> → <span class="bi">F</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ n, <span class="bi">N</span> ≤ n → ∀ y, abs (<span class="bi">Fn</span> n y - f y) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：UniformLimit.lean 的檔頭<span class="src">Minilib/UniformLimit.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">UniformLimit</span>
+
+**一致收斂的極限是連續函數**（ε/<span class="num">3</span> 論證）。**本層零公理**，依賴 `<span class="bi">Limits</span>`（只用到有序域）。
+
+- `<span class="bi">UnifConv</span> <span class="bi">F</span> f`：`∀ ε &gt; <span class="num">0</span>, ∃ <span class="bi">N</span>, ∀ n ≥ <span class="bi">N</span>, ∀ y, |<span class="bi">F</span>ₙ y − f y| &lt; ε`。
+- **`<span class="bi">continuousAt_of_unif</span>`**：每個 `<span class="bi">F</span>ₙ` 在 `x` 連續 ⇒ `f` 在 `x` 連續：
+  `|f y − f x| ≤ |f y − <span class="bi">F_N</span> y| + |<span class="bi">F_N</span> y − <span class="bi">F_N</span> x| + |<span class="bi">F_N</span> x − f x| &lt; <span class="num">3</span>·(ε/<span class="num">3</span>)`。
+- `<span class="bi">continuousOn_of_unif</span>`：區間版。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Limits</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">與逐點收斂的差別</div>
+      <table class="vt">
+        <thead><tr><th></th><th>逐點收斂</th><th>一致收斂</th></tr></thead>
+        <tbody>
+          <tr><td>$\delta$ 或 $N$</td><td>可以依賴 $y$</td><td><strong>不能</strong>依賴 $y$</td></tr>
+          <tr><td>圖形</td><td>可以「搖擺」著靠近</td><td>整條曲線一起靠近</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$f_n(x)=x^n$ 在 $[0,1]$ 上</div>
+      <p>逐點收斂到 $f(x)=0$（$x&lt;1$）與 $f(1)=1$——極限函數<strong>不連續</strong>。</p>
+      <p>但 $f_n$ 每一個都連續！
+      這說明逐點收斂<strong>不能</strong>保住連續性。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>10.2 一致極限仍是連續函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若每個 $f_n$ 在 $x$ 連續，且 $f_n\to f$ 一致，則 $f$ 在 $x$ 連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一致極限是連續函數<span class="src">Minilib/UniformLimit.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_of_unif</span> {<span class="bi">Fn</span> : Nat → <span class="bi">F</span> → <span class="bi">F</span>} {f : <span class="bi">F</span> → <span class="bi">F</span>} {x : <span class="bi">F</span>} (hU : <span class="bi">UnifConv</span> <span class="bi">Fn</span> f)
+    (hc : ∀ n, <span class="bi">ContinuousAt</span> (<span class="bi">Fn</span> n) x) : <span class="bi">ContinuousAt</span> f x := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨e, he⟩ : ∃ e : <span class="bi">F</span>, e = ε * inv (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> h3 : (<span class="num">0</span> : <span class="bi">F</span>) &lt; <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i3 : (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> : <span class="bi">F</span>) = <span class="num">1</span> := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h3.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> he0 : <span class="num">0</span> &lt; e := <span class="kw">by</span> <span class="kw">rw</span> [he]; <span class="kw">exact</span> mul_pos hε (inv_pos h3)
+  <span class="kw">have</span> h3e : e + e + e = ε := <span class="kw">by</span> <span class="kw">rw</span> [he]; grind
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hU e he0
+  obtain ⟨δ, hδ, hcont⟩ := hc <span class="bi">N</span> e he0
+  <span class="kw">refine</span> ⟨δ, hδ, <span class="kw">fun</span> y hy hd =&gt; ?_⟩
+  <span class="kw">have</span> a1 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>) y
+  <span class="kw">have</span> a2 := hcont y hy hd
+  <span class="kw">have</span> a3 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>) x
+  <span class="kw">have</span> t1 := abs_triangle (f y - <span class="bi">Fn</span> <span class="bi">N</span> y) (<span class="bi">Fn</span> <span class="bi">N</span> y - f x)
+  <span class="kw">have</span> t2 := abs_triangle (<span class="bi">Fn</span> <span class="bi">N</span> y - <span class="bi">Fn</span> <span class="bi">N</span> x) (<span class="bi">Fn</span> <span class="bi">N</span> x - f x)
+  <span class="kw">have</span> s1 : abs (f y - <span class="bi">Fn</span> <span class="bi">N</span> y) = abs (<span class="bi">Fn</span> <span class="bi">N</span> y - f y) := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> f y - <span class="bi">Fn</span> <span class="bi">N</span> y = -(<span class="bi">Fn</span> <span class="bi">N</span> y - f y) <span class="kw">by</span> grind, abs_neg]
+  <span class="kw">have</span> e1 : f y - <span class="bi">Fn</span> <span class="bi">N</span> y + (<span class="bi">Fn</span> <span class="bi">N</span> y - f x) = f y - f x := <span class="kw">by</span> grind
+  <span class="kw">have</span> e2 : <span class="bi">Fn</span> <span class="bi">N</span> y - <span class="bi">Fn</span> <span class="bi">N</span> x + (<span class="bi">Fn</span> <span class="bi">N</span> x - f x) = <span class="bi">Fn</span> <span class="bi">N</span> y - f x := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [e1] <span class="kw">at</span> t1; <span class="kw">rw</span> [e2] <span class="kw">at</span> t2
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">$\varepsilon/3$ 論證</div>
+      <p>給定 $\varepsilon>0$，把誤差分成三份：</p>
+      <div class="math-block">$$
+  |f(y)-f(x)| \le |f(y)-f_N(y)| + |f_N(y)-f_N(x)| + |f_N(x)-f(x)|.
+  $$</div>
+      <ol style="margin:.3rem 0 0">
+        <li>第一項：一致收斂給出 $\le\varepsilon/3$（對<strong>所有</strong> $y$）；</li>
+        <li>第二項：$f_N$ 連續，小 $|y-x|$ 時 $\le\varepsilon/3$；</li>
+        <li>第三項：$f_N(x)$ 與 $f(x)$ 幾乎一樣，$\le\varepsilon/3$。</li>
+      </ol>
+      <p>關鍵在於：一致收斂讓第一項<strong>對所有</strong> $y$ 成立，
+      所以第二項的 $\delta$（來自 $f_N$ 的連續性）<strong>不必</strong>隨 $y$ 變動。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（區間版）</div>
+      <p>若每個 $f_n$ 在 $[a,b]$ 上連續且 $f_n\to f$ 一致，則 $f$ 在 $[a,b]$ 上連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一致極限在區間上連續<span class="src">Minilib/UniformLimit.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousOn_of_unif</span> {<span class="bi">Fn</span> : Nat → <span class="bi">F</span> → <span class="bi">F</span>} {f : <span class="bi">F</span> → <span class="bi">F</span>} {a b : <span class="bi">F</span>} (hU : <span class="bi">UnifConv</span> <span class="bi">Fn</span> f)
+    (hc : ∀ n, <span class="bi">ContinuousOn</span> (<span class="bi">Fn</span> n) a b) : <span class="bi">ContinuousOn</span> f a b :=
+  <span class="kw">fun</span> x h1 h2 =&gt; <span class="bi">continuousAt_of_unif</span> hU (<span class="kw">fun</span> n =&gt; hc n x h1 h2)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">區間上的一致收斂</div>
+      <p>把「整個空間」換成「區間 $[a,b]$」，就是後面 M 判別法與冪級數用的版本。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：區間上一致收斂的定義<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">UnifOnI</span> (<span class="bi">Fn</span> : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>) (f : <span class="bi">Real</span> → <span class="bi">Real</span>) (a b : <span class="bi">Real</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ <span class="bi">N</span> : Nat, ∀ n, <span class="bi">N</span> ≤ n → ∀ y, a ≤ y → y ≤ b → abs (<span class="bi">Fn</span> n y - f y) &lt; ε</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：一致極限在內點連續<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousAt_of_unifOn</span> {<span class="bi">Fn</span> : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>} {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {c d x : <span class="bi">Real</span>}
+    (hU : <span class="bi">UnifOnI</span> <span class="bi">Fn</span> f c d) (hc : ∀ n, <span class="bi">ContinuousAt</span> (<span class="bi">Fn</span> n) x) (hcx : c &lt; x) (hxd : x &lt; d) : <span class="bi">ContinuousAt</span> f x := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨η, hη, h3⟩ : ∃ η, <span class="num">0</span> &lt; η ∧ η + η + η = ε := ⟨ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span>), mul_pos hε (inv_pos (<span class="kw">by</span> grind)), <span class="kw">by</span>
+    <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm); grind⟩
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hU η hη
+  obtain ⟨δ, hδ, hb⟩ := hc <span class="bi">N</span> η hη
+  <span class="kw">refine</span> ⟨<span class="bi">LinearOrderedField</span>.min δ (<span class="bi">LinearOrderedField</span>.min (x - c) (d - x)), lt_min hδ (lt_min (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)),
+    <span class="kw">fun</span> y hy hd =&gt; ?_⟩
+  <span class="kw">rw</span> [dist_eq_abs] <span class="kw">at</span> hd
+  <span class="kw">have</span> hd1 := lt_of_lt_of_le hd (min_le_left _ _)
+  <span class="kw">have</span> hd2 := lt_of_lt_of_le hd (le_trans _ _ _ (min_le_right _ _) (min_le_left _ _))
+  <span class="kw">have</span> hd3 := lt_of_lt_of_le hd (le_trans _ _ _ (min_le_right _ _) (min_le_right _ _))
+  <span class="kw">have</span> a1 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>) y (<span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs]) (<span class="kw">by</span> grind [<span class="bi">LinearOrderedField</span>.abs])
+  <span class="kw">have</span> a2 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>) x (le_of_lt hcx) (le_of_lt hxd)
+  <span class="kw">have</span> a3 := hb y hy (<span class="kw">by</span> <span class="kw">rw</span> [dist_eq_abs]; <span class="kw">exact</span> hd1)
+  grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理是分水嶺</div>
+      <p>它是「逐點收斂不夠」的明確證據：
+      $f_n(x)=x^n$ 逐點收斂到不連續的極限函數，
+      所以<strong>不能</strong>用逐點收斂來推「極限函數連續」。</p>
+      <p>有了「一致 $\Rightarrow$ 連續」，我們就知道哪些操作（積分、微分）
+      可以安全地與極限交換——那正是第 10.4 節的主題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>10.3 Weierstrass M 判別法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（M 判別法）</div>
+      <p>若 $|u_n(y)|\le M_n$ 對所有 $y\in[a,b]$，且 $\sum M_n$ 收斂，
+      則 $\sum u_n(y)$ 在 $[a,b]$ 上<strong>一致收斂</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Weierstrass M 判別法<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mtest</span> {u : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>} {<span class="bi">M</span> : Nat → <span class="bi">Real</span>} {a b <span class="bi">T</span> : <span class="bi">Real</span>} (hM0 : ∀ n, <span class="num">0</span> ≤ <span class="bi">M</span> n)
+    (hM : ∀ n y, a ≤ y → y ≤ b → abs (u n y) ≤ <span class="bi">M</span> n) (hS : <span class="bi">HasSum</span> <span class="bi">M</span> <span class="bi">T</span>) :
+    ∃ f : <span class="bi">Real</span> → <span class="bi">Real</span>, <span class="bi">UnifOnI</span> (<span class="kw">fun</span> n y =&gt; partialSum (<span class="kw">fun</span> i =&gt; u i y) n) f a b ∧
+      ∀ y, a ≤ y → y ≤ b → <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; u i y) (f y) := <span class="kw">by</span>
+  <span class="kw">have</span> hle : ∀ n, partialSum <span class="bi">M</span> n ≤ <span class="bi">T</span> := le_lim_of_mono (<span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">show</span> _ ≤ _ + _; <span class="kw">have</span> := hM0 n; grind) hS
+  <span class="kw">have</span> hmono : ∀ n k, partialSum <span class="bi">M</span> n ≤ partialSum <span class="bi">M</span> (n + k) := <span class="kw">fun</span> n k =&gt; <span class="kw">by</span>
+    <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> <span class="bi">LinearOrderedField</span>.le_refl _
+    | succ k ih =&gt; <span class="kw">show</span> _ ≤ partialSum <span class="bi">M</span> (n + k) + <span class="bi">M</span> (n + k); <span class="kw">have</span> := hM0 (n + k); grind
+  <span class="kw">have</span> hcau : ∀ y, a ≤ y → y ≤ b → ∃ <span class="bi">L</span>, <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">L</span> := <span class="kw">fun</span> y h1 h2 =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> tendsTo_of_cauchy <span class="kw">fun</span> ε hε =&gt; ?_
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hS (ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) (mul_pos hε (inv_pos (<span class="kw">by</span> grind)))
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> m n hm hn =&gt; ?_⟩
+    obtain ⟨k, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hm
+    obtain ⟨l, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hn
+    <span class="kw">have</span> t1 := <span class="bi">tail_bound</span> hM <span class="bi">N</span> k y h1 h2
+    <span class="kw">have</span> t2 := <span class="bi">tail_bound</span> hM <span class="bi">N</span> l y h1 h2
+    <span class="kw">have</span> q1 := hN (<span class="bi">N</span> + k) (<span class="kw">by</span> <span class="kw">omega</span>); <span class="kw">have</span> q2 := hN (<span class="bi">N</span> + l) (<span class="kw">by</span> <span class="kw">omega</span>); <span class="kw">have</span> q3 := hN <span class="bi">N</span> (Nat.le_refl <span class="bi">N</span>)
+    <span class="kw">have</span> t := abs_triangle (partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">N</span>)
+      (partialSum (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">N</span> - partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + l))
+    <span class="kw">rw</span> [<span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">N</span>
+      + (partialSum (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">N</span> - partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + l))
+      = partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) (<span class="bi">N</span> + l) <span class="kw">by</span> grind, <span class="bi">abs_sub_swapR</span>
+      (partialSum (<span class="kw">fun</span> i =&gt; u i y) <span class="bi">N</span>)] <span class="kw">at</span> t
+    <span class="kw">have</span> e2 : ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) + ε * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = ε := <span class="kw">by</span>
+      <span class="kw">have</span> := <span class="bi">Field</span>.mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm); grind
+    grind [<span class="bi">LinearOrderedField</span>.abs]
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> y =&gt; <span class="kw">if</span> h : (a ≤ y ∧ y ≤ b) <span class="kw">then</span> <span class="bi">Classical</span>.choose (hcau y h.<span class="num">1</span> h.<span class="num">2</span>) <span class="kw">else</span> <span class="num">0</span>, ?_, <span class="kw">fun</span> y h1 h2 =&gt; ?_⟩
+  · <span class="kw">intro</span> ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hS ε hε
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn y h1 h2 =&gt; ?_⟩
+    dsimp only; <span class="kw">rw</span> [dite_eq_left (<span class="kw">show</span> a ≤ y ∧ y ≤ b <span class="kw">from</span> ⟨h1, h2⟩)]
+    <span class="kw">have</span> hy := <span class="bi">Classical</span>.choose_spec (hcau y h1 h2)
+    <span class="kw">have</span> ht : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> k =&gt; partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n)
+        (<span class="bi">Classical</span>.choose (hcau y h1 h2) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n) := <span class="kw">fun</span> ε' hε' =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">K</span>, hK⟩ := hy ε' hε'
+      <span class="kw">exact</span> ⟨<span class="bi">K</span>, <span class="kw">fun</span> k hk =&gt; <span class="kw">by</span>
+        <span class="kw">have</span> := hK (n + k) (<span class="kw">by</span> <span class="kw">omega</span>)
+        <span class="kw">rw</span> [<span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n
+          - (<span class="bi">Classical</span>.choose (hcau y h1 h2) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n)
+          = partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - <span class="bi">Classical</span>.choose (hcau y h1 h2) <span class="kw">by</span> grind]; <span class="kw">exact</span> <span class="kw">this</span>⟩
+    <span class="kw">have</span> hb := abs_le_of_tendsTo ht (<span class="bi">K</span> := <span class="bi">T</span> - partialSum <span class="bi">M</span> n) (<span class="kw">fun</span> k =&gt; le_trans _ _ _ (<span class="bi">tail_bound</span> hM n k y h1 h2)
+      (<span class="kw">by</span> <span class="kw">have</span> := hle (n + k); grind))
+    <span class="kw">have</span> := hN n hn
+    <span class="kw">rw</span> [<span class="bi">abs_sub_swapR</span>] <span class="kw">at</span> hb
+    grind [<span class="bi">LinearOrderedField</span>.abs]
+  · dsimp only; <span class="kw">rw</span> [dite_eq_left (<span class="kw">show</span> a ≤ y ∧ y ≤ b <span class="kw">from</span> ⟨h1, h2⟩)]
+    <span class="kw">exact</span> <span class="bi">Classical</span>.choose_spec (hcau y h1 h2)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：TermwiseSeries.lean 的檔頭<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">TermwiseSeries</span>
+
+**一致收斂的級數**：<span class="bi">Weierstrass</span> <span class="bi">M</span> 判別法、逐項積分、逐項微分、冪級數。**本層零公理**（用到完備性），
+依賴 `<span class="bi">IntegralAbs</span>`、`<span class="bi">ExpPowBound</span>`。
+
+- `<span class="bi">UnifOnI</span> <span class="bi">Fn</span> f a b`：在 `[a, b]` 上一致收斂。
+- **`<span class="bi">mtest</span>`**：`|uₙ(y)| ≤ <span class="bi">M</span>ₙ`、`Σ <span class="bi">M</span>ₙ` 收斂 ⇒ `Σ uₙ(y)` 在 `[a, b]` 上一致收斂。
+- `<span class="bi">continuousAt_of_unifOn</span>`：連續函數的一致極限在內點連續。
+- **`<span class="bi">integral_unif</span>`**：一致收斂 ⇒ 積分的極限 = 極限的積分（逐項積分）。
+- **`<span class="bi">deriv_of_unif</span>`**：`<span class="bi">F</span>ₙ' = <span class="bi">G</span>ₙ` 連續、`<span class="bi">G</span>ₙ → g` 一致、`<span class="bi">F</span>ₙ → f` 逐點 ⇒ `f' = g`（逐項微分）。
+- **`<span class="bi">power_series</span>`**：`Σ |aₙ| <span class="bi">R</span>ⁿ &lt; ∞` ⇒ `Σ aₙxⁿ` 在 `[−<span class="bi">R</span>, <span class="bi">R</span>]` 上一致收斂、在 `(−<span class="bi">R</span>, <span class="bi">R</span>)` 連續；
+  再加 `Σ n|aₙ|<span class="bi">R</span>ⁿ⁻¹ &lt; ∞` ⇒ 可以逐項微分。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">IntegralAbs</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">ExpPowBound</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">FTC</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea</div>
+      <p>用「尾巴估計」：部分和之差（尾巴）被主控級數的尾巴控制。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：尾巴估計<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tail_bound</span> {u : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>} {<span class="bi">M</span> : Nat → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>}
+    (hM : ∀ n y, a ≤ y → y ≤ b → abs (u n y) ≤ <span class="bi">M</span> n) (n : Nat) : ∀ k y, a ≤ y → y ≤ b →
+    abs (partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n) ≤ partialSum <span class="bi">M</span> (n + k) - partialSum <span class="bi">M</span> n
+  | <span class="num">0</span>, y, _, _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [Nat.add_zero, <span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; u i y) n - partialSum (<span class="kw">fun</span> i =&gt; u i y) n = <span class="num">0</span> <span class="kw">by</span> grind,
+      abs_of_nonneg (<span class="bi">LinearOrderedField</span>.le_refl _)]; grind
+  | k + <span class="num">1</span>, y, h1, h2 =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> ih := <span class="bi">tail_bound</span> hM n k y h1 h2
+    <span class="kw">have</span> := hM (n + k) y h1 h2
+    <span class="kw">have</span> t := abs_triangle (partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n) (u (n + k) y)
+    <span class="kw">show</span> abs (partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) + u (n + k) y - _) ≤ partialSum <span class="bi">M</span> (n + k) + <span class="bi">M</span> (n + k) - _
+    <span class="kw">rw</span> [<span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) + u (n + k) y - partialSum (<span class="kw">fun</span> i =&gt; u i y) n
+      = partialSum (<span class="kw">fun</span> i =&gt; u i y) (n + k) - partialSum (<span class="kw">fun</span> i =&gt; u i y) n + u (n + k) y <span class="kw">by</span> grind]
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">M 判別法的威力</div>
+      <p>它把「一致收斂」化為「<strong>逐點</strong>收斂 + 一個可比較的級數」——
+      而後者可以用第 9 章的判別法處理。</p>
+      <p>這是處理冪級數、傅立葉級數的標準工具。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>10.4 逐項積分與逐項微分 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（逐項積分）</div>
+      <p>若 $F_n$ 在 $[a,b]$ 上連續且 $F_n\to f$ 一致，則</p>
+      <div class="math-block">$$\int_a^b F_n\longrightarrow\int_a^b f.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：逐項積分<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">integral_unif</span> {<span class="bi">Fn</span> : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>} {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b)
+    (hc : ∀ n, <span class="bi">ContinuousOn</span> (<span class="bi">Fn</span> n) a b) (hf : <span class="bi">ContinuousOn</span> f a b) (hU : <span class="bi">UnifOnI</span> <span class="bi">Fn</span> f a b) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; integral (<span class="bi">Fn</span> n) a b) (integral f a b) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> hK : <span class="num">0</span> &lt; b - a + <span class="num">1</span> := <span class="kw">by</span> grind
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hU (ε * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>)) (mul_pos hε (inv_pos hK))
+  <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> cd : <span class="bi">ContinuousOn</span> (<span class="kw">fun</span> y =&gt; <span class="bi">Fn</span> n y + -<span class="num">1</span> * f y) a b := <span class="kw">fun</span> y h1 h2 =&gt;
+    continuousAt_add (hc n y h1 h2) (continuousAt_mul (continuousAt_const _ y) (hf y h1 h2))
+  <span class="kw">have</span> e : integral (<span class="bi">Fn</span> n) a b - integral f a b = integral (<span class="kw">fun</span> y =&gt; <span class="bi">Fn</span> n y + -<span class="num">1</span> * f y) a b := <span class="kw">by</span>
+    <span class="kw">rw</span> [integral_add hab (hc n) (continuousOn_const_mul _ hf), integral_const_mul _ hab hf]; grind
+  <span class="kw">rw</span> [e]
+  <span class="kw">have</span> b1 := le_trans _ _ _ (abs_integral_le hab cd) (integral_mono hab (continuousOn_abs cd)
+    (<span class="kw">fun</span> x _ _ =&gt; continuousAt_const (ε * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>)) x)
+    (<span class="kw">fun</span> y h1 h2 =&gt; le_of_lt (<span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">Fn</span> n y + -<span class="num">1</span> * f y = <span class="bi">Fn</span> n y - f y <span class="kw">by</span> grind]; <span class="kw">exact</span> hN n hn y h1 h2)))
+  <span class="kw">rw</span> [integral_const] <span class="kw">at</span> b1
+  <span class="kw">have</span> ik := <span class="bi">Field</span>.mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hK.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> m := mul_le_mul_right (<span class="kw">show</span> b - a ≤ b - a + <span class="num">1</span> <span class="kw">by</span> grind) (le_of_lt (mul_pos hε (inv_pos hK)))
+  <span class="kw">have</span> e2 : ε * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>) * (b - a + <span class="num">1</span>) = ε := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="kw">show</span> ε * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>) * (b - a + <span class="num">1</span>) = ε * ((b - a + <span class="num">1</span>) * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>)) <span class="kw">by</span> grind, ik, mul_one]
+  <span class="kw">have</span> : ε * <span class="bi">Field</span>.inv (b - a + <span class="num">1</span>) * (b - a) &lt; ε := <span class="kw">by</span>
+    rcases em (b - a = <span class="num">0</span>) <span class="kw">with</span> z | z
+    · <span class="kw">rw</span> [z, mul_zero]; <span class="kw">exact</span> hε
+    · <span class="kw">have</span> := mul_lt_mul_left (<span class="kw">show</span> b - a &lt; b - a + <span class="num">1</span> <span class="kw">by</span> grind) (mul_pos hε (inv_pos hK)); grind
+  grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（逐項微分）</div>
+      <p>若 $F_n'=G_n$ 且 $G_n$ 連續、$G_n\to g$ 一致、$F_n\to f$ 逐點，
+      則 $f'=g$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：逐項微分<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_of_unif</span> {<span class="bi">Fn</span> <span class="bi">Gn</span> : Nat → <span class="bi">Real</span> → <span class="bi">Real</span>} {f g : <span class="bi">Real</span> → <span class="bi">Real</span>} {c d : <span class="bi">Real</span>}
+    (hF : ∀ n y, c &lt; y → y &lt; d → <span class="bi">HasDerivAt</span> (<span class="bi">Fn</span> n) y (<span class="bi">Gn</span> n y))
+    (hG : ∀ n y, c &lt; y → y &lt; d → <span class="bi">ContinuousAt</span> (<span class="bi">Gn</span> n) y)
+    (hGU : <span class="bi">UnifOnI</span> <span class="bi">Gn</span> g c d) (hFU : ∀ y, c &lt; y → y &lt; d → <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">Fn</span> n y) (f y)) :
+    ∀ x, c &lt; x → x &lt; d → <span class="bi">HasDerivAt</span> f x (g x) := <span class="kw">by</span>
+  <span class="kw">intro</span> x hcx hxd
+  <span class="kw">have</span> i2 := <span class="bi">Field</span>.mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+  obtain ⟨c', hc'⟩ : ∃ c', c' = (c + x) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+  obtain ⟨d', hd'⟩ : ∃ d', d' = (x + d) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hh : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) := inv_pos (<span class="kw">by</span> grind)
+  <span class="kw">have</span> k1 : c &lt; c' := <span class="kw">by</span>
+    <span class="kw">rw</span> [hc']; <span class="kw">have</span> := mul_lt_mul_right (<span class="kw">show</span> c + c &lt; c + x <span class="kw">by</span> grind) hh
+    <span class="kw">rw</span> [<span class="kw">show</span> (c + c) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = c * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, i2, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  <span class="kw">have</span> k2 : c' &lt; x := <span class="kw">by</span>
+    <span class="kw">rw</span> [hc']; <span class="kw">have</span> := mul_lt_mul_right (<span class="kw">show</span> c + x &lt; x + x <span class="kw">by</span> grind) hh
+    <span class="kw">rw</span> [<span class="kw">show</span> (x + x) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = x * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, i2, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  <span class="kw">have</span> k3 : x &lt; d' := <span class="kw">by</span>
+    <span class="kw">rw</span> [hd']; <span class="kw">have</span> := mul_lt_mul_right (<span class="kw">show</span> x + x &lt; x + d <span class="kw">by</span> grind) hh
+    <span class="kw">rw</span> [<span class="kw">show</span> (x + x) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = x * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, i2, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  <span class="kw">have</span> k4 : d' &lt; d := <span class="kw">by</span>
+    <span class="kw">rw</span> [hd']; <span class="kw">have</span> := mul_lt_mul_right (<span class="kw">show</span> x + d &lt; d + d <span class="kw">by</span> grind) hh
+    <span class="kw">rw</span> [<span class="kw">show</span> (d + d) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>) = d * ((<span class="num">1</span> + <span class="num">1</span>) * <span class="bi">Field</span>.inv (<span class="num">1</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, i2, mul_one] <span class="kw">at</span> <span class="kw">this</span>; <span class="kw">exact</span> <span class="kw">this</span>
+  <span class="kw">have</span> gc : <span class="bi">ContinuousOn</span> g c' d' := <span class="kw">fun</span> y h1 h2 =&gt;
+    <span class="bi">continuousAt_of_unifOn</span> hGU (<span class="kw">fun</span> n =&gt; hG n y (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)) (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)
+  <span class="cm">-- `f(y) − f(c') = ∫_{c'}^y g`</span>
+  <span class="kw">have</span> key : ∀ y, c' ≤ y → y ≤ d' → f y = f c' + integral g c' y := <span class="kw">fun</span> y h1 h2 =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hn : ∀ n, <span class="bi">Fn</span> n y - <span class="bi">Fn</span> n c' = integral (<span class="bi">Gn</span> n) c' y := <span class="kw">fun</span> n =&gt;
+      (ftc2 h1 (<span class="kw">fun</span> t t1 t2 =&gt; continuousAt_of_deriv (hF n t (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)))
+        (<span class="kw">fun</span> t t1 t2 =&gt; hF n t (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)) (<span class="kw">fun</span> t t1 t2 =&gt; hG n t (<span class="kw">by</span> grind) (<span class="kw">by</span> grind))).symm
+    <span class="kw">have</span> l1 := seq_add (hFU y (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)) (seq_neg (hFU c' k1 (<span class="kw">by</span> grind)))
+    <span class="kw">have</span> l2 := <span class="bi">integral_unif</span> h1 (<span class="kw">fun</span> n t t1 t2 =&gt; hG n t (<span class="kw">by</span> grind) (<span class="kw">by</span> grind)) (<span class="kw">fun</span> t t1 t2 =&gt; gc t t1 (<span class="kw">by</span> grind))
+      (<span class="bi">unifOn_restrict</span> hGU (le_of_lt k1) (<span class="kw">by</span> grind))
+    <span class="kw">have</span> l1' : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; integral (<span class="bi">Gn</span> n) c' y) (f y + -f c') := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+      obtain ⟨<span class="bi">N</span>, hN⟩ := l1 ε hε
+      <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hm =&gt; <span class="kw">by</span>
+        <span class="kw">have</span> := hN n hm; <span class="kw">simp</span> only <span class="kw">at</span> <span class="kw">this</span>
+        <span class="kw">show</span> abs (integral (<span class="bi">Gn</span> n) c' y - (f y + -f c')) &lt; ε
+        <span class="kw">rw</span> [← hn n]; <span class="kw">exact</span> <span class="kw">this</span>⟩
+    <span class="kw">have</span> := seq_unique l1' l2
+    grind
+  <span class="kw">have</span> hd : <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> y =&gt; f c' + integral g c' y) x (<span class="num">0</span> + g x) :=
+    deriv_add (deriv_const _ x) (ftc1 gc k2 k3)
+  <span class="kw">rw</span> [<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + g x = g x <span class="kw">by</span> grind] <span class="kw">at</span> hd
+  <span class="kw">refine</span> <span class="bi">hasDerivAt_local</span> (r := <span class="bi">LinearOrderedField</span>.min (x - c') (d' - x)) (lt_min (<span class="kw">by</span> grind) (<span class="kw">by</span> grind))
+    (<span class="kw">fun</span> y hy =&gt; key y ?_ ?_) hd
+  · <span class="kw">have</span> := lt_of_lt_of_le hy (min_le_left _ _); grind [<span class="bi">LinearOrderedField</span>.abs]
+  · <span class="kw">have</span> := lt_of_lt_of_le hy (min_le_right _ _); grind [<span class="bi">LinearOrderedField</span>.abs]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼需要「一致」</div>
+      <p>逐項積分與逐項微分都是「極限與運算交換」——
+      而<strong>一致收斂</strong>正是讓這類交換合法的條件。</p>
+      <p>逐點收斂不夠：想想 $f_n(x)=x^n$ 在 $[0,1]$ 上——
+      逐點收斂但極限不連續，所以不能逐項積分。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">逐項微分的證明 idea</div>
+      <p>由微積分基本定理：$F_n(y)-F_n(x)=\int_x^y G_n$。
+      令 $n\to\infty$（用逐項積分）得到 $f(y)-f(x)=\int_x^y g$，
+      再對 $x$ 微分即得 $f'=g$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>10.5 冪級數 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（冪級數定理）</div>
+      <p>若 $\sum|a_n|R^n$ 收斂，則 $\sum a_nx^n$ 在 $[-R,R]$ 上<strong>一致收斂</strong>，
+      並在 $(-R,R)$ 上連續。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：冪級數定理<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">power_series</span> {a : Nat → <span class="bi">Real</span>} {<span class="bi">R</span> <span class="bi">T</span> : <span class="bi">Real</span>} (hR0 : <span class="num">0</span> ≤ <span class="bi">R</span>) (hS : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; abs (a n) * npow <span class="bi">R</span> n) <span class="bi">T</span>) :
+    ∃ f : <span class="bi">Real</span> → <span class="bi">Real</span>, <span class="bi">UnifOnI</span> (<span class="kw">fun</span> n x =&gt; partialSum (<span class="kw">fun</span> i =&gt; a i * npow x i) n) f (-<span class="bi">R</span>) <span class="bi">R</span> ∧
+      (∀ x, -<span class="bi">R</span> ≤ x → x ≤ <span class="bi">R</span> → <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; a i * npow x i) (f x)) ∧
+      ∀ x, -<span class="bi">R</span> &lt; x → x &lt; <span class="bi">R</span> → <span class="bi">ContinuousAt</span> f x := <span class="kw">by</span>
+  obtain ⟨f, hU, hs⟩ := <span class="bi">mtest</span> (a := -<span class="bi">R</span>) (b := <span class="bi">R</span>) (u := <span class="kw">fun</span> i x =&gt; a i * npow x i) (<span class="bi">M</span> := <span class="kw">fun</span> n =&gt; abs (a n) * npow <span class="bi">R</span> n)
+    (<span class="kw">fun</span> n =&gt; mul_nonneg (<span class="bi">LinearOrderedField</span>.abs_nonneg _) (npow_nonneg hR0 n))
+    (<span class="kw">fun</span> n y h1 h2 =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">LinearOrderedField</span>.abs_mul]
+      <span class="kw">have</span> := mul_le_mul_right (<span class="bi">abs_pow_le</span> h1 h2 n) (<span class="bi">LinearOrderedField</span>.abs_nonneg (a n)); grind) hS
+  <span class="kw">exact</span> ⟨f, hU, hs, <span class="kw">fun</span> x h1 h2 =&gt; <span class="bi">continuousAt_of_unifOn</span> hU (<span class="kw">fun</span> n =&gt; <span class="bi">cont_poly</span> a n x) h1 h2⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（逐項微分）</div>
+      <p>若 $\sum|a_n|R^n$ 與 $\sum n|a_n|R^{n-1}$ 都收斂，
+      則 $\sum a_nx^n$ 可在 $(-R,R)$ 上<strong>逐項微分</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：冪級數的逐項微分<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">power_deriv</span> {a : Nat → <span class="bi">Real</span>} {<span class="bi">R</span> <span class="bi">T</span> <span class="bi">T'</span> : <span class="bi">Real</span>} (hR0 : <span class="num">0</span> ≤ <span class="bi">R</span>) (hS : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; abs (a n) * npow <span class="bi">R</span> n) <span class="bi">T</span>)
+    (hS' : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; abs (a n) * (natCast n * npow <span class="bi">R</span> (n - <span class="num">1</span>))) <span class="bi">T'</span>) :
+    ∃ f g : <span class="bi">Real</span> → <span class="bi">Real</span>, (∀ x, -<span class="bi">R</span> ≤ x → x ≤ <span class="bi">R</span> → <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; a i * npow x i) (f x)) ∧
+      (∀ x, -<span class="bi">R</span> ≤ x → x ≤ <span class="bi">R</span> → <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; a i * (natCast i * npow x (i - <span class="num">1</span>))) (g x)) ∧
+      ∀ x, -<span class="bi">R</span> &lt; x → x &lt; <span class="bi">R</span> → <span class="bi">HasDerivAt</span> f x (g x) := <span class="kw">by</span>
+  obtain ⟨f, _, hs, _⟩ := <span class="bi">power_series</span> hR0 hS
+  obtain ⟨g, hGU, hg⟩ := <span class="bi">mtest</span> (a := -<span class="bi">R</span>) (b := <span class="bi">R</span>) (u := <span class="kw">fun</span> i x =&gt; a i * (natCast i * npow x (i - <span class="num">1</span>)))
+    (<span class="bi">M</span> := <span class="kw">fun</span> n =&gt; abs (a n) * (natCast n * npow <span class="bi">R</span> (n - <span class="num">1</span>)))
+    (<span class="kw">fun</span> n =&gt; mul_nonneg (<span class="bi">LinearOrderedField</span>.abs_nonneg _) (mul_nonneg (natCast_nonneg n) (npow_nonneg hR0 _)))
+    (<span class="kw">fun</span> n y h1 h2 =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [<span class="bi">LinearOrderedField</span>.abs_mul, <span class="bi">LinearOrderedField</span>.abs_mul, abs_of_nonneg (natCast_nonneg n)]
+      <span class="kw">have</span> m1 := mul_le_mul_right (<span class="bi">abs_pow_le</span> h1 h2 (n - <span class="num">1</span>)) (natCast_nonneg n)
+      <span class="kw">have</span> := mul_le_mul_right m1 (<span class="bi">LinearOrderedField</span>.abs_nonneg (a n)); grind) hS'
+  <span class="kw">refine</span> ⟨f, g, hs, hg, <span class="bi">deriv_of_unif</span> (<span class="bi">Fn</span> := <span class="kw">fun</span> n x =&gt; partialSum (<span class="kw">fun</span> i =&gt; a i * npow x i) n)
+    (<span class="bi">Gn</span> := <span class="kw">fun</span> n x =&gt; partialSum (<span class="kw">fun</span> i =&gt; a i * (natCast i * npow x (i - <span class="num">1</span>))) n)
+    (<span class="kw">fun</span> n y _ _ =&gt; <span class="bi">deriv_poly</span> a n y) (<span class="kw">fun</span> n y _ _ =&gt; <span class="bi">cont_dpoly</span> a n y) hGU
+    (<span class="kw">fun</span> y h1 h2 =&gt; hs y (le_of_lt h1) (le_of_lt h2))⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這兩個定理的威力</div>
+      <p>它們讓我們可以：</p>
+      <ul style="margin:.2rem 0 0">
+        <li>把一個冪級數<strong>當成函數</strong>來研究（連續、可微）；</li>
+        <li>對冪級數<strong>逐項求導</strong>——這是求 $e^x$、$\sin x$ 等等級數的標準方法。</li>
+      </ul>
+      <p>證明完全靠 M 判別法：$\sum|a_n|R^n$ 收斂提供一致收斂，
+      $\sum n|a_n|R^{n-1}$ 收斂提供導數級數的一致收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：冪級數部分和連續<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cont_poly</span> (a : Nat → <span class="bi">Real</span>) (n : Nat) (x : <span class="bi">Real</span>) :
+    <span class="bi">ContinuousAt</span> (<span class="kw">fun</span> y =&gt; partialSum (<span class="kw">fun</span> i =&gt; a i * npow y i) n) x := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> continuousAt_const <span class="num">0</span> x
+  | succ n ih =&gt; <span class="kw">exact</span> continuousAt_add ih (continuousAt_mul (continuousAt_const _ x) (continuousAt_of_deriv (deriv_npow n x)))</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：冪級數部分和的導數<span class="src">Minilib/TermwiseSeries.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">deriv_poly</span> (a : Nat → <span class="bi">Real</span>) (n : Nat) (x : <span class="bi">Real</span>) :
+    <span class="bi">HasDerivAt</span> (<span class="kw">fun</span> y =&gt; partialSum (<span class="kw">fun</span> i =&gt; a i * npow y i) n) x
+      (partialSum (<span class="kw">fun</span> i =&gt; a i * (natCast i * npow x (i - <span class="num">1</span>))) n) := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">exact</span> deriv_const <span class="num">0</span> x
+  | succ n ih =&gt; <span class="kw">exact</span> deriv_add ih (deriv_const_mul (a n) (deriv_npow n x))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">半徑 $R$ 的意義</div>
+      <p>冪級數在 $[-R,R]$ 上「表現良好」，在 $|x|>R$ 通常發散。
+      這個分界點叫<strong>收斂半徑</strong>——它是解析函數理論的入口。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>10.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>一致收斂</strong>：$N$ 不依賴 $y$。</li>
+      <li>一致極限是連續函數（$\varepsilon/3$ 論證）。</li>
+      <li><strong>M 判別法</strong>：$|u_n(y)|\le M_n$ 且 $\sum M_n$ 收斂 $\Rightarrow$ 一致收斂。</li>
+      <li><strong>逐項積分</strong>與<strong>逐項微分</strong>需要一致收斂。</li>
+      <li><strong>冪級數</strong>：一致收斂 + 連續 + 可逐項微分。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch09.html"><span class="lbl">← 第 9 章</span>級數</a>
+<a class="next" href="ch11.html"><span class="lbl">第 11 章 →</span>Taylor 定理與逼近定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html" class="active"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

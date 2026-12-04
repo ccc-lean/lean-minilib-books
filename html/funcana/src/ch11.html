@@ -1,0 +1,222 @@
+<section class="sec" id="s1">
+  <h2>11.1 從週期到非週期：複指數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把 $\cos,\sin$ 打包成一個函數：$e^{ix}$。</p>
+
+    <div class="box def">
+      <div class="hd">定義（指數函數）</div>
+      <p>$$e^x=\sum_{n\ge0}\frac{x^n}{n!}.$$</p>
+    </div>
+
+    {{lean:c11_exp}}
+
+    <div class="box thm">
+      <div class="hd">定理（幾何級數）</div>
+      <p>若 $|r|<1$，則 $\sum_{n\ge0}r^n=\dfrac1{1-r}$。</p>
+    </div>
+
+    {{lean:c11_hassum_geom}}
+
+    <div class="box note">
+      <div class="hd">用級數推出 $e^{i\theta}$ 的三角恆等式</div>
+      <p>把 $e^{i\theta}$ 與 $e^{-i\theta}$ 的級數相加、相減：</p>
+      <div class="math-block">$$e^{i\theta}+e^{-i\theta}=2\cos\theta,\qquad
+      e^{i\theta}-e^{-i\theta}=2i\sin\theta.$$</div>
+      <p>於是 $e^{i\theta}=\cos\theta+i\sin\theta$——歐拉公式。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">$e$ 這個常數</div>
+      <p>$e=\sum_{n\ge0}\frac1{n!}$。用 $e_n=\sum_{k\le n}\frac1{k!}$ 逼近，
+      再證明 $(e_n)$ 是 Cauchy 數列。</p>
+    </div>
+
+    {{lean:c11_eseq}}
+
+    {{lean:c11_eseq_bounds}}
+
+    {{lean:c11_tends_to_e}}
+
+    {{lean:c11_npow_tendsto_zero}}
+
+    <div class="box note">
+      <div class="hd">為什麼傅立葉分析要走到複數</div>
+      <p>週期函数的傅立葉級數寫成 $\sum c_ne^{inx}$ 最方便，
+      而且「$n$ 為整數」這個<strong>頻率</strong>結構立刻看得出來。</p>
+      <p>更根本的是：傅立葉轉換是<strong>酉算子</strong>，而「酉」要求
+      內積為非負實數——只有在<strong>複內積</strong>裡才做得到
+      （$\langle u,v\rangle=\sum u_i\overline{v_i}$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 傅立葉轉換 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「求和」換成「積分」，把「離散頻率」換成「連續頻率」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（傅立葉轉換）</div>
+      <p>對 $f\in L^1(\mathbb{R})$：</p>
+      <div class="math-block">$$\hat f(\xi)=\int_{\mathbb{R}}f(x)e^{-2\pi i x\xi}\,dx.$$</div>
+      <p>逆轉換：$$f(x)=\int_{\mathbb{R}}\hat f(\xi)e^{2\pi i x\xi}\,d\xi.$$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">兩個版本的對照</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>傅立葉級數</strong>：週期函數、離散頻率 $n\in\mathbb{Z}$、求和。</li>
+        <li><strong>傅立葉轉換</strong>：非週期函數、連續頻率 $\xi\in\mathbb{R}$、積分。</li>
+      </ul>
+      <p>形式上的對應是 $\sum_n\longleftrightarrow\int d\xi$，
+      $\delta_n\longleftrightarrow\delta(\xi)$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（基本性質）</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>線性</strong>：$\widehat{af+bg}=a\hat f+b\hat g$；</li>
+        <li><strong>平移</strong>：$\widehat{f(x-a)}(\xi)=e^{-2\pi ia\xi}\hat f(\xi)$；</li>
+        <li><strong>調制</strong>：$\widehat{e^{2\pi ibx}f(x)}(\xi)=\hat f(\xi-b)$；</li>
+        <li><strong>尺度</strong>：$\widehat{f(ax)}(\xi)=\frac1{|a|}\hat f(\xi/a)$；</li>
+        <li><strong>微分</strong>：$\widehat{f'}(\xi)=2\pi i\xi\,\hat f(\xi)$。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">微分公式的推論：頻譜决定函數</div>
+      <p>$\widehat{f'}=2\pi i\xi\hat f$ 說明：<strong>在頻域做微分，就是乘上 $\xi$</strong>。</p>
+      <p>這解釋了為什麼物理中的「動量」算子對應乘以 $\xi$，
+      而「位置」對應微分——第 12 章會回到這一點。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的現況</div>
+      <p>Minilib 目前<strong>沒有</strong>傅立葉轉換的形式化（沒有 <code>Fourier.lean</code>）。</p>
+      <p>已形式化的是它的<strong> ingredients</strong>：複數與共軛、$e$ 與指數級數、
+      三角函數系的正交性、傅立葉係數的 Bessel 不等式。</p>
+    </div>
+
+    {{lean:c9_complex_normSq}}
+
+    {{lean:c9_complex_conj}}
+
+    {{lean:c9_complex_conj_conj}}
+
+    {{lean:c9_complex_abs_mul}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 Plancherel 定理：$L^2$ 上的酉算子 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「時間域與頻域是同一個空間的兩種座標」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Plancherel）</div>
+      <p>存在唯一的酉算子 $\mathcal{F}:L^2(\mathbb{R})\to L^2(\mathbb{R})$ 使</p>
+      <div class="math-block">$$\|f\|_2=\|\hat f\|_2,$$</div>
+      <p>且在 $L^1\cap L^2$ 上它與積分定義的 $\hat f$ 一致。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼這是「$L^2$ 上的酉算子」</div>
+      <p>三個詞各自對應一個事實：</p>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>算子</strong>：把函數變成函數（不是逐點的乘法）。</li>
+        <li><strong>酉</strong>：保持範數，所以也保持內積（$\langle f,g\rangle=\langle\hat f,\hat g\rangle$），
+        也就保持角度。</li>
+        <li><strong>存在性</strong>：$L^1$ 裡的傅立葉轉換不一定落在 $L^2$；
+        Plancherel 說明可以把 $\mathcal{F}$ <strong>唯一地擴張</strong>到整個 $L^2$。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這是 Riesz 表示定理的宏觀版本</div>
+      <p>第 8 章說：Hilbert 空間裡每個連續線性泛函都是一次內積。</p>
+      <p>Plancherel 說：整個 $L^2$ 上的傅立葉「變換」是內積的<strong>等距變換</strong>——
+      它把 $L^2$ 送到自己，而且幾何性質完全不變。</p>
+      <p>這就是「傅立葉變換把 $L^2$ 變成它自己的幺正變換」的深意。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Parseval 是它的離散版本</div>
+      <p>週期情形（傅立葉級數）的 Parseval：</p>
+      <div class="math-block">$$\int_0^{2\pi}|f|^2=\sum_n|\hat f(n)|^2.$$</div>
+      <p>非週期情形（傅立葉轉換）的 Plancherel：</p>
+      <div class="math-block">$$\int_{\mathbb{R}}|f|^2=\int_{\mathbb{R}}|\hat f(\xi)|^2\,d\xi.$$</div>
+      <p>「離散和 $\to$ 連續積分」是同一個原理的兩種刻劃。</p>
+    </div>
+
+    {{lean:c8_parseval_iff}}
+
+    {{lean:c10_fourier_bessel}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 分布與狄拉克 $\delta$ <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「函數」放寬成「對測試函數取值的泛函」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（分布）</div>
+      <p>$\Omega$ 開集，$T$ 是分布若 $T$ 連續地作用於測試函數空間 $\mathcal{D}(\Omega)$：
+      對每個緊集 $K\subset\Omega$，存在常數 $C_K$ 使</p>
+      <div class="math-block">$$|T\phi|\le C_K\sum_{\alpha\le m}\sup_{x\in K}|\partial^\alpha\phi(x)|.$$</div>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（狄拉克 $\delta$）</div>
+      <p>$$\langle\delta_a,\phi\rangle=\phi(a).$$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">$\delta$ 不是函數</div>
+      <p>$\delta_0$ 若真是函數 $f$，則 $\int f\phi=\phi(0)$ 對所有測試函數成立——
+      但把 $\phi$ 換成支撐在 $[-\varepsilon,\varepsilon]$ 的非負尖峰，
+      右邊趨於 0 而左邊是 $\int_{-\varepsilon}^{\varepsilon}f\ge0$，
+      迫使 $f=0$，矛盾。</p>
+      <p>所以 $\delta$ 必須是<strong>分布</strong>——這正是放寬函數概念的必要性。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">$\delta$ 是傅立葉轉換的「終點」</div>
+      <p>$$\widehat{\delta_0}=1,\qquad \widehat{1}=\delta_0.$$</p>
+      <p>在 $L^2$ 意义下這句話不成立（兩者都不在 $L^2$），
+      但在分布意义下完美成立——<strong>傅立葉轉換把「一個點」變成「 everywhere 常數」</strong>，
+      這正是「頻率無限高」的直覺。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">分布的兩個操作</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>求導</strong>：$\langle T',\phi\rangle=-\langle T,\phi'\rangle$；</li>
+        <li><strong>卷積</strong>：$\langle T*\phi,\psi\rangle=\langle T,\tilde\phi*\psi\rangle$。</li>
+      </ul>
+      <p>有了它們，Dirac 序列 $\delta_{a_n}\to\delta_a$ 就有明確意義，
+      而普通函數只是分布的一個子類。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的現況</div>
+      <p>Minilib 沒有 <code>Distribution.lean</code>，也沒有 $\delta$ 的形式化。</p>
+      <p>本章 11.4 是<strong>純數學敘述</strong>——它標示出「要繼續走，需要什麼」：
+      一個測試函數空間、一個對偶空間，以及把傅立葉轉換擴張到它的方法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>11.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>複指數 $e^{ix}$ 統一了 $\sin,\cos$；它是傅立葉理論的自然語言。</li>
+      <li><strong>傅立葉轉換</strong>：週期+離散頻率 $\to$ 非週期+連續頻率。</li>
+      <li><strong>Plancherel</strong>：傅立葉轉換是 $L^2$ 上的<strong>酉算子</strong>。</li>
+      <li><strong>分布</strong>放寬了「函數」：連續作用於測試函數；$\delta$ 是其中最著名的一個。</li>
+      <li>本庫已有 ingredients（複數、指數、正交性、Bessel），但<strong>尚無</strong>
+      傅立葉轉換與分布的形式化。</li>
+    </ul>
+  </div>
+</section>

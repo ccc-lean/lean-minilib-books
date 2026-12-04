@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　Lebesgue 外測度 — 測度論：從外測度到 Lebesgue 測度</title>
+<meta name="description" content="區間覆蓋、下確界、可逼近性、可數次可加">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">測度論：從外測度到 Lebesgue 測度</a></h1>
+  <span class="sub">第 8 章　Lebesgue 外測度</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 用覆蓋定義長度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把集合用區間蓋起來，取總長的最小值」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（區間覆蓋）</div>
+      <p>一列開區間 $(a_n,b_n)$（$a_n\le b_n$）<strong>覆蓋</strong> $A\cap[0,1]$，
+      若每個 $x\in A\cap[0,1]$ 都落在某個 $(a_n,b_n)$ 裡。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：區間覆蓋的定義<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Covers</span> (a b : Nat → <span class="bi">Real</span>) (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) : Prop :=
+  (∀ n, a n ≤ b n) ∧ ∀ x, x ∈ <span class="bi">A</span> → <span class="num">0</span> ≤ x → x ≤ <span class="num">1</span> → ∃ n, a n &lt; x ∧ x &lt; b n</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（覆蓋的總長）</div>
+      <p>$$\mathrm{coverSums}\,A = \Bigl\{\textstyle\sum_n(b_n-a_n) : (a_n,b_n)\text{ 覆蓋 } A\cap[0,1]\Bigr\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：覆蓋總長的集合<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">coverSums</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) : <span class="bi">Set</span> <span class="bi">Real</span> :=
+  <span class="kw">fun</span> <span class="bi">S</span> =&gt; ∃ a b, <span class="bi">Covers</span> a b <span class="bi">A</span> ∧ <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; b n - a n) <span class="bi">S</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 外測度）</div>
+      <p>$$\lambda^*(A) = \inf\Bigl\{\textstyle\sum_n(b_n-a_n) : (a_n,b_n)\text{ 覆蓋 } A\cap[0,1]\Bigr\}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 外測度的定義<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">lebOuter</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) : <span class="bi">Real</span> :=
+  <span class="bi">Classical</span>.choose (<span class="bi">exists_glb</span> (<span class="bi">coverSums</span> <span class="bi">A</span>) (<span class="bi">coverSums_nonempty</span> <span class="bi">A</span>) ⟨<span class="num">0</span>, <span class="kw">fun</span> _ h =&gt; <span class="bi">coverSums_nonneg</span> h⟩)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">直覺</div>
+      <p>要量一個集合的「體積」，就用盒子把它裝起來，
+      然後取<strong>最省體積</strong>的那種裝法。</p>
+      <p>這正是幾何書裡「把圖形裝進盒子」的極限版本——
+      只是現在可以裝進<strong>任意多個</strong>盒子。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：LebesgueOuter.lean 的檔頭<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">LebesgueOuter</span>
+
+**`[<span class="num">0</span>, <span class="num">1</span>]` 上的 <span class="bi">Lebesgue</span> 外測度**（區間覆蓋）。**本層零公理**（用到完備性：下確界、級數），
+依賴 `<span class="bi">DoubleSeries</span>`、`<span class="bi">OuterMeasure</span>`。
+
+- `<span class="bi">Covers</span> a b <span class="bi">A</span>`：開區間列 `(aₙ, bₙ)`（`aₙ ≤ bₙ`）覆蓋 `<span class="bi">A</span> ∩ [<span class="num">0</span>, <span class="num">1</span>]`。
+- `<span class="bi">coverSums</span> <span class="bi">A</span>`：所有覆蓋的總長 `Σ (bₙ − aₙ)`；非空（`(−<span class="num">1</span>, <span class="num">2</span>)` 一個區間）、有下界 <span class="num">0</span>。
+- `<span class="bi">lebOuter</span> <span class="bi">A</span> = inf <span class="bi">coverSums</span> <span class="bi">A</span>`（`<span class="bi">exists_glb</span>`：由完備性對 `−<span class="bi">S</span>` 取上確界）。
+- **`<span class="bi">lebOuter_iUnion_le</span>`**：可數次可加——每個 `<span class="bi">A</span>ₙ` 取總長 `&lt; λ*(<span class="bi">A</span>ₙ) + ε/2ⁿ⁺¹` 的覆蓋，
+  用 v1.<span class="num">97</span> 的對角線列舉接成一個覆蓋。
+- **`<span class="bi">lebOuterMeasure</span>`**：它是外測度。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">DoubleSeries</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">OuterMeasure</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：下確界存在<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_glb</span> (s : <span class="bi">Set</span> <span class="bi">Real</span>) (hne : ∃ x, x ∈ s) (hbd : ∃ b, ∀ x ∈ s, b ≤ x) :
+    ∃ <span class="bi">G</span>, (∀ x ∈ s, <span class="bi">G</span> ≤ x) ∧ (∀ b, (∀ x ∈ s, b ≤ x) → b ≤ <span class="bi">G</span>) := <span class="kw">by</span>
+  obtain ⟨x0, hx0⟩ := hne; obtain ⟨b0, hb0⟩ := hbd
+  obtain ⟨<span class="bi">L</span>, h1, h2⟩ := completeness (<span class="kw">fun</span> y =&gt; -y ∈ s) ⟨-x0, <span class="kw">by</span> <span class="kw">show</span> - -x0 ∈ s; rwa [neg_neg]⟩
+    ⟨-b0, <span class="kw">fun</span> y hy =&gt; <span class="kw">by</span> <span class="kw">have</span> := hb0 _ hy; grind⟩
+  <span class="kw">refine</span> ⟨-<span class="bi">L</span>, <span class="kw">fun</span> x hx =&gt; ?_, <span class="kw">fun</span> b hb =&gt; ?_⟩
+  · <span class="kw">have</span> := h1 (-x) (<span class="kw">by</span> <span class="kw">show</span> - -x ∈ s; rwa [neg_neg]); grind
+  · <span class="kw">have</span> := h2 (-b) (<span class="kw">fun</span> y hy =&gt; <span class="kw">by</span> <span class="kw">have</span> := hb _ hy; grind); grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：覆蓋總長的集合非空<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">coverSums_nonempty</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) : ∃ <span class="bi">S</span>, <span class="bi">S</span> ∈ <span class="bi">coverSums</span> <span class="bi">A</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨<span class="num">2</span> - -<span class="num">1</span>, <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> -<span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>, <span class="kw">fun</span> n =&gt; <span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> <span class="num">2</span> <span class="kw">else</span> <span class="num">0</span>, ⟨<span class="kw">fun</span> n =&gt; ?_, <span class="kw">fun</span> x _ h0 h1 =&gt; ⟨<span class="num">0</span>, ?_⟩⟩, ?_⟩
+  · by_cases h : n = <span class="num">0</span> &lt;;&gt; <span class="kw">simp</span> [h]; grind
+  · <span class="kw">simp</span> only [ite_true]; <span class="kw">constructor</span> &lt;;&gt; grind
+  · <span class="kw">have</span> := <span class="bi">MeasureTheory</span>.<span class="bi">FiniteMeasure</span>.eventually_const_hasSum
+      (u := <span class="kw">fun</span> n =&gt; (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> (<span class="num">2</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> -<span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) (<span class="bi">N</span> := <span class="num">1</span>)
+      (<span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">simp</span> only [<span class="kw">show</span> n ≠ <span class="num">0</span> <span class="kw">by</span> <span class="kw">omega</span>, ite_false]; grind)
+    <span class="kw">have</span> e : partialSum (<span class="kw">fun</span> n =&gt; (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> (<span class="num">2</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> n = <span class="num">0</span> <span class="kw">then</span> -<span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) <span class="num">1</span> = <span class="num">2</span> - -<span class="num">1</span> := <span class="kw">by</span>
+      <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + ((<span class="kw">if</span> (<span class="num">0</span> : Nat) = <span class="num">0</span> <span class="kw">then</span> (<span class="num">2</span> : <span class="bi">Real</span>) <span class="kw">else</span> <span class="num">0</span>) - (<span class="kw">if</span> (<span class="num">0</span> : Nat) = <span class="num">0</span> <span class="kw">then</span> -<span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) = _
+      <span class="kw">simp</span> only [ite_true]; <span class="kw">rw</span> [zero_add]
+    rwa [e] <span class="kw">at</span> <span class="kw">this</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：非負項的級數和非負<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_nonneg</span> {u : Nat → <span class="bi">Real</span>} (hu : ∀ n, <span class="num">0</span> ≤ u n) {<span class="bi">S</span> : <span class="bi">Real</span>} (h : <span class="bi">HasSum</span> u <span class="bi">S</span>) : <span class="num">0</span> ≤ <span class="bi">S</span> :=
+  le_trans _ _ _ (partialSum_nonneg hu <span class="num">0</span>) (le_lim_of_mono (partialSum_mono hu) h <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：外測度是下確界<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_spec</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) :
+    (∀ <span class="bi">S</span> ∈ <span class="bi">coverSums</span> <span class="bi">A</span>, <span class="bi">lebOuter</span> <span class="bi">A</span> ≤ <span class="bi">S</span>) ∧ (∀ b, (∀ <span class="bi">S</span> ∈ <span class="bi">coverSums</span> <span class="bi">A</span>, b ≤ <span class="bi">S</span>) → b ≤ <span class="bi">lebOuter</span> <span class="bi">A</span>) :=
+  <span class="bi">Classical</span>.choose_spec (<span class="bi">exists_glb</span> (<span class="bi">coverSums</span> <span class="bi">A</span>) (<span class="bi">coverSums_nonempty</span> <span class="bi">A</span>) ⟨<span class="num">0</span>, <span class="kw">fun</span> _ h =&gt; <span class="bi">coverSums_nonneg</span> h⟩)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：外測度不超過任何覆蓋總長<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_le</span> {<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>} {<span class="bi">S</span> : <span class="bi">Real</span>} (h : <span class="bi">S</span> ∈ <span class="bi">coverSums</span> <span class="bi">A</span>) : <span class="bi">lebOuter</span> <span class="bi">A</span> ≤ <span class="bi">S</span> := (<span class="bi">lebOuter_spec</span> <span class="bi">A</span>).<span class="num">1</span> <span class="bi">S</span> h</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「下確界」而不是「最小值」</div>
+      <p>可能根本沒有<strong>最小</strong>的覆蓋總長（只有下確界）。
+      所以用 $\inf$。</p>
+      <p>本庫用「對 $-S$ 取上確界」來構造下確界——
+      這是實數完备性的一個應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 基本性質 <span class="tag">定理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda^*(A)\ge 0, \qquad \lambda^*(\varnothing)=0, \qquad
+      A\subseteq B\Rightarrow\lambda^*(A)\le\lambda^*(B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 外測度非負<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_nonneg</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) : <span class="num">0</span> ≤ <span class="bi">lebOuter</span> <span class="bi">A</span> :=
+  (<span class="bi">lebOuter_spec</span> <span class="bi">A</span>).<span class="num">2</span> <span class="num">0</span> <span class="kw">fun</span> _ h =&gt; <span class="bi">coverSums_nonneg</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：空集的外測度為零<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_empty</span> : <span class="bi">lebOuter</span> ∅ = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h0 : (<span class="num">0</span> : <span class="bi">Real</span>) ∈ <span class="bi">coverSums</span> ∅ := ⟨<span class="kw">fun</span> _ =&gt; <span class="num">0</span>, <span class="kw">fun</span> _ =&gt; <span class="num">0</span>, ⟨<span class="kw">fun</span> _ =&gt; le_refl <span class="num">0</span>, <span class="kw">fun</span> _ h =&gt; absurd h id⟩,
+    <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">MeasureTheory</span>.<span class="bi">FiniteMeasure</span>.eventually_const_hasSum (u := <span class="kw">fun</span> _ =&gt; (<span class="num">0</span> : <span class="bi">Real</span>) - <span class="num">0</span>) (<span class="bi">N</span> := <span class="num">0</span>)
+         (<span class="kw">fun</span> _ _ =&gt; sub_self <span class="num">0</span>)
+       <span class="kw">exact</span> <span class="kw">this</span>⟩
+  <span class="kw">have</span> := <span class="bi">lebOuter_le</span> h0; <span class="kw">have</span> := <span class="bi">lebOuter_nonneg</span> ∅; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Lebesgue 外測度的單調性<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_mono</span> {<span class="bi">A</span> <span class="bi">B</span> : <span class="bi">Set</span> <span class="bi">Real</span>} (h : <span class="bi">A</span> ⊆ <span class="bi">B</span>) : <span class="bi">lebOuter</span> <span class="bi">A</span> ≤ <span class="bi">lebOuter</span> <span class="bi">B</span> :=
+  (<span class="bi">lebOuter_spec</span> <span class="bi">B</span>).<span class="num">2</span> _ <span class="kw">fun</span> _ ⟨a, b, ⟨hab, hc⟩, hS⟩ =&gt;
+    <span class="bi">lebOuter_le</span> ⟨a, b, ⟨hab, <span class="kw">fun</span> x hx =&gt; hc x (h hx)⟩, hS⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">單調性的證明很直接</div>
+      <p>若 $A\subseteq B$，則任何覆蓋 $B$ 的區間列也覆蓋 $A$——
+      所以 $\mathrm{coverSums}\,B\subseteq\mathrm{coverSums}\,A$，
+      下確界自然變大。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（可逼近性）</div>
+      <p>對任何 $\varepsilon>0$，存在一個覆蓋，其總長 $&lt;\lambda^*(A)+\varepsilon$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：可逼近性<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_cover_lt</span> (<span class="bi">A</span> : <span class="bi">Set</span> <span class="bi">Real</span>) {ε : <span class="bi">Real</span>} (hε : <span class="num">0</span> &lt; ε) :
+    ∃ <span class="bi">S</span>, <span class="bi">S</span> ∈ <span class="bi">coverSums</span> <span class="bi">A</span> ∧ <span class="bi">S</span> &lt; <span class="bi">lebOuter</span> <span class="bi">A</span> + ε := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h =&gt; ?_
+  <span class="kw">have</span> := (<span class="bi">lebOuter_spec</span> <span class="bi">A</span>).<span class="num">2</span> (<span class="bi">lebOuter</span> <span class="bi">A</span> + ε) <span class="kw">fun</span> <span class="bi">S</span> hS =&gt; <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h' =&gt; h ⟨<span class="bi">S</span>, hS, ?_⟩
+    <span class="kw">exact</span> lt_of_not_ge h'
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">可逼近性為什麼重要</div>
+      <p>它是「外測度是可以<strong>算出</strong>的」的技術保證：
+      給定 $\varepsilon$，我們能<strong>具體構造</strong>一個夠好的上界。</p>
+      <p>第 10 章證明 Lebesgue 測度是機率測度時，正是用它把
+      $\lambda(\mathbb{R})\le 1+\varepsilon$ 壓成 $\lambda(\mathbb{R})\le 1$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 可數次可加 <span class="tag">核心</span></h2>
+  <div class="box thm">
+    <div class="hd">定理</div>
+    <p>若 $\sum_n\lambda^*(A_n)=S$，則</p>
+    <div class="math-block">$$\lambda^*\Bigl(\bigcup_n A_n\Bigr)\le S.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：Lebesgue 外測度的可數次可加<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lebOuter_iUnion_le</span> (<span class="bi">A</span> : Nat → <span class="bi">Set</span> <span class="bi">Real</span>) (<span class="bi">S</span> : <span class="bi">Real</span>) (hS : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; <span class="bi">lebOuter</span> (<span class="bi">A</span> n)) <span class="bi">S</span>) :
+    <span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) ≤ <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> key : ∀ ε, <span class="num">0</span> &lt; ε → <span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) ≤ <span class="bi">S</span> + ε := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨w, hw, hwS⟩ := <span class="bi">exists_pos_weights</span> hε
+    obtain ⟨c, hc⟩ := <span class="bi">Classical</span>.axiomOfChoice <span class="kw">fun</span> n =&gt; <span class="bi">exists_cover_lt</span> (<span class="bi">A</span> n) (hw n)
+    obtain ⟨<span class="bi">F</span>, hF⟩ := <span class="bi">Classical</span>.axiomOfChoice <span class="kw">fun</span> n =&gt;
+      (<span class="kw">let</span> ⟨a, b, h1, h2⟩ := (hc n).<span class="num">1</span>; (⟨(a, b), h1, h2⟩ : ∃ ab : (Nat → <span class="bi">Real</span>) × (Nat → <span class="bi">Real</span>),
+        <span class="bi">Covers</span> ab.<span class="num">1</span> ab.<span class="num">2</span> (<span class="bi">A</span> n) ∧ <span class="bi">HasSum</span> (<span class="kw">fun</span> k =&gt; ab.<span class="num">2</span> k - ab.<span class="num">1</span> k) (c n)))
+    <span class="kw">have</span> hu : ∀ i j, <span class="num">0</span> ≤ (<span class="bi">F</span> i).<span class="num">2</span> j - (<span class="bi">F</span> i).<span class="num">1</span> j := <span class="kw">fun</span> i j =&gt; <span class="kw">by</span> <span class="kw">have</span> := (hF i).<span class="num">1</span>.<span class="num">1</span> j; grind
+    <span class="kw">have</span> hc0 : ∀ n, <span class="num">0</span> ≤ c n := <span class="kw">fun</span> n =&gt; <span class="bi">hasSum_nonneg</span> (hu n) (hF n).<span class="num">2</span>
+    <span class="kw">have</span> hbd : ∀ n, partialSum c n ≤ <span class="bi">S</span> + ε := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+      <span class="kw">have</span> h1 : partialSum c n ≤ partialSum (<span class="kw">fun</span> k =&gt; <span class="bi">lebOuter</span> (<span class="bi">A</span> k) + w k) n :=
+        partialSum_le_termwise (<span class="kw">fun</span> k =&gt; le_of_lt (hc k).<span class="num">2</span>) n
+      <span class="kw">rw</span> [partialSum_add] <span class="kw">at</span> h1
+      <span class="kw">have</span> h2 := le_lim_of_mono (partialSum_mono <span class="kw">fun</span> k =&gt; <span class="bi">lebOuter_nonneg</span> (<span class="bi">A</span> k)) hS n
+      <span class="kw">have</span> h3 := le_lim_of_mono (partialSum_mono <span class="kw">fun</span> k =&gt; le_of_lt (hw k)) hwS n
+      grind
+    obtain ⟨<span class="bi">S'</span>, hS', _⟩ := monotone_convergence (partialSum_mono hc0) ⟨<span class="bi">S</span> + ε, hbd⟩
+    <span class="kw">have</span> hS'le := lim_le_of_le hbd hS'
+    obtain ⟨<span class="bi">T</span>, hT, hTle⟩ := hasSum_enum_le (<span class="kw">fun</span> i j =&gt; (<span class="bi">F</span> i).<span class="num">2</span> j - (<span class="bi">F</span> i).<span class="num">1</span> j) hu (<span class="kw">fun</span> i =&gt; (hF i).<span class="num">2</span>) hS'
+    <span class="kw">have</span> hcov : <span class="bi">T</span> ∈ <span class="bi">coverSums</span> (iUnion <span class="bi">A</span>) :=
+      ⟨<span class="kw">fun</span> m =&gt; (<span class="bi">F</span> (enum m).<span class="num">1</span>).<span class="num">1</span> (enum m).<span class="num">2</span>, <span class="kw">fun</span> m =&gt; (<span class="bi">F</span> (enum m).<span class="num">1</span>).<span class="num">2</span> (enum m).<span class="num">2</span>,
+       ⟨<span class="kw">fun</span> m =&gt; (hF _).<span class="num">1</span>.<span class="num">1</span> _, <span class="kw">fun</span> x ⟨n, hn⟩ h0 h1 =&gt; <span class="kw">by</span>
+         obtain ⟨k, hk⟩ := (hF n).<span class="num">1</span>.<span class="num">2</span> x hn h0 h1
+         <span class="kw">exact</span> ⟨tri (n + k) + n, <span class="kw">by</span> <span class="kw">simp</span> only [enum_surj]; <span class="kw">exact</span> hk⟩⟩, hT⟩
+    <span class="kw">have</span> := <span class="bi">lebOuter_le</span> hcov; grind
+  <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> h =&gt; ?_
+  <span class="kw">have</span> hlt : <span class="bi">S</span> &lt; <span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) := lt_of_not_ge h
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> i2 : (<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) = <span class="num">1</span> := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hd : <span class="num">0</span> &lt; (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) := mul_pos (<span class="kw">by</span> grind) (inv_pos h2)
+  <span class="kw">have</span> := key _ hd
+  <span class="kw">have</span> e : (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) + (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)
+      = <span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span> := <span class="kw">by</span>
+    <span class="kw">have</span> : (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * inv (<span class="num">1</span> + <span class="num">1</span>) + (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)
+        = (<span class="bi">lebOuter</span> (iUnion <span class="bi">A</span>) - <span class="bi">S</span>) * ((<span class="num">1</span> + <span class="num">1</span>) * inv (<span class="num">1</span> + <span class="num">1</span>)) := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [<span class="kw">this</span>, i2, mul_one]
+  grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>對每個 $A_n$，找一個總長 $&lt;\lambda^*(A_n)+w_n$ 的覆蓋，
+      其中權重 $w_n>0$ 且 $\sum_n w_n = \varepsilon$；</li>
+      <li>把所有這些覆蓋<strong>接成一個</strong>（用對角線列舉）；</li>
+      <li>這個大覆蓋的總長 $&lt;\sum_n(\lambda^*(A_n)+w_n) = S+\varepsilon$；</li>
+      <li>令 $\varepsilon\to0$。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">權重的技巧</div>
+      <p>「對每個 $A_n$ 找一個 $\varepsilon_n$ 級的近似」是標準做法。
+      關鍵是 $\sum_n\varepsilon_n$ 要能<strong>任意小</strong>——
+      所以取 $\varepsilon_n = \varepsilon\cdot 2^{-(n+1)}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：和為 ε 的正權重<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exists_pos_weights</span> {ε : <span class="bi">Real</span>} (hε : <span class="num">0</span> &lt; ε) : ∃ w : Nat → <span class="bi">Real</span>, (∀ n, <span class="num">0</span> &lt; w n) ∧ <span class="bi">HasSum</span> w ε := <span class="kw">by</span>
+  <span class="kw">have</span> h2 : (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> := <span class="kw">by</span> grind
+  obtain ⟨r, hr⟩ : ∃ r, r = inv (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hr0 : <span class="num">0</span> &lt; r := <span class="kw">by</span> <span class="kw">rw</span> [hr]; <span class="kw">exact</span> inv_pos h2
+  <span class="kw">have</span> hr2 : (<span class="num">1</span> + <span class="num">1</span>) * r = <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [hr]; <span class="kw">exact</span> mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; h2.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> hr1 : <span class="bi">LinearOrderedField</span>.abs r &lt; <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [abs_of_nonneg (le_of_lt hr0)]; grind
+  <span class="kw">have</span> hg := hasSum_geom hr1
+  <span class="kw">have</span> hg0 : <span class="num">0</span> &lt; inv (<span class="num">1</span> - r) := inv_pos (<span class="kw">by</span> grind)
+  <span class="kw">refine</span> ⟨<span class="kw">fun</span> n =&gt; ε * inv (inv (<span class="num">1</span> - r)) * npow r n, <span class="kw">fun</span> n =&gt; mul_pos (mul_pos hε (inv_pos hg0)) (<span class="bi">npow_pos''</span> hr0 n), ?_⟩
+  <span class="kw">have</span> := seq_const_mul (ε * inv (inv (<span class="num">1</span> - r))) hg
+  <span class="kw">have</span> e : ε * inv (inv (<span class="num">1</span> - r)) * inv (<span class="num">1</span> - r) = ε := <span class="kw">by</span>
+    <span class="kw">rw</span> [mul_assoc, inv_mul_cancel _ (<span class="kw">fun</span> e =&gt; hg0.<span class="num">2</span> e.symm), mul_one]
+  <span class="kw">rw</span> [e] <span class="kw">at</span> <span class="kw">this</span>
+  <span class="kw">intro</span> δ hδ; obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="kw">this</span> δ hδ
+  <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span> <span class="kw">rw</span> [partialSum_const_mul]; <span class="kw">exact</span> hN n hn⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Lebesgue 外測度是外測度<span class="src">Minilib/LebesgueOuter.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">lebOuterMeasure</span> : <span class="bi">OuterMeasure</span> <span class="bi">Real</span> <span class="kw">where</span>
+  μ := <span class="bi">lebOuter</span>
+  <span class="bi">empty</span> := <span class="bi">lebOuter_empty</span>
+  mono h := <span class="bi">lebOuter_mono</span> h
+  <span class="bi">iUnion_le</span> := <span class="bi">lebOuter_iUnion_le</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">至此我們有了</div>
+      <p>$\lambda^*$ 是 $\mathbb{R}$ 上的<strong>外測度</strong>。
+      下一章：$\lambda^*$ 在哪些集合上是精確的？</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Lebesgue 外測度</strong> $\lambda^*(A)$ = 覆蓋 $A\cap[0,1]$ 的區間列的總長之下確界。</li>
+      <li>非負、空集為零、單調、<strong>可逼近性</strong>（$&lt;\lambda^*+\varepsilon$）。</li>
+      <li><strong>可數次可加</strong>：用「權重 $\varepsilon_n$」把多個覆蓋接成一個。</li>
+      <li>於是 $\lambda^*$ 是一個外測度。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>Carathéodory 定理</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>區間的長度</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>σ-代數</a>
+<a href="ch02.html"><span class="n">02</span>測度</a>
+<a href="ch03.html"><span class="n">03</span>測度的連續性</a>
+<a href="ch04.html"><span class="n">04</span>測度的例子</a>
+<a href="ch05.html"><span class="n">05</span>外測度</a>
+<a href="ch06.html"><span class="n">06</span>Carathéodory 可測集</a>
+<a href="ch07.html"><span class="n">07</span>Carathéodory 定理</a>
+<a href="ch08.html" class="active"><span class="n">08</span>Lebesgue 外測度</a>
+<a href="ch09.html"><span class="n">09</span>區間的長度</a>
+<a href="ch10.html"><span class="n">10</span>Lebesgue 測度</a>
+<a href="ch11.html"><span class="n">11</span>可測函數</a>
+<a href="ch12.html"><span class="n">12</span>結語：測度論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

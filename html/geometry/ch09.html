@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　塔利斯定理與圓 — 幾何學：從座標到定理</title>
+<meta name="description" content="直徑所對圓周角為直角、弧長與圓的曲率">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 9 章　塔利斯定理與圓</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 塔利斯定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「直徑所對的圓周角是直角」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（塔利斯定理）</div>
+      <p>設 $M$ 是 $AB$ 的中點，$C$ 滿足 $|CM| = |AM|$（即 $C$ 在以 $AB$ 為直徑的圓上）。
+      則 $(A-C)\cdot(B-C) = 0$，也就是 <strong>$\angle ACB$ 是直角</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：塔利斯定理<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">thales</span> (<span class="bi">A</span> <span class="bi">B</span> <span class="bi">C</span> : <span class="bi">Point</span>) (h : <span class="bi">distSq</span> <span class="bi">C</span> (<span class="bi">midpoint</span> <span class="bi">A</span> <span class="bi">B</span>) = <span class="bi">distSq</span> <span class="bi">A</span> (<span class="bi">midpoint</span> <span class="bi">A</span> <span class="bi">B</span>)) :
+    <span class="bi">dot</span> (<span class="bi">subP</span> <span class="bi">A</span> <span class="bi">C</span>) (<span class="bi">subP</span> <span class="bi">B</span> <span class="bi">C</span>) = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h1 := <span class="bi">apollonius</span> <span class="bi">C</span> <span class="bi">A</span> <span class="bi">B</span>
+  <span class="kw">have</span> h2 := <span class="bi">apollonius</span> <span class="bi">A</span> <span class="bi">A</span> <span class="bi">B</span>
+  <span class="kw">rw</span> [<span class="bi">distSq_self</span>, zero_add] <span class="kw">at</span> h2
+  <span class="kw">rw</span> [h] <span class="kw">at</span> h1
+  <span class="kw">rw</span> [← h2, <span class="bi">distSq_comm</span> <span class="bi">C</span> <span class="bi">A</span>] <span class="kw">at</span> h1
+  <span class="kw">exact</span> <span class="bi">pythagoras_converse</span> <span class="bi">A</span> <span class="bi">C</span> <span class="bi">B</span> h1.symm</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>用第 8 章的阿波羅尼斯定理：</p>
+    <ol style="margin:.3rem 0 0">
+      <li>由 $|CM| = |AM|$ 且 $M$ 是 $AB$ 中點，得 $|CA|^2 + |CB|^2 = |AB|^2$；</li>
+      <li>由<strong>逆畢氏定理</strong>，$(A-C)\cdot(B-C) = 0$，即垂直。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">為什麼這個定理重要</div>
+      <p>它是<strong>圓</strong>這個概念的<strong>存在性證明</strong>。</p>
+      <p>「圓」有很多種定義方式（到圓心等距的點集？圓周方程？圓錐曲線的截面？），
+      塔利斯定理告訴你：<strong>用「直徑所對的圓周角是直角」這個性質，
+      和「等距」這個定義是等價的</strong>——兩者描述的是同一個東西。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">推論：圓周角定理</div>
+      <p>在直徑 $AB$ 上，$C$ 處的圓周角是 $90^\circ$。
+      更一般地，<strong>同弧所對的圓周角相等</strong>——
+      這是「圓周角等於圓心角的一半」的推論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 圓周與弧長 <span class="tag">計算</span></h2>
+  <div class="body">
+    <p class="lead">把圓「擺」成參數曲線，就可以計算它。</p>
+
+    <p>半徑為 $r$ 的圓可以用三角函數參數化：</p>
+    <div class="math-block">$$\gamma(t) = (r\cos t,\; r\sin t).$$</div>
+
+    <p>第 10 章會用到「曲線的速率」$\|\gamma'(t)\|$。先算出來：</p>
+    <div class="math-block">$$
+  \gamma'(t) = (-r\sin t,\; r\cos t), \qquad
+  \|\gamma'(t)\|^2 = r^2\sin^2 t + r^2\cos^2 t = r^2.
+  $$</div>
+    <p>用了畢氏定理（$\sin^2 + \cos^2 = 1$）！所以<strong>速率恆為 $r$</strong>。</p>
+
+    <details class="lean">
+<summary>對照：圓的速率恆為半徑<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">circle_speed</span> {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r) (t : <span class="bi">Real</span>) : <span class="bi">speed</span> (<span class="kw">fun</span> s =&gt; -(r * sin s)) (<span class="kw">fun</span> s =&gt; r * cos s) t = r := <span class="kw">by</span>
+  unfold <span class="bi">speed</span>; <span class="kw">rw</span> [<span class="bi">circle_speedSq</span>]; <span class="kw">exact</span> <span class="bi">Real</span>.sqrt_mul_self (le_of_lt hr)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼速率是常數 $r$？</div>
+      <p>因為沿著圓走，速度的切向分量大小永遠等於半徑——
+      這是「以角度為參數」的參數化的特性。
+      如果用弧長作參數，速率就會是 $1$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（圓的弧長）</div>
+      <p>半徑 $r > 0$ 的圓，從角度 $0$ 到 $\theta$ 的弧長是</p>
+      <div class="math-block">$$\text{arcLength} = r\,\theta.$$</div>
+    </div>
+
+    <p>證明：弧長定義為 $\int_0^\theta \|\gamma'(t)\|\,dt = \int_0^\theta r\,dt = r\theta$——
+    用的是第 10 章微積分書裡的「常數函數的積分」。</p>
+
+    <details class="lean">
+<summary>對照：圓的弧長<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">circle_arcLength</span> {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r) (θ : <span class="bi">Real</span>) :
+    <span class="bi">arcLength</span> (<span class="kw">fun</span> s =&gt; -(r * sin s)) (<span class="kw">fun</span> s =&gt; r * cos s) <span class="num">0</span> θ = r * θ := <span class="kw">by</span>
+  unfold <span class="bi">arcLength</span>
+  <span class="kw">rw</span> [<span class="kw">show</span> <span class="bi">speed</span> (<span class="kw">fun</span> s =&gt; -(r * sin s)) (<span class="kw">fun</span> s =&gt; r * cos s) = <span class="kw">fun</span> _ =&gt; r <span class="kw">from</span> funext (<span class="bi">circle_speed</span> hr),
+    integral_const]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 圓的曲率 <span class="tag">預告</span></h2>
+  <div class="body">
+    <p class="lead">圓的曲率是 $1/r$——半徑越大，彎得越慢。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>半徑 $r>0$ 的圓，曲率恆為 $\frac1r$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：圓的曲率<span class="src">Minilib/PlaneCurve.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">circle_curvature</span> {r : <span class="bi">Real</span>} (hr : <span class="num">0</span> &lt; r) (t : <span class="bi">Real</span>) :
+    <span class="bi">curvature</span> (<span class="kw">fun</span> s =&gt; -(r * sin s)) (<span class="kw">fun</span> s =&gt; r * cos s) (<span class="kw">fun</span> s =&gt; -(r * cos s)) (<span class="kw">fun</span> s =&gt; -(r * sin s)) t
+      = inv r := <span class="kw">by</span>
+  unfold <span class="bi">curvature</span>; <span class="kw">rw</span> [<span class="bi">circle_curvNum</span>, <span class="bi">circle_speed</span> hr]
+  <span class="kw">have</span> i := mul_inv_cancel r (<span class="kw">fun</span> e =&gt; hr.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> h3 : r * r * r ≠ <span class="num">0</span> := <span class="kw">fun</span> e =&gt; (mul_pos (mul_pos hr hr) hr).<span class="num">2</span> e.symm
+  <span class="kw">have</span> i3 := mul_inv_cancel (r * r * r) h3
+  <span class="cm">-- `x·r = 1` ⇒ `x = 1/r`</span>
+  <span class="kw">have</span> key : r * r * inv (r * r * r) * r = <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [← i3]; grind
+  <span class="kw">calc</span> r * r * inv (r * r * r) = r * r * inv (r * r * r) * (r * inv r) := <span class="kw">by</span> <span class="kw">rw</span> [i, mul_one]
+    _ = (r * r * inv (r * r * r) * r) * inv r := <span class="kw">by</span> grind
+    _ = inv r := <span class="kw">by</span> <span class="kw">rw</span> [key, one_mul]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個常數有幾何意義</div>
+      <p>曲率是「每單位弧長轉過多少角度」。半徑 $r$ 的圓走過弧長 $s$，
+      轉過的角度是 $\theta = s/r$，所以曲率 $= 1/r$。</p>
+      <p>第 10 章會把這件事<strong>推導</strong>出來（用 $\sin^2+\cos^2=1$ 算二階導數）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>塔利斯定理</strong>：直徑所對的圓周角是直角。
+      證明用阿波羅尼斯定理 + 逆畢氏定理。</li>
+      <li>它同時是「圓」這個概念的<strong>存在性證明</strong>（等距定義 $\iff$ 直角性質）。</li>
+      <li>圓的參數化 $\gamma(t) = (r\cos t, r\sin t)$，<strong>速率恆為 $r$</strong>（用了畢氏定理）。</li>
+      <li><strong>弧長</strong> $= r\theta$；圓的<strong>曲率</strong> $= 1/r$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>中點與外心</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>曲率</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html" class="active"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

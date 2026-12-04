@@ -1,0 +1,161 @@
+<section class="sec" id="s1">
+  <h2>3.1 可測函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「幾乎所有點」的可測性。</p>
+
+    <div class="box def">
+      <div class="hd">定義（可測函數）</div>
+      <p>$f:\alpha\to\mathbb{R}$ 在 $(X,\mathcal{M},\mu)$ 上<strong>可測</strong>，
+      若對每個 $c\in\mathbb{R}$，超水平集 $\{x:c<f(x)\}$ 都可測。</p>
+    </div>
+
+    {{lean:c3_measurable}}
+
+    {{lean:c3_above_meas}}
+
+    <div class="box thm">
+      <div class="hd">定理（封閉性）</div>
+      <p>可測函數對加法、減法、取負、乘以非負常數、$|\cdot|$、$\max$、
+      以及<strong>逐點上確界</strong>都封閉。</p>
+    </div>
+
+    {{lean:c3_meas_add}}
+
+    {{lean:c3_meas_smul}}
+
+    {{lean:c3_meas_sup}}
+
+    <div class="box note">
+      <div class="hd">逐點上確界為什麼難</div>
+      <p>因為 $\{\sup_kF_k>c\}$ 不是直接的可數聯集——
+      它需要<strong>稠密格點</strong>的技巧（《測度論》第 11 章）。</p>
+    </div>
+
+    {{lean:c3_supseq}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 Lebesgue 積分：分層和 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把函數切成水平薄片，每片的重量乘以高度」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（分層和）</div>
+      <p>把 $[0,2^n]$ 以 $2^{-n}$ 為刻度分層：</p>
+      <div class="math-block">$$L(n,f)=\sum_{k<4^n}2^{-n}\cdot\mu\{f>(k+1)2^{-n}\}.$$</div>
+    </div>
+
+    {{lean:c3_L}}
+
+    <div class="box def">
+      <div class="hd">定義（Lebesgue 可積）</div>
+      <p>$f$ <strong>Lebesgue 可積</strong>若 $L(n,f)$ 收斂到某個 $I$。</p>
+    </div>
+
+    {{lean:c3_haslint}}
+
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $f\le g$ 幾乎處處，則 $L(n,f)\le L(n,g)$。</p>
+    </div>
+
+    {{lean:c3_L_mono_f}}
+
+    <div class="box note">
+      <div class="hd">為什麼這是正確的定義</div>
+      <p>關鍵在於：$\mu\{f>(k+1)2^{-n}\}$ 只需要<strong>可測性</strong>，
+    而「$f$ 在哪裡不連續」完全不重要。</p>
+      <p>這正是相對於黎曼積分的<strong>關鍵優勢</strong>：
+      $\mathbf{1}_E$ 可積當且僅當 $E$ 可測，
+    不管 $E$ 的邊界多麼病態。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 兩個必備不等式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（積分的三角不等式）</div>
+      <p>$$\left|\int_a^b f\right|\le\int_a^b|f|.$$</p>
+    </div>
+
+    {{lean:c3_abs_integral_le}}
+
+    <div class="box thm">
+      <div class="hd">定理（積分的 Cauchy–Schwarz）</div>
+      <p>$$\left(\int_a^b fg\right)^2\le\left(\int_a^bf^2\right)\left(\int_a^bg^2\right).$$</p>
+    </div>
+
+    {{lean:c3_integral_cs}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：二次型</div>
+      <p>考慮 $Q(s,t)=\int_a^b(sf+tg)^2\ge0$，展開成 $s^2A+2stB+t^2C$，
+    判別式給 $B^2\le AC$。</p>
+      <p>本庫的證明<strong>完全不用除法</strong>——
+      用 $Q(C,-B)=C(AC-B^2)$ 與 $Q(B,-A)=A(AC-B^2)$ 兩個恆等式。</p>
+    </div>
+
+    {{lean:c3_quad_nonneg}}
+
+    <div class="box note">
+      <div class="hd">這是 $L^2$ 的種子</div>
+      <p>積分的 Cauchy–Schwarz 正是內積空間的 Cauchy–Schwarz
+      （《線性代數》第 9 章）在「連續函數空間」上的版本。</p>
+      <p>第 8 章會看到，把它搬到 $L^2$ 上，就得到完整的 Hilbert 空間理論。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 $L^p$ 空間的誕生 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（$L^p$ 空間）</div>
+      <p>$$L^p(X,\mu)=\Bigl\{f : \bigl(\int|f|^p\bigr)^{1/p}<\infty\Bigr\}.$$</p>
+      <p>「$L^p$ 範數」：$$\|f\|_p=\Bigl(\int|f|^p\Bigr)^{1/p}.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（$L^p$ 的完备性，Riesz–Fischer）</div>
+      <p>若 $\sum\|u_n\|<\infty$（絕對收斂），則 $\sum u_n$ 在 Banach 空間中收斂。</p>
+    </div>
+
+    {{lean:c3_abs_convergent}}
+
+    {{lean:c3_norm_vsum_tail}}
+
+    {{lean:c3_vsum}}
+
+    <div class="box note">
+      <div class="hd">這個定理的三個角色</div>
+      <ol style="margin:.2rem 0 0">
+        <li>它是 <strong>Minkowski 不等式</strong>的核心（$\|f+g\|_p\le\|f\|_p+\|g\|_p$）。</li>
+        <li>它給出 $L^p$ 的<strong>完备性</strong>（$p\ge1$）——所以 $L^p$ 是 Banach 空間。</li>
+        <li>它是 <strong>絕對收斂 $\Rightarrow$ 收斂</strong>在任意 Banach 空間中的版本
+        （《分析學》第 9 章只處理 $\mathbb{R}$）。</li>
+      </ol>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的現況</div>
+      <p>本庫<strong>沒有</strong> $L^p$ 空間的完整理論（沒有 <code>Lp.lean</code>）。</p>
+      <p>已有的是：分層和定義的 Lebesgue 積分、積分的 Cauchy–Schwarz、
+      以及 Banach 空間中絕對收斂級數的收斂性——也就是上面定理的<strong>核心機制</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>可測函數</strong>：所有超水平集可測；對代數運算與上確界封閉。</li>
+      <li><strong>分層和</strong>是 Lebesgue 積分的定義——只看「多少點」，不看「哪裡」。</li>
+      <li>積分的<strong>三角不等式</strong>與<strong>Cauchy–Schwarz</strong>——$L^2$ 的種子。</li>
+      <li><strong>Riesz–Fischer</strong>：Banach 空間中絕對收斂的級數收斂。</li>
+    </ul>
+  </div>
+</section>

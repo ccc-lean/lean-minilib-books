@@ -1,0 +1,176 @@
+<section class="sec" id="s1">
+  <h2>1.1 集合論在數學中的地位 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">所有數學的共同語言。</p>
+
+    <p>微積分談「函數」，機率論談「事件」，線性代數談「子空間」——
+    但它們底下都是同一件事：<strong>集合</strong>。</p>
+
+    <div class="box note">
+      <div class="hd">三個層次</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>初等集合論</strong>（本章～第 5 章）：集合的運算、函數的像與原像、
+        鴿籠原理。這是「日常使用」的部分。</li>
+        <li><strong>集合論的經典定理</strong>（第 6～7 章）：
+        Knaster–Tarski 不動點定理、Schröder–Bernstein 定理。</li>
+        <li><strong>無窮的理論</strong>（第 8～10 章）：可數性、Cantor 配對函數、
+        Cantor 定理（$\mathcal{P}(\mathbb{N})$ 不可數）。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫的取捨</div>
+      <p>本庫<strong>不做</strong> ZFC 公理系統、不做 Zorn 引理與良序定理、
+      不做超限基數與 $\mathfrak{c}$ 的卡爾大小。</p>
+      <p>它做的是<strong>集合論的「可計算」部分</strong>：
+      在 Lean 的類型理論（其實就是 ZFC 的碎片）之上，
+      證明那些<strong>用得上</strong>的集合論定理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 集合就是「帶一個參數的命題」 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">在 Lean 裡，集合是一個<strong>函數</strong>。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\mathrm{Set}\,\alpha := \alpha\to\mathrm{Prop}.$$</p>
+      <p>也就是「對每個 $a:\alpha$，回答『$a$ 在不在這個集合裡』」。</p>
+    </div>
+
+    {{lean:st_set|對照：集合的定義}}
+
+    {{lean:st_file_head|對照：Set.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">這個表示的三個好處</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>外延性</strong>自動成立：兩個集合相等 ⇔ 它們的成員完全一樣
+        （這正是 <code>ext</code> 引理）。</li>
+        <li>所有運算都可以用<strong>命題邏輯</strong>寫：並集是 $\vee$、交集是 $\wedge$、
+        補集是 $\neg$。</li>
+        <li>集合可以直接代入<strong>排中律</strong>等邏輯——
+        所以「$A\subseteq B$ 或 $B\subseteq A$」這類句子的真值是可判定的。</li>
+      </ol>
+    </div>
+
+    {{lean:st_ext|對照：外延性}}
+
+    <div class="box note">
+      <div class="hd">外延性公理</div>
+      <p>「集合由它的元素決定」——這是集合論的<strong>第一公理</strong>。
+      在 Lean 裡它是自動的，因為集合<strong>就是</strong>那個函數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 五個基本運算 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義</div>
+      <div class="math-block">$$
+      \begin{aligned}
+      \varnothing &amp;= \{a : \bot\} &amp;&amp; \text{（空集）}\\
+      \mathrm{univ} &amp;= \{a : \top\} &amp;&amp; \text{（全集）}\\
+      s\cup t &amp;= \{a : a\in s \lor a\in t\} &amp;&amp; \text{（並集）}\\
+      s\cap t &amp;= \{a : a\in s \land a\in t\} &amp;&amp; \text{（交集）}\\
+      s^c &amp;= \{a : a\notin s\} &amp;&amp; \text{（補集）}\\
+      s\setminus t &amp;= \{a : a\in s \land a\notin t\} &amp;&amp; \text{（差集）}
+      \end{aligned}
+      $$</div>
+    </div>
+
+    {{lean:st_empty|對照：空集}}
+
+    {{lean:st_univ|對照：全集}}
+
+    {{lean:st_union|對照：並集}}
+
+    {{lean:st_inter|對照：交集}}
+
+    {{lean:st_compl|對照：補集}}
+
+    {{lean:st_diff|對照：差集}}
+
+    <div class="box note">
+      <div class="hd">成員判準是「定義等於」</div>
+      <p>所有這些運算的定義都<strong>只是把邏輯連接詞換掉</strong>，
+      所以成員判準是<strong>恆真等式</strong>（<code>rfl</code>）：</p>
+    </div>
+
+    {{lean:st_mem_union|對照：並集的成員判準}}
+
+    {{lean:st_mem_inter|對照：交集的成員判準}}
+
+    {{lean:st_mem_compl|對照：補集的成員判準}}
+
+    {{lean:st_mem_diff|對照：差集的成員判準}}
+
+    <div class="box note">
+      <div class="hd">「子集」的定義</div>
+      <p>$$s\subseteq t \iff \forall a,\ a\in s\Rightarrow a\in t.$$</p>
+      <p>這是 <code>HasSubset</code> 實例的定義——
+      注意它是<strong>函數</strong>，所以可以像其他函數一樣合成。</p>
+    </div>
+
+    {{lean:st_not_mem_empty|對照：空集沒有元素}}
+
+    {{lean:st_mem_univ|對照：每個元素都在全集裡}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 包含關係 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">包含是一個偏序。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>包含是<strong>偏序</strong>：自反、遞移、反對稱。</p>
+    </div>
+
+    {{lean:st_subset_refl|對照：包含自反}}
+
+    {{lean:st_subset_trans|對照：包含遞移}}
+
+    {{lean:st_subset_antisymm|對照：包含反對稱}}
+
+    <div class="box note">
+      <div class="hd">反對稱性就是外延性</div>
+      <p>「互相包含 $\Rightarrow$ 相等」在 Lean 裡是 <code>ext</code> 的一行應用：
+      對每個 $a$，$a\in s\iff a\in t$ 由兩個方向的包含得到。</p>
+      <p>這說明<strong>外延性公理</strong>與「包含是偏序」是同一件事。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">包含與基本運算</div>
+      <p>$$s\subseteq s\cup t, \qquad t\subseteq s\cup t, \qquad
+      s\cap t\subseteq s, \qquad s\cap t\subseteq t, \qquad s\setminus t\subseteq s.$$</p>
+    </div>
+
+    {{lean:st_subset_union_left|對照：s ⊆ s ∪ t}}
+
+    {{lean:st_subset_union_right|對照：t ⊆ s ∪ t}}
+
+    {{lean:st_inter_subset_left|對照：s ∩ t ⊆ s}}
+
+    {{lean:st_inter_subset_right|對照：s ∩ t ⊆ t}}
+
+    {{lean:st_diff_subset|對照：差集含於左邊}}
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>集合 = <strong>帶參數的命題</strong>（$\alpha\to\mathrm{Prop}$）。</li>
+      <li><strong>外延性</strong>自動成立（<code>ext</code> 引理）。</li>
+      <li>五個運算：空集、全集、並集、交集、補集、差集。</li>
+      <li>成員判準是<strong>恆真等式</strong>；$\subseteq$ 是偏序。</li>
+    </ul>
+  </div>
+</section>

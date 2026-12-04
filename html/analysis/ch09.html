@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　級數 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="部分和、收斂判別法、Cauchy–Schwarz、指數函數、幾何級數">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 9 章　級數</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 部分和與級數和 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「無窮多項加起來」定義成「部分和的極限」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（部分和）</div>
+      <p>$$S_n = u_0+u_1+\cdots+u_{n-1}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：部分和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">partialSum</span> (u : Nat → <span class="bi">Real</span>) : Nat → <span class="bi">Real</span>
+  | <span class="num">0</span> =&gt; <span class="num">0</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">partialSum</span> u n + u n</code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義（級數收斂）</div>
+      <p>$$\sum_{n\ge0}u_n = S \quad\Longleftrightarrow\quad S_n\to S.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：級數收斂的定義<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">HasSum</span> (u : Nat → <span class="bi">Real</span>) (<span class="bi">S</span> : <span class="bi">Real</span>) : Prop := <span class="bi">SeqTendsTo</span> (<span class="bi">partialSum</span> u) <span class="bi">S</span></code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：Series.lean 的檔頭<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Series</span>
+
+實數**級數**與指數函數 `<span class="bi">exp</span>`。**本層零公理**。
+
+- 部分和 `<span class="bi">partialSum</span>`、級數和 `<span class="bi">HasSum</span> u <span class="bi">S</span>`（部分和收斂到 `<span class="bi">S</span>`）；**等差數列求和** `<span class="bi">gauss_sum</span>`。
+- 收斂判別：非負且部分和有界 ⇒ 收斂；**比較判別法**；**絕對收斂 ⇒ 收斂**（拆成正部與負部）；
+  **比值判別法（<span class="num">1</span>/<span class="num">2</span> 版）**：從某項起 `<span class="num">2</span>·uₙ₊₁ ≤ uₙ`（以不變量 `<span class="bi">S</span>ₙ + 2uₙ` 遞減證明，不需幾何級數）；
+  一般比值 `r &lt; <span class="num">1</span>` 版 `<span class="bi">hasSum_of_ratio_le</span>`（不變量 `(<span class="num">1</span> − r)<span class="bi">S</span>ₙ + uₙ`）與**極限形式** `<span class="bi">ratio_test</span>`、`<span class="bi">ratio_test_abs</span>`。
+- **幾何級數** `Σ rⁿ = <span class="num">1</span>/(<span class="num">1</span> − r)`（`|r| &lt; <span class="num">1</span>`，`<span class="bi">hasSum_geom</span>`）、**調和級數發散**（`<span class="bi">harmonic_diverges</span>`）、
+  **交錯級數判別法**（`<span class="bi">alternating_series</span>`）、**n 維 <span class="bi">Cauchy</span>–<span class="bi">Schwarz</span>**（`<span class="bi">cauchy_schwarz_sum</span>`）。
+- **`<span class="bi">exp</span> x = Σ xⁿ/n!`**：收斂、`<span class="bi">exp</span> <span class="num">0</span> = <span class="num">1</span>`、`x ≥ <span class="num">0</span>` 時 `<span class="bi">exp</span> x ≥ <span class="num">1</span> + x`。
+
+全部建立在 `<span class="bi">Sequence</span>` 的單調收斂定理上，不另做 <span class="bi">Cauchy</span> 數列。
+刻意暫緩：`<span class="bi">exp</span>(x + y) = <span class="bi">exp</span> x · <span class="bi">exp</span> y`（需級數乘積）、`exp' = <span class="bi">exp</span>`（需逐項微分）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Sequence</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（和的唯一性）</div>
+      <p>一個級數最多只有一個和。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：級數和的唯一性<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_unique</span> {u : Nat → <span class="bi">Real</span>} {<span class="bi">S</span> <span class="bi">T</span> : <span class="bi">Real</span>} (hS : <span class="bi">HasSum</span> u <span class="bi">S</span>) (hT : <span class="bi">HasSum</span> u <span class="bi">T</span>) :
+    <span class="bi">S</span> = <span class="bi">T</span> := seq_unique hS hT</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（部分和的性質）</div>
+      <p>若每一項 $\ge0$，則部分和單調不減；部分和對減法是線性的。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：部分和的單調性<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_mono</span> {u : Nat → <span class="bi">Real</span>} (h : ∀ n, <span class="num">0</span> ≤ u n) (n : Nat) :
+    <span class="bi">partialSum</span> u n ≤ <span class="bi">partialSum</span> u (n + <span class="num">1</span>) :=
+  le_add_of_nonneg_right (h n)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：部分和的線性性<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_sub</span> (u v : Nat → <span class="bi">Real</span>) (n : Nat) :
+    <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; u k - v k) n = <span class="bi">partialSum</span> u n - <span class="bi">partialSum</span> v n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = <span class="num">0</span> - <span class="num">0</span>; <span class="kw">rw</span> [sub_self]
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; u k - v k) n + (u n - v n)
+      = <span class="bi">partialSum</span> u n + u n - (<span class="bi">partialSum</span> v n + v n)
+    <span class="kw">rw</span> [ih]; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 收斂判別法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（單調收斂原理）</div>
+      <p>若每一項 $\ge0$ 且部分和有上界，則級數收斂，且和 $\ge$ 每個部分和。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：單調收斂原理<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_of_nonneg_bdd</span> {u : Nat → <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> ≤ u n)
+    (hB : ∃ <span class="bi">B</span>, ∀ n, <span class="bi">partialSum</span> u n ≤ <span class="bi">B</span>) : ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> ∧ ∀ n, <span class="bi">partialSum</span> u n ≤ <span class="bi">S</span> :=
+  monotone_convergence (<span class="bi">partialSum_mono</span> h0) hB</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（比較判別法）</div>
+      <p>若 $0\le u_n\le v_n$ 且 $\sum v_n=T$ 收斂，則 $\sum u_n$ 收斂且和 $\le T$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：比較判別法<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_of_le</span> {u v : Nat → <span class="bi">Real</span>} {<span class="bi">T</span> : <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> ≤ u n)
+    (hle : ∀ n, u n ≤ v n) (hv : <span class="bi">HasSum</span> v <span class="bi">T</span>) : ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> ∧ <span class="bi">S</span> ≤ <span class="bi">T</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hv0 : ∀ n, <span class="num">0</span> ≤ v n := <span class="kw">fun</span> n =&gt; le_trans _ _ _ (h0 n) (hle n)
+  <span class="kw">have</span> hpart : ∀ n, <span class="bi">partialSum</span> u n ≤ <span class="bi">partialSum</span> v n := <span class="kw">by</span>
+    <span class="kw">intro</span> n
+    <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> le_refl _
+    | succ n ih =&gt; <span class="kw">exact</span> add_le_add ih (hle n)
+  <span class="kw">have</span> hvT := <span class="bi">le_lim_of_mono</span> (<span class="bi">partialSum_mono</span> hv0) hv
+  obtain ⟨<span class="bi">S</span>, hS, _⟩ := <span class="bi">hasSum_of_nonneg_bdd</span> h0 ⟨<span class="bi">T</span>, <span class="kw">fun</span> n =&gt; le_trans _ _ _ (hpart n) (hvT n)⟩
+  <span class="kw">exact</span> ⟨<span class="bi">S</span>, hS, <span class="bi">lim_le_of_le</span> (<span class="kw">fun</span> n =&gt; le_trans _ _ _ (hpart n) (hvT n)) hS⟩</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（絕對收斂 $\Rightarrow$ 收斂）</div>
+      <p>若 $\sum|u_n|$ 收斂，則 $\sum u_n$ 收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：絕對收斂 ⇒ 收斂<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_of_abs</span> {u : Nat → <span class="bi">Real</span>} {<span class="bi">T</span> : <span class="bi">Real</span>}
+    (habs : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; <span class="bi">LinearOrderedField</span>.abs (u n)) <span class="bi">T</span>) : ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hpos0 : ∀ n, <span class="num">0</span> ≤ max (u n) <span class="num">0</span> := <span class="kw">fun</span> n =&gt; le_max_right _ _
+  <span class="kw">have</span> hneg0 : ∀ n, <span class="num">0</span> ≤ max (-u n) <span class="num">0</span> := <span class="kw">fun</span> n =&gt; le_max_right _ _
+  <span class="kw">have</span> hposle : ∀ n, max (u n) <span class="num">0</span> ≤ <span class="bi">LinearOrderedField</span>.abs (u n) :=
+    <span class="kw">fun</span> n =&gt; max_le (le_abs_self _) (abs_nonneg _)
+  <span class="kw">have</span> hnegle : ∀ n, max (-u n) <span class="num">0</span> ≤ <span class="bi">LinearOrderedField</span>.abs (u n) :=
+    <span class="kw">fun</span> n =&gt; max_le (neg_le_abs_self _) (abs_nonneg _)
+  obtain ⟨<span class="bi">P</span>, hP, _⟩ := <span class="bi">hasSum_of_le</span> hpos0 hposle habs
+  obtain ⟨<span class="bi">Q</span>, hQ, _⟩ := <span class="bi">hasSum_of_le</span> hneg0 hnegle habs
+  <span class="kw">have</span> hsplit : ∀ n, max (u n) <span class="num">0</span> - max (-u n) <span class="num">0</span> = u n := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    grind [<span class="bi">LinearOrderedField</span>.max]
+
+  <span class="kw">refine</span> ⟨<span class="bi">P</span> - <span class="bi">Q</span>, ?_⟩
+  <span class="kw">have</span> h := seq_add hP (seq_neg hQ)
+  <span class="kw">intro</span> ε hε
+  obtain ⟨<span class="bi">N</span>, hN⟩ := h ε hε
+  <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+  <span class="kw">have</span> e : <span class="bi">partialSum</span> u n = <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; max (u k) <span class="num">0</span>) n
+      + -<span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; max (-u k) <span class="num">0</span>) n := <span class="kw">by</span>
+    <span class="kw">rw</span> [← sub_eq_add_neg, ← <span class="bi">partialSum_sub</span>]
+    <span class="kw">exact</span> (<span class="bi">partialSum_congr</span> (<span class="kw">fun</span> k =&gt; hsplit k) n).symm
+  <span class="kw">rw</span> [e]
+  <span class="kw">exact</span> hN n hn</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「絕對收斂」的證明想法</div>
+      <p>把 $u_n$ 拆成正負兩部分：</p>
+      <div class="math-block">$$u_n = \underbrace{\max(u_n,0)}_{\ge0} - \underbrace{\max(-u_n,0)}_{\ge0}.$$</div>
+      <p>兩部分都被 $|u_n|$ 控制，所以各自收斂——差也就收斂。</p>
+      <p>這是「把一般的東西拆成好的部分」的典型手法。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（比值判別法）</div>
+      <p>若 $u_n\ge0$，且從某項起 $u_{n+1}\le r\,u_n$（$r&lt;1$），則級數收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：比值判別法（r < 1）<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_of_ratio_le</span> {u : Nat → <span class="bi">Real</span>} {r : <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> ≤ u n) (hr1 : r &lt; <span class="num">1</span>)
+    (<span class="bi">N</span> : Nat) (hr : ∀ n, <span class="bi">N</span> ≤ n → u (n + <span class="num">1</span>) ≤ r * u n) :
+    ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> ∧ ∀ n, <span class="bi">partialSum</span> u n ≤ <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hc : <span class="num">0</span> &lt; <span class="num">1</span> - r := sub_pos hr1
+  <span class="kw">have</span> hinv : ∀ k, (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u (<span class="bi">N</span> + k) + u (<span class="bi">N</span> + k)
+      ≤ (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u <span class="bi">N</span> + u <span class="bi">N</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> k
+    <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> le_refl _
+    | succ k ih =&gt;
+      <span class="kw">have</span> h1 := hr (<span class="bi">N</span> + k) (Nat.le_add_right <span class="bi">N</span> k)
+      <span class="kw">have</span> e : (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u (<span class="bi">N</span> + (k + <span class="num">1</span>)) + u (<span class="bi">N</span> + (k + <span class="num">1</span>))
+          = (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u (<span class="bi">N</span> + k) + ((<span class="num">1</span> - r) * u (<span class="bi">N</span> + k) + u (<span class="bi">N</span> + k + <span class="num">1</span>)) := <span class="kw">by</span>
+        <span class="kw">show</span> (<span class="num">1</span> - r) * (<span class="bi">partialSum</span> u (<span class="bi">N</span> + k) + u (<span class="bi">N</span> + k)) + u (<span class="bi">N</span> + k + <span class="num">1</span>) = _
+        grind
+      <span class="kw">rw</span> [e]; grind
+  <span class="cm">-- `c·Sₙ ≤ B` ⇒ `Sₙ ≤ B·c⁻¹`</span>
+  <span class="kw">have</span> hdiv : ∀ x <span class="bi">B</span> : <span class="bi">Real</span>, (<span class="num">1</span> - r) * x ≤ <span class="bi">B</span> → x ≤ inv (<span class="num">1</span> - r) * <span class="bi">B</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> x <span class="bi">B</span> h
+    <span class="kw">have</span> h2 := mul_le_mul_left h (inv (<span class="num">1</span> - r)) (le_of_lt (inv_pos hc))
+    rwa [← mul_assoc, inv_mul_cancel _ (<span class="bi">Ne</span>.symm hc.right), one_mul] <span class="kw">at</span> h2
+  <span class="kw">let</span> <span class="bi">B</span> := (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u <span class="bi">N</span> + u <span class="bi">N</span>
+  <span class="kw">refine</span> <span class="bi">hasSum_of_nonneg_bdd</span> h0 ⟨inv (<span class="num">1</span> - r) * <span class="bi">B</span>, <span class="kw">fun</span> n =&gt; hdiv _ _ ?_⟩
+  <span class="kw">have</span> hSN : (<span class="num">1</span> - r) * <span class="bi">partialSum</span> u <span class="bi">N</span> ≤ <span class="bi">B</span> := le_add_of_nonneg_right (h0 <span class="bi">N</span>)
+  <span class="kw">cases</span> Nat.le_total n <span class="bi">N</span> <span class="kw">with</span>
+  | inl hn =&gt;
+    <span class="kw">exact</span> le_trans _ _ _
+      (mul_le_mul_left (mono_le (<span class="bi">partialSum_mono</span> h0) hn) _ (le_of_lt hc)) hSN
+  | inr hn =&gt;
+    obtain ⟨k, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hn
+    <span class="kw">exact</span> le_trans _ _ _ (le_add_of_nonneg_right (h0 _)) (hinv k)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：比值判別法（1/2 版）<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_of_ratio_half</span> {u : Nat → <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> ≤ u n) (<span class="bi">N</span> : Nat)
+    (hr : ∀ n, <span class="bi">N</span> ≤ n → u (n + <span class="num">1</span>) + u (n + <span class="num">1</span>) ≤ u n) :
+    ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> ∧ ∀ n, <span class="bi">partialSum</span> u n ≤ <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hinv : ∀ k, <span class="bi">partialSum</span> u (<span class="bi">N</span> + k) + (u (<span class="bi">N</span> + k) + u (<span class="bi">N</span> + k))
+      ≤ <span class="bi">partialSum</span> u <span class="bi">N</span> + (u <span class="bi">N</span> + u <span class="bi">N</span>) := <span class="kw">by</span>
+    <span class="kw">intro</span> k
+    <span class="kw">induction</span> k <span class="kw">with</span>
+    | zero =&gt; <span class="kw">exact</span> le_refl _
+    | succ k ih =&gt;
+      <span class="kw">have</span> h1 := hr (<span class="bi">N</span> + k) (Nat.le_add_right <span class="bi">N</span> k)
+      <span class="kw">have</span> e : <span class="bi">partialSum</span> u (<span class="bi">N</span> + (k + <span class="num">1</span>)) + (u (<span class="bi">N</span> + (k + <span class="num">1</span>)) + u (<span class="bi">N</span> + (k + <span class="num">1</span>)))
+          = <span class="bi">partialSum</span> u (<span class="bi">N</span> + k) + u (<span class="bi">N</span> + k) + (u (<span class="bi">N</span> + k + <span class="num">1</span>) + u (<span class="bi">N</span> + k + <span class="num">1</span>)) := <span class="kw">rfl</span>
+      <span class="kw">rw</span> [e, add_assoc]
+      <span class="kw">refine</span> le_trans _ _ _ (add_le_add_left (add_le_add_left h1 _) _) ?_
+      <span class="kw">exact</span> ih
+  <span class="kw">refine</span> <span class="bi">hasSum_of_nonneg_bdd</span> h0 ⟨<span class="bi">partialSum</span> u <span class="bi">N</span> + (u <span class="bi">N</span> + u <span class="bi">N</span>), <span class="kw">fun</span> n =&gt; ?_⟩
+  <span class="kw">have</span> hB0 : <span class="bi">partialSum</span> u <span class="bi">N</span> ≤ <span class="bi">partialSum</span> u <span class="bi">N</span> + (u <span class="bi">N</span> + u <span class="bi">N</span>) :=
+    le_add_of_nonneg_right (add_nonneg (h0 <span class="bi">N</span>) (h0 <span class="bi">N</span>))
+  <span class="kw">cases</span> Nat.le_total n <span class="bi">N</span> <span class="kw">with</span>
+  | inl hn =&gt; <span class="kw">exact</span> le_trans _ _ _ (mono_le (<span class="bi">partialSum_mono</span> h0) hn) hB0
+  | inr hn =&gt;
+    obtain ⟨k, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hn
+    <span class="kw">exact</span> le_trans _ _ _ (le_add_of_nonneg_right (add_nonneg (h0 _) (h0 _))) (hinv k)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">比值判別法的「不變量」技巧</div>
+      <p>證明不用「幾何級數」（那要先證收斂），而是構造一個<strong>單調遞減</strong>的量：
+      $(1-r)S_n+u_n$。</p>
+      <p>這是分析裡非常常見的手法：<strong>找一個不變量</strong>，
+      讓「收斂」變成「有界」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（比值判別法的極限形式）</div>
+      <p>若 $u_n&amp;gt0$ 且 $\frac{u_{n+1}}{u_n}\to L&lt;1$，則 $\sum u_n$ 收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：比值判別法（極限形式）<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ratio_test</span> {u : Nat → <span class="bi">Real</span>} {<span class="bi">L</span> : <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> &lt; u n)
+    (hL : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; u (n + <span class="num">1</span>) * inv (u n)) <span class="bi">L</span>) (hL1 : <span class="bi">L</span> &lt; <span class="num">1</span>) :
+    ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> u <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hε : <span class="num">0</span> &lt; half (<span class="num">1</span> - <span class="bi">L</span>) := half_pos (sub_pos hL1)
+  obtain ⟨<span class="bi">N</span>, hN⟩ := hL _ hε
+  <span class="kw">have</span> hr1 : <span class="bi">L</span> + half (<span class="num">1</span> - <span class="bi">L</span>) &lt; <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> h := add_lt_add_left (half_lt_self (sub_pos hL1)) <span class="bi">L</span>
+    rwa [add_comm <span class="bi">L</span> (<span class="num">1</span> - <span class="bi">L</span>), sub_add_cancel] <span class="kw">at</span> h
+  obtain ⟨<span class="bi">S</span>, hS, _⟩ := <span class="bi">hasSum_of_ratio_le</span> (<span class="kw">fun</span> n =&gt; le_of_lt (h0 n)) hr1 <span class="bi">N</span> <span class="kw">fun</span> n hn =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hlt := lt_of_abs_sub_lt_hi (hN n hn)
+    <span class="kw">have</span> h2 := mul_le_mul_right (le_of_lt hlt) (le_of_lt (h0 n))
+    rwa [mul_assoc, inv_mul_cancel _ (<span class="bi">Ne</span>.symm (h0 n).right), mul_one] <span class="kw">at</span> h2
+  <span class="kw">exact</span> ⟨<span class="bi">S</span>, hS⟩</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：比值判別法（絕對值）<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ratio_test_abs</span> {a : Nat → <span class="bi">Real</span>} {<span class="bi">L</span> : <span class="bi">Real</span>} (h0 : ∀ n, a n ≠ <span class="num">0</span>)
+    (hL : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; abs (a (n + <span class="num">1</span>)) * inv (abs (a n))) <span class="bi">L</span>) (hL1 : <span class="bi">L</span> &lt; <span class="num">1</span>) :
+    ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> a <span class="bi">S</span> := <span class="kw">by</span>
+  obtain ⟨<span class="bi">T</span>, hT⟩ := <span class="bi">ratio_test</span> (<span class="kw">fun</span> n =&gt; abs_pos_of_ne (h0 n)) hL hL1
+  <span class="kw">exact</span> <span class="bi">hasSum_of_abs</span> hT</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（交錯級數判別法）</div>
+      <p>若 $a_n\ge0$、單調不增且 $a_n\to0$，則 $\sum(-1)^na_n$ 收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：交錯級數判別法<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">alternating_series</span> {a : Nat → <span class="bi">Real</span>} (h0 : ∀ n, <span class="num">0</span> ≤ a n) (hdec : ∀ n, a (n + <span class="num">1</span>) ≤ a n)
+    (hlim : <span class="bi">SeqTendsTo</span> a <span class="num">0</span>) : ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> (<span class="kw">fun</span> k =&gt; npow (-<span class="num">1</span>) k * a k) <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">let</span> u : Nat → <span class="bi">Real</span> := <span class="kw">fun</span> k =&gt; npow (-<span class="num">1</span>) k * a k
+  <span class="kw">let</span> <span class="bi">E</span> : Nat → <span class="bi">Real</span> := <span class="kw">fun</span> n =&gt; <span class="bi">partialSum</span> u (<span class="num">2</span> * n)
+  <span class="cm">-- `S(2n + 1) = E n + a(2n)`、`S(2n + 2) = E n + a(2n) − a(2n + 1)`</span>
+  <span class="kw">have</span> hO : ∀ n, <span class="bi">partialSum</span> u (<span class="num">2</span> * n + <span class="num">1</span>) = <span class="bi">E</span> n + a (<span class="num">2</span> * n) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">partialSum</span> u (<span class="num">2</span> * n) + npow (-<span class="num">1</span>) (<span class="num">2</span> * n) * a (<span class="num">2</span> * n) = _
+    <span class="kw">rw</span> [<span class="bi">npow_neg_one_even</span>, one_mul]
+  <span class="kw">have</span> hE : ∀ n, <span class="bi">E</span> (n + <span class="num">1</span>) = <span class="bi">E</span> n + a (<span class="num">2</span> * n) - a (<span class="num">2</span> * n + <span class="num">1</span>) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">partialSum</span> u (<span class="num">2</span> * (n + <span class="num">1</span>)) = _
+    <span class="kw">rw</span> [<span class="kw">show</span> <span class="num">2</span> * (n + <span class="num">1</span>) = <span class="num">2</span> * n + <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]
+    <span class="kw">show</span> <span class="bi">partialSum</span> u (<span class="num">2</span> * n + <span class="num">1</span>) + npow (-<span class="num">1</span>) (<span class="num">2</span> * n + <span class="num">1</span>) * a (<span class="num">2</span> * n + <span class="num">1</span>) = _
+    <span class="kw">rw</span> [hO, <span class="bi">npow_neg_one_odd</span>, neg_mul, one_mul]; <span class="kw">rfl</span>
+  <span class="kw">have</span> hEmono : ∀ n, <span class="bi">E</span> n ≤ <span class="bi">E</span> (n + <span class="num">1</span>) := <span class="kw">fun</span> n =&gt; <span class="kw">by</span> <span class="kw">rw</span> [hE]; <span class="kw">have</span> := hdec (<span class="num">2</span> * n); grind
+  <span class="cm">-- 上界：`E n ≤ E n + a(2n) = S(2n + 1) ≤ S(1) = a 0`</span>
+  <span class="kw">have</span> hObound : ∀ n, <span class="bi">E</span> n + a (<span class="num">2</span> * n) ≤ a <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> n
+    <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + a <span class="num">0</span> ≤ a <span class="num">0</span>; <span class="kw">rw</span> [zero_add]; <span class="kw">exact</span> le_refl _
+    | succ n ih =&gt;
+      <span class="kw">refine</span> le_trans _ _ _ ?_ ih
+      <span class="kw">rw</span> [hE, <span class="kw">show</span> <span class="num">2</span> * (n + <span class="num">1</span>) = <span class="num">2</span> * n + <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> <span class="kw">omega</span>]
+      <span class="kw">have</span> := hdec (<span class="num">2</span> * n + <span class="num">1</span>)
+      grind
+  obtain ⟨<span class="bi">L</span>, hL, _⟩ := monotone_convergence hEmono
+    ⟨a <span class="num">0</span>, <span class="kw">fun</span> n =&gt; le_trans _ _ _ (le_add_of_nonneg_right (h0 (<span class="num">2</span> * n))) (hObound n)⟩
+  <span class="cm">-- `a(2n) → 0`</span>
+  <span class="kw">have</span> ha2 : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; a (<span class="num">2</span> * n)) <span class="num">0</span> := <span class="kw">fun</span> ε hε =&gt; <span class="kw">by</span>
+    obtain ⟨<span class="bi">N</span>, hN⟩ := hlim ε hε
+    <span class="kw">exact</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; hN (<span class="num">2</span> * n) (<span class="kw">by</span> <span class="kw">omega</span>)⟩
+  <span class="kw">have</span> hOlim : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; <span class="bi">E</span> n + a (<span class="num">2</span> * n)) (<span class="bi">L</span> + <span class="num">0</span>) := seq_add hL ha2
+  <span class="kw">rw</span> [add_zero] <span class="kw">at</span> hOlim
+  <span class="kw">refine</span> ⟨<span class="bi">L</span>, <span class="kw">fun</span> ε hε =&gt; ?_⟩
+  obtain ⟨<span class="bi">N1</span>, h1⟩ := hL ε hε
+  obtain ⟨<span class="bi">N2</span>, h2⟩ := hOlim ε hε
+  <span class="kw">refine</span> ⟨<span class="num">2</span> * (<span class="bi">N1</span> + <span class="bi">N2</span>), <span class="kw">fun</span> m hm =&gt; ?_⟩
+  <span class="kw">cases</span> Nat.mod_two_eq_zero_or_one m <span class="kw">with</span>
+  | inl he =&gt;
+    obtain ⟨q, <span class="kw">rfl</span>⟩ : ∃ q, m = <span class="num">2</span> * q := ⟨m / <span class="num">2</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+    <span class="kw">exact</span> h1 q (<span class="kw">by</span> <span class="kw">omega</span>)
+  | inr ho =&gt;
+    obtain ⟨q, <span class="kw">rfl</span>⟩ : ∃ q, m = <span class="num">2</span> * q + <span class="num">1</span> := ⟨m / <span class="num">2</span>, <span class="kw">by</span> <span class="kw">omega</span>⟩
+    <span class="kw">show</span> abs (<span class="bi">partialSum</span> u (<span class="num">2</span> * q + <span class="num">1</span>) - <span class="bi">L</span>) &lt; ε
+    <span class="kw">rw</span> [hO]; <span class="kw">exact</span> h2 q (<span class="kw">by</span> <span class="kw">omega</span>)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 Cauchy–Schwarz（n 維版） <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\left(\sum_{k&lt;n}a_kb_k\right)^2\le\left(\sum_{k&lt;n}a_k^2\right)\left(\sum_{k&lt;n}b_k^2\right).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：n 維 Cauchy–Schwarz<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cauchy_schwarz_sum</span> (a b : Nat → <span class="bi">Real</span>) (n : Nat) :
+    <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; a k * b k) n * <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; a k * b k) n
+      ≤ <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; a k * a k) n * <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; b k * b k) n := <span class="kw">by</span>
+  generalize hA : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; a k * a k) n = <span class="bi">A</span>
+  generalize hB : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; a k * b k) n = <span class="bi">B</span>
+  generalize hC : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; b k * b k) n = <span class="bi">C</span>
+  <span class="kw">have</span> hA0 : <span class="num">0</span> ≤ <span class="bi">A</span> := <span class="kw">by</span> <span class="kw">rw</span> [← hA]; <span class="kw">exact</span> <span class="bi">partialSum_nonneg</span> (<span class="kw">fun</span> k =&gt; sq_nonneg (a k)) n
+  <span class="kw">have</span> hC0 : <span class="num">0</span> ≤ <span class="bi">C</span> := <span class="kw">by</span> <span class="kw">rw</span> [← hC]; <span class="kw">exact</span> <span class="bi">partialSum_nonneg</span> (<span class="kw">fun</span> k =&gt; sq_nonneg (b k)) n
+  <span class="cm">-- 對所有 `t`：`A t² + (t B + t B) + C ≥ 0`</span>
+  <span class="kw">have</span> hquad : ∀ t, <span class="num">0</span> ≤ <span class="bi">A</span> * (t * t) + (t * <span class="bi">B</span> + t * <span class="bi">B</span>) + <span class="bi">C</span> := <span class="kw">fun</span> t =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> e : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; (a k * t + b k) * (a k * t + b k)) n
+        = <span class="bi">A</span> * (t * t) + (t * <span class="bi">B</span> + t * <span class="bi">B</span>) + <span class="bi">C</span> := <span class="kw">by</span>
+      <span class="kw">have</span> hpt : ∀ k, (a k * t + b k) * (a k * t + b k)
+          = (t * t) * (a k * a k) + ((t * (a k * b k) + t * (a k * b k)) + b k * b k) := <span class="kw">fun</span> k =&gt; <span class="kw">by</span>
+        grind
+      <span class="kw">rw</span> [← hA, ← hB, ← hC, <span class="bi">partialSum_congr</span> (<span class="kw">fun</span> k =&gt; hpt k), <span class="bi">partialSum_add</span>,
+        <span class="bi">partialSum_const_mul</span>, <span class="bi">partialSum_add</span>, <span class="bi">partialSum_add</span>, <span class="bi">partialSum_const_mul</span>]
+      grind
+    <span class="kw">rw</span> [← e]; <span class="kw">exact</span> <span class="bi">partialSum_nonneg</span> (<span class="kw">fun</span> k =&gt; sq_nonneg _) n
+  <span class="kw">cases</span> em (<span class="bi">A</span> = <span class="num">0</span>) <span class="kw">with</span>
+  | inl hA00 =&gt;
+    <span class="cm">-- `A = 0` ⇒ 每個 `aₖ = 0` ⇒ `B = 0`</span>
+    <span class="kw">have</span> ha : ∀ k, k &lt; n → a k = <span class="num">0</span> := <span class="kw">fun</span> k hk =&gt;
+      <span class="bi">Field</span>.sq_eq_zero (<span class="bi">eq_zero_of_partialSum_eq_zero</span> (<span class="kw">fun</span> j =&gt; sq_nonneg (a j))
+        (<span class="kw">by</span> <span class="kw">rw</span> [hA]; <span class="kw">exact</span> hA00) k hk)
+    <span class="kw">have</span> hB0 : <span class="bi">B</span> = <span class="num">0</span> := <span class="kw">by</span>
+      <span class="kw">rw</span> [← hB, <span class="bi">partialSum_congr_lt</span> (v := <span class="kw">fun</span> _ =&gt; <span class="num">0</span>) (<span class="kw">fun</span> k hk =&gt; <span class="kw">by</span> <span class="kw">rw</span> [ha k hk, zero_mul])]
+      <span class="kw">exact</span> <span class="bi">partialSum_zero</span> n
+    <span class="kw">rw</span> [hB0, hA00, mul_zero, zero_mul]; <span class="kw">exact</span> le_refl <span class="num">0</span>
+  | inr hAne =&gt;
+    <span class="cm">-- 取 `t = −B/A`：`0 ≤ A·(A t² + 2tB + C) = AC − B²`</span>
+    <span class="kw">have</span> h := mul_nonneg hA0 (hquad (-(<span class="bi">B</span> * inv <span class="bi">A</span>)))
+    <span class="kw">have</span> hk := <span class="bi">Field</span>.mul_inv_cancel <span class="bi">A</span> hAne
+    <span class="kw">have</span> e : <span class="bi">A</span> * (<span class="bi">A</span> * (-(<span class="bi">B</span> * inv <span class="bi">A</span>) * -(<span class="bi">B</span> * inv <span class="bi">A</span>)) + (-(<span class="bi">B</span> * inv <span class="bi">A</span>) * <span class="bi">B</span> + -(<span class="bi">B</span> * inv <span class="bi">A</span>) * <span class="bi">B</span>) + <span class="bi">C</span>)
+        = <span class="bi">A</span> * <span class="bi">C</span> - <span class="bi">B</span> * <span class="bi">B</span> := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [e] <span class="kw">at</span> h; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明：判別式法</div>
+      <p>考慮 $\sum_{k&lt;n}(a_kt+b_k)^2 = At^2+2Bt+C\ge0$ 對所有 $t$ 成立，
+      所以判別式 $4B^2-4AC\le0$，即 $B^2\le AC$。</p>
+      <p>取 $t=-B/A$ 即可。</p>
+      <p>這與線性代數書第 9 章的內積空間版本是<strong>同一個</strong>不等式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 指數函數 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <p class="lead">用級數定義 $e^x$。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$$\exp x = \sum_{n\ge0}\frac{x^n}{n!}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：指數級數的項<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">expTerm</span> (x : <span class="bi">Real</span>) : Nat → <span class="bi">Real</span>
+  | <span class="num">0</span> =&gt; <span class="num">1</span>
+  | n + <span class="num">1</span> =&gt; <span class="bi">expTerm</span> x n * x * inv (natCast n + <span class="num">1</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：指數函數的定義<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">exp</span> (x : <span class="bi">Real</span>) : <span class="bi">Real</span> := <span class="bi">Classical</span>.choose (<span class="bi">exp_summable</span> x)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（收斂性）</div>
+      <p>對每個實數 $x$，級數 $\sum x^n/n!$ 收斂。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：指數級數收斂<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exp_summable</span> (x : <span class="bi">Real</span>) : ∃ <span class="bi">S</span>, <span class="bi">HasSum</span> (<span class="bi">expTerm</span> x) <span class="bi">S</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hy := abs_nonneg x
+  obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="bi">expTerm_ratio</span> hy
+  obtain ⟨<span class="bi">T</span>, hT, _⟩ := <span class="bi">hasSum_of_ratio_half</span> (<span class="bi">expTerm_nonneg</span> hy) <span class="bi">N</span> hN
+  <span class="kw">have</span> habs : <span class="bi">HasSum</span> (<span class="kw">fun</span> n =&gt; <span class="bi">LinearOrderedField</span>.abs (<span class="bi">expTerm</span> x n)) <span class="bi">T</span> := <span class="kw">by</span>
+    <span class="kw">have</span> e : (<span class="kw">fun</span> n =&gt; <span class="bi">LinearOrderedField</span>.abs (<span class="bi">expTerm</span> x n)) = <span class="bi">expTerm</span> (<span class="bi">LinearOrderedField</span>.abs x) :=
+      funext (<span class="bi">abs_expTerm</span> x)
+    <span class="kw">rw</span> [e]; <span class="kw">exact</span> hT
+  <span class="kw">exact</span> <span class="bi">hasSum_of_abs</span> habs</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：exp 是指數級數的和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_exp</span> (x : <span class="bi">Real</span>) : <span class="bi">HasSum</span> (<span class="bi">expTerm</span> x) (<span class="bi">exp</span> x) :=
+  <span class="bi">Classical</span>.choose_spec (<span class="bi">exp_summable</span> x)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\exp 0 = 1, \qquad x\ge0\Rightarrow 1+x\le\exp x.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：exp 0 = 1<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">exp_zero</span> : <span class="bi">exp</span> <span class="num">0</span> = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hps : ∀ n, <span class="bi">partialSum</span> (<span class="bi">expTerm</span> <span class="num">0</span>) (n + <span class="num">1</span>) = <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> n
+    <span class="kw">induction</span> n <span class="kw">with</span>
+    | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">1</span> = <span class="num">1</span>; <span class="kw">exact</span> zero_add <span class="num">1</span>
+    | succ n ih =&gt;
+      <span class="kw">show</span> <span class="bi">partialSum</span> (<span class="bi">expTerm</span> <span class="num">0</span>) (n + <span class="num">1</span>) + <span class="bi">expTerm</span> <span class="num">0</span> n * <span class="num">0</span> * inv (natCast n + <span class="num">1</span>) = <span class="num">1</span>
+      <span class="kw">rw</span> [ih, mul_zero, zero_mul, add_zero]
+  <span class="kw">have</span> h1 : <span class="bi">HasSum</span> (<span class="bi">expTerm</span> <span class="num">0</span>) <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> ε hε
+    <span class="kw">refine</span> ⟨<span class="num">1</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    obtain ⟨k, <span class="kw">rfl</span>⟩ := Nat.exists_eq_add_of_le hn
+    <span class="kw">rw</span> [Nat.add_comm, hps k]
+    <span class="kw">exact</span> abs_sub_self_lt hε
+  <span class="kw">exact</span> <span class="bi">hasSum_unique</span> (<span class="bi">hasSum_exp</span> <span class="num">0</span>) h1</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：1 + x ≤ exp x<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">one_add_le_exp</span> {x : <span class="bi">Real</span>} (hx : <span class="num">0</span> ≤ x) : <span class="num">1</span> + x ≤ <span class="bi">exp</span> x := <span class="kw">by</span>
+  <span class="kw">rw</span> [← <span class="bi">partialSum_expTerm_two</span>]
+  <span class="kw">exact</span> <span class="bi">le_lim_of_mono</span> (<span class="bi">partialSum_mono</span> (<span class="bi">expTerm_nonneg</span> hx)) (<span class="bi">hasSum_exp</span> x) <span class="num">2</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea</div>
+      <p>$|x^n/n!|=|x|^n/n!$，而後者的相鄰項比值趨近 $0$——
+      用比值判別法就收斂了。</p>
+      <p>「$1+x\le e^x$」則是把前兩項當作部分和，用單調收斂原理。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 幾何級數與調和級數 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（有限幾何和）</div>
+      <p>$$\left(\sum_{k&lt;n}r^k\right)(1-r)=1-r^n.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：有限幾何和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">partialSum_geom</span> (r : <span class="bi">Real</span>) (n : Nat) :
+    <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; npow r k) n * (<span class="num">1</span> - r) = <span class="num">1</span> - npow r n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) * (<span class="num">1</span> - r) = <span class="num">1</span> - <span class="bi">One</span>.one; <span class="kw">rw</span> [zero_mul]; <span class="kw">exact</span> (sub_self <span class="num">1</span>).symm
+  | succ n ih =&gt;
+    <span class="kw">show</span> (<span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; npow r k) n + npow r n) * (<span class="num">1</span> - r) = <span class="num">1</span> - npow r (n + <span class="num">1</span>)
+    <span class="kw">rw</span> [right_distrib, ih, npow_succ]
+    grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（幾何級數）</div>
+      <p>若 $|r|&lt;1$，則</p>
+      <div class="math-block">$$\sum_{k\ge0}r^k=\frac{1}{1-r}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：無窮幾何級數<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hasSum_geom</span> {r : <span class="bi">Real</span>} (hr : <span class="bi">LinearOrderedField</span>.abs r &lt; <span class="num">1</span>) :
+    <span class="bi">HasSum</span> (<span class="kw">fun</span> k =&gt; npow r k) (<span class="bi">Field</span>.inv (<span class="num">1</span> - r)) := <span class="kw">by</span>
+  <span class="kw">have</span> hr1 : r &lt; <span class="num">1</span> := lt_of_le_of_lt (le_abs_self r) hr
+  <span class="kw">have</span> hne : <span class="num">1</span> - r ≠ <span class="num">0</span> := <span class="bi">Ne</span>.symm (sub_pos hr1).right
+  <span class="cm">-- `rⁿ → 0`</span>
+  <span class="kw">have</span> hz : <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; npow r n) <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">intro</span> ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := <span class="bi">npow_tendsto_zero</span> (abs_nonneg r) hr ε hε
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> h := hN n hn
+    <span class="kw">show</span> <span class="bi">LinearOrderedField</span>.abs (npow r n - <span class="num">0</span>) &lt; ε
+    <span class="kw">rw</span> [sub_zero, <span class="bi">abs_npow</span>]
+    rwa [sub_zero, abs_of_nonneg (npow_nonneg (abs_nonneg r) n)] <span class="kw">at</span> h
+  <span class="kw">have</span> hlim := seq_const_mul (<span class="bi">Field</span>.inv (<span class="num">1</span> - r)) (seq_add (seq_const <span class="num">1</span>) (seq_neg hz))
+  <span class="kw">have</span> hfun : (<span class="kw">fun</span> n =&gt; <span class="bi">Field</span>.inv (<span class="num">1</span> - r) * (<span class="num">1</span> + -npow r n)) = <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; npow r k) := <span class="kw">by</span>
+    funext n
+    <span class="kw">have</span> h := <span class="bi">partialSum_geom</span> r n
+    <span class="kw">have</span> e : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; npow r k) n
+        = <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; npow r k) n * (<span class="num">1</span> - r) * <span class="bi">Field</span>.inv (<span class="num">1</span> - r) := <span class="kw">by</span>
+      <span class="kw">rw</span> [mul_assoc, <span class="bi">Field</span>.mul_inv_cancel _ hne, mul_one]
+    <span class="kw">rw</span> [e, h, mul_comm]; <span class="kw">rfl</span>
+  <span class="kw">rw</span> [hfun, neg_zero, add_zero, mul_one] <span class="kw">at</span> hlim
+  <span class="kw">exact</span> hlim</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（$r^n\to0$）</div>
+      <p>若 $0\le r&lt;1$，則 $r^n\to0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：rⁿ → 0（r < 1）<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">npow_tendsto_zero</span> {s : <span class="bi">Real</span>} (h0 : <span class="num">0</span> ≤ s) (h1 : s &lt; <span class="num">1</span>) :
+    <span class="bi">SeqTendsTo</span> (<span class="kw">fun</span> n =&gt; npow s n) <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hanti : ∀ n, npow s (n + <span class="num">1</span>) ≤ npow s n := <span class="kw">fun</span> n =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [npow_succ]
+    <span class="kw">have</span> := mul_le_mul_left (le_of_lt h1) (npow s n) (npow_nonneg h0 n)
+    rwa [mul_one] <span class="kw">at</span> <span class="kw">this</span>
+  obtain ⟨<span class="bi">L</span>, hL, _⟩ := antitone_convergence hanti ⟨<span class="num">0</span>, npow_nonneg h0⟩
+  <span class="kw">have</span> hshift : (<span class="kw">fun</span> n =&gt; npow s (n + <span class="num">1</span>)) = (<span class="kw">fun</span> n =&gt; s * npow s n) := <span class="kw">by</span>
+    funext n; <span class="kw">rw</span> [npow_succ, mul_comm]
+  <span class="kw">have</span> h2 := seq_shift hL
+  <span class="kw">rw</span> [hshift] <span class="kw">at</span> h2
+  <span class="kw">have</span> hLs : <span class="bi">L</span> = s * <span class="bi">L</span> := seq_unique h2 (seq_const_mul s hL)
+  <span class="kw">have</span> hprod : <span class="bi">L</span> * (<span class="num">1</span> - s) = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">have</span> e : <span class="bi">L</span> * (<span class="num">1</span> - s) = <span class="bi">L</span> - s * <span class="bi">L</span> := <span class="kw">by</span> grind
+    <span class="kw">rw</span> [e, ← hLs, sub_self]
+  <span class="kw">cases</span> <span class="bi">Field</span>.mul_eq_zero _ _ hprod <span class="kw">with</span>
+  | inl h =&gt; <span class="kw">rw</span> [h] <span class="kw">at</span> hL; <span class="kw">exact</span> hL
+  | inr h =&gt; <span class="kw">exact</span> absurd (sub_eq_zero h) (<span class="bi">Ne</span>.symm h1.right)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">調和級數發散</div>
+      <p>本庫的 <code>harm</code> 定義了調和級數的項 $1/(k+1)$，
+      但沒有在此檔案中證明它發散——那需要更細緻的估計。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：調和級數的項<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">harm</span> (k : Nat) : <span class="bi">Real</span> := <span class="bi">Field</span>.inv (natCast k + <span class="num">1</span>)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（初等求和公式）</div>
+      <p>$$2(0+1+\cdots+n)=n(n+1),\qquad 1+3+\cdots+(2n-1)=n^2,$$</p>
+      <p>$$6(0^2+1^2+\cdots+n^2)=n(n+1)(2n+1).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：等差數列求和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">gauss_sum</span> (n : Nat) :
+    <span class="num">2</span> * <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; natCast k) (n + <span class="num">1</span>) = natCast n * (natCast n + <span class="num">1</span>) := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">show</span> <span class="num">2</span> * ((<span class="num">0</span> : <span class="bi">Real</span>) + natCast <span class="num">0</span>) = natCast <span class="num">0</span> * (natCast <span class="num">0</span> + <span class="num">1</span>)
+    <span class="kw">show</span> <span class="num">2</span> * ((<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">0</span>) = (<span class="num">0</span> : <span class="bi">Real</span>) * (<span class="num">0</span> + <span class="num">1</span>)
+    <span class="kw">rw</span> [zero_add, mul_zero, zero_mul]
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="num">2</span> * (<span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; natCast k) (n + <span class="num">1</span>) + natCast (n + <span class="num">1</span>))
+      = natCast (n + <span class="num">1</span>) * (natCast (n + <span class="num">1</span>) + <span class="num">1</span>)
+    <span class="kw">rw</span> [left_distrib, ih]
+    <span class="kw">show</span> natCast n * (natCast n + <span class="num">1</span>) + <span class="num">2</span> * (natCast n + <span class="num">1</span>) = (natCast n + <span class="num">1</span>) * (natCast n + <span class="num">1</span> + <span class="num">1</span>)
+    <span class="kw">rw</span> [two_eq]; grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：奇數和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sum_odd</span> (n : Nat) : <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; <span class="num">2</span> * natCast k + <span class="num">1</span>) n = natCast n * natCast n := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt; <span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) = natCast <span class="num">0</span> * natCast <span class="num">0</span>; <span class="kw">exact</span> (zero_mul _).symm
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; <span class="num">2</span> * natCast k + <span class="num">1</span>) n + (<span class="num">2</span> * natCast n + <span class="num">1</span>)
+      = (natCast n + <span class="num">1</span>) * (natCast n + <span class="num">1</span>)
+    <span class="kw">rw</span> [ih, two_eq]
+    generalize natCast n = x
+    grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：平方和<span class="src">Minilib/Series.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sum_sq</span> (n : Nat) :
+    <span class="num">6</span> * <span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; natCast k * natCast k) (n + <span class="num">1</span>)
+      = natCast n * (natCast n + <span class="num">1</span>) * (<span class="num">2</span> * natCast n + <span class="num">1</span>) := <span class="kw">by</span>
+  <span class="kw">induction</span> n <span class="kw">with</span>
+  | zero =&gt;
+    <span class="kw">show</span> <span class="num">6</span> * ((<span class="num">0</span> : <span class="bi">Real</span>) + natCast <span class="num">0</span> * natCast <span class="num">0</span>) = natCast <span class="num">0</span> * (natCast <span class="num">0</span> + <span class="num">1</span>) * (<span class="num">2</span> * natCast <span class="num">0</span> + <span class="num">1</span>)
+    <span class="kw">show</span> <span class="num">6</span> * ((<span class="num">0</span> : <span class="bi">Real</span>) + <span class="num">0</span> * <span class="num">0</span>) = <span class="num">0</span> * (<span class="num">0</span> + <span class="num">1</span>) * (<span class="num">2</span> * <span class="num">0</span> + <span class="num">1</span>)
+    <span class="kw">rw</span> [zero_mul, add_zero, mul_zero, zero_mul, zero_mul]
+  | succ n ih =&gt;
+    <span class="kw">show</span> <span class="num">6</span> * (<span class="bi">partialSum</span> (<span class="kw">fun</span> k =&gt; natCast k * natCast k) (n + <span class="num">1</span>) + (natCast n + <span class="num">1</span>) * (natCast n + <span class="num">1</span>))
+      = (natCast n + <span class="num">1</span>) * (natCast n + <span class="num">1</span> + <span class="num">1</span>) * (<span class="num">2</span> * (natCast n + <span class="num">1</span>) + <span class="num">1</span>)
+    <span class="kw">rw</span> [left_distrib, ih]
+    generalize natCast n = x
+    <span class="kw">rw</span> [mul_assoc (x + <span class="num">1</span>), <span class="bi">sum_sq_step</span>]
+    grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這三個公式的用途</div>
+      <p>它們是<strong>數學歸納法</strong>的第一課——
+      而且在本庫裡它們是用<strong>歸納法</strong>在 Lean 裡證的，
+      沒有任何「直覺」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>9.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>級數收斂</strong> = 部分和的極限；和唯一。</li>
+      <li>判別法：單調收斂、比較、<strong>絕對收斂</strong>、比值、交錯級數。</li>
+      <li><strong>n 維 Cauchy–Schwarz</strong>（判別式法）。</li>
+      <li><strong>指數函數</strong> $\exp x=\sum x^n/n!$ 用級數定義。</li>
+      <li>幾何級數、初等求和公式。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>緊緻性與 Heine–Borel</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>一致收斂</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html" class="active"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

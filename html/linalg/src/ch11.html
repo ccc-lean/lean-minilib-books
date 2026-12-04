@@ -1,0 +1,126 @@
+<section class="sec" id="s1">
+  <h2>11.1 為什麼要有特徵多項式 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">矩陣的冪 $A^k$ 很難算——但它滿足一個二次方程。</p>
+
+    <p>對 $2\times2$ 矩陣，Cayley–Hamilton 定理說：</p>
+    <div class="math-block">$$A^2 - \mathrm{tr}(A)\,A + \det(A)\,I = 0.$$</div>
+    <p>所以任何 $A^k$ 都可以<strong>降次</strong>成 $\alpha A + \beta I$ 的形式。
+    這在計算上極有價值。</p>
+
+    <div class="box note">
+      <div class="hd">推廣的難題</div>
+      <p>對一般的 $n$，我們想要一個類似的「降次公式」。
+      猜測的形式是：存在係數 $c_0,\dots,c_n$ 使</p>
+      <div class="math-block">$$A^n + c_{n-1}A^{n-1}+\cdots+c_0 I = 0.$$</div>
+      <p>那些 $c_i$ 應該是<strong>什麼</strong>？直覺說：$A$ 的「特徵多項式」的係數。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 形式冪級數 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">多項式不夠用——我們需要「可以相乘的係數」。</p>
+
+    {{lean:cp_file_head|對照：CharPoly.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">為什麼不用多項式</div>
+      <p>本庫的 <code>Poly R</code>（係數串列）<strong>不是環</strong>——
+      它沒有正規化，兩次相加會讓長度失控。</p>
+      <p>所以特徵多項式的係數取在<strong>形式冪級數環</strong> <code>PS R</code>：
+      一個無窮串列 $(f_0,f_1,\dots)$，代表 $\sum_{k\ge0} f_k t^k$。</p>
+    </div>
+
+    {{lean:ch_file_head|對照：CayleyHamilton.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（截斷求值）</div>
+      <p>$$\mathrm{ev}\,N\,f\,x = \sum_{k&lt;N} f_k\,x^k.$$</p>
+    </div>
+
+    {{lean:cp_ev|對照：截斷求值}}
+
+    <div class="box thm">
+      <div class="hd">定理（截斷求值是環同態）</div>
+      <p>若 $f$ 的次數 $\le a$、$g$ 的次數 $\le b$ 且 $a+b&lt;N$，則</p>
+      <div class="math-block">$$\mathrm{ev}\,N\,(f\cdot g)\,x = \mathrm{ev}\,N\,f\,x \cdot \mathrm{ev}\,N\,g\,x.$$</div>
+    </div>
+
+    {{lean:cp_ev_mul|對照：截斷求值的乘法性}}
+
+    {{lean:cp_ev_add|對照：截斷求值的可加性}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 特徵多項式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（特徵矩陣）</div>
+      <p>$$\mathrm{charMat}\,A = tI - A.$$</div>
+    </div>
+
+    {{lean:ch_charMat|對照：特徵矩陣 tI − A}}
+
+    <div class="box def">
+      <div class="hd">定義（特徵多項式）</div>
+      <p>$$\chi_A(t) = \det(tI - A).$$</p>
+      <p><code>charPoly A k</code> 是 $t^k$ 的係數。</p>
+    </div>
+
+    {{lean:ch_charPoly|對照：特徵多項式的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\chi_A(\lambda) = \det(\lambda I - A).$$</p>
+    </div>
+
+    {{lean:cp_ev_charPoly|對照：χ_A(λ) = det(λI − A)}}
+
+    <h3>證明的 idea</h3>
+    <p>關鍵引理是：<strong>截斷求值與行列式可以交換</strong>——</p>
+
+    {{lean:cp_ev_det|對照：截斷求值與行列式可交換}}
+
+    <p>然後逐項用 <code>ev_charMat</code>：</p>
+
+    {{lean:cp_ev_charMat|對照：特徵矩陣的求值}}
+
+    <div class="box note">
+      <div class="hd">這個交換為什麼不容易</div>
+      <p>因為 $\det$ 是用<strong>有限和</strong>定義的，
+      而截斷求值 $\mathrm{ev}$ 是對<strong>係數</strong>的操作。
+      要讓它們交換，得處理「截斷」與「乘法」的相容——
+      這正是 <code>ev_mul</code> 要證的（次數夠低時才相容）。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（首一性）</div>
+      <p>$$\chi_A \text{ 的 } t^n \text{ 係數為 } 1.$$</p>
+    </div>
+
+    {{lean:cp_charPoly_monic|對照：特徵多項式是首一的}}
+
+    <h3>證明的 idea</h3>
+    <p>沿第 $0$ 列展開：$j=0$ 的那一項是 $(t-a_{00})\cdot\chi_{A'}$，其中 $A'$ 是刪掉第一列第一行後的子矩陣；
+    其餘的項因為有一整列不含 $t$，次數 $\le n-2$。</p>
+
+    {{lean:cp_degLe_det_row|對照：某列次數為零時的次數上界}}
+
+    {{lean:ch_degLe_charPoly|對照：特徵多項式的次數上界}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>特徵多項式 $\chi_A(t) = \det(tI-A)$；$\chi_A(\lambda) = \det(\lambda I - A)$。</li>
+      <li>係數取在<strong>形式冪級數環</strong> <code>PS R</code>（多項式不是環）。</li>
+      <li>關鍵是<strong>截斷求值與行列式可交換</strong>。</li>
+      <li><strong>首一性</strong>：$t^n$ 的係數為 1；因此 $\chi_A$ 是真正的 $n$ 次多項式。</li>
+    </ul>
+  </div>
+</section>

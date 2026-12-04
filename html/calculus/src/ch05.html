@@ -1,0 +1,210 @@
+<section class="sec" id="s1">
+  <h2>5.1 導數的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「割線斜率」的極限正式寫下來。</p>
+
+    <div class="box def">
+      <div class="hd">定義（導數）</div>
+      <p>設 $f$ 定義於 $a$ 的某個鄰域。若極限</p>
+      <div class="math-block">$$\lim_{x \to a}\frac{f(x) - f(a)}{x - a}$$</div>
+      <p>存在（且為有限值），稱之為 $f$ 在 $a$ 的<strong>導數</strong>，記作 $f'(a)$。</p>
+    </div>
+
+    <p>式子 $\dfrac{f(x)-f(a)}{x-a}$ 叫作<strong>差商</strong>（difference quotient），
+    它就是割線 $AB$ 的斜率。整個定義只有一句話：<strong>割線斜率收斂成切線斜率</strong>。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼用極限語言而不用「切線」？</div>
+      <p>「切線」是很好的直覺，但要做推理就需要能計算、能判斷存不存在、能組合的東西。
+      $\varepsilon$-$\delta$ 定義提供了這些。</p>
+    </div>
+
+    <h3>用 $h$ 寫比較方便</h3>
+    <p>令 $x = a + h$，差商變成</p>
+    <div class="math-block">$$f'(a) = \lim_{h \to 0}\frac{f(a+h) - f(a)}{h}.$$</div>
+    <p>計算時用這個形式最順手。</p>
+
+    <h3>兩個基本例子</h3>
+    <div class="box ex">
+      <div class="hd">例：恆等函數 $f(x) = x$</div>
+      <p>$\dfrac{(a+h) - a}{h} = \dfrac{h}{h} = 1$，所以 $f'(a) = 1$。</p>
+    </div>
+    <div class="box ex">
+      <div class="hd">例：常數函數 $f(x) = c$</div>
+      <p>$\dfrac{c - c}{h} = 0$，所以 $f'(a) = 0$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">形式化：導數就是「差商的極限」</div>
+      <p>Lean 的定義是：</p>
+    </div>
+
+    {{lean:deriv_def|對照：導數的定義}}
+
+    <p>把數學記號和 Lean 對照：</p>
+    <table class="vt">
+      <thead><tr><th>數學</th><th>Lean</th></tr></thead>
+      <tbody>
+        <tr><td>$\lim_{x\to a} g(x) = L$</td><td class="mono">TendsTo g a L</td></tr>
+        <tr><td>$g(x) = \dfrac{f(x)-f(a)}{x-a}$</td><td class="mono">(fun x =&gt; (f x - f a) / (x - a))</td></tr>
+        <tr><td>$f'(a) = L$</td><td class="mono">HasDerivAt f a L</td></tr>
+      </tbody>
+    </table>
+
+    {{lean:deriv_const|對照：常數函數的導數}}
+
+    {{lean:deriv_id|對照：恆等函數的導數}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 導數的運算律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">有了差商的極限形式，運算律可以從差商本身推出來。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（和與差）</div>
+      <p>若 $f, g$ 在 $a$ 可微，則</p>
+      <div class="math-block">$$(f + g)'(a) = f'(a) + g'(a), \qquad (f - g)'(a) = f'(a) - g'(a).$$</div>
+    </div>
+    <p>證明的 idea：把差商拆開，再用極限的加法律。</p>
+    <div class="math-block">$$
+    \frac{(f+g)(a+h) - (f+g)(a)}{h}
+    = \frac{f(a+h)-f(a)}{h} + \frac{g(a+h)-g(a)}{h}
+    \;\longrightarrow\; f'(a) + g'(a).
+    $$</div>
+
+    {{lean:deriv_add|對照：導數的加法律}}
+
+    <div class="box thm">
+      <div class="hd">定理（乘積）</div>
+      <p>若 $f, g$ 在 $a$ 可微，則</p>
+      <div class="math-block">$$(f \cdot g)'(a) = f'(a)\,g(a) + f(a)\,g'(a).$$</div>
+    </div>
+    <p>證明的 idea：加一個減一，把乘積差商變成兩項的極限：</p>
+    <div class="math-block">$$
+    \begin{aligned}
+    \frac{f(a+h)g(a+h) - f(a)g(a)}{h}
+    &amp;= \frac{(f(a+h)-f(a))\,g(a+h) + f(a)\,(g(a+h)-g(a))}{h} \\[2mm]
+    &amp;= \frac{f(a+h)-f(a)}{h}\cdot g(a+h) \;+\; f(a)\cdot\frac{g(a+h)-g(a)}{h}.
+    \end{aligned}
+    $$</div>
+    <p>關鍵是 $g(a+h) \to g(a)$（由可微蘊含連續），所以第一項的極限是 $f'(a)g(a)$。</p>
+
+    {{lean:deriv_mul|對照：導數的乘法法則}}
+
+    <div class="box thm">
+      <div class="hd">定理（常數倍與倒數）</div>
+      <p>$(c f)'(a) = c\,f'(a)$；若 $f(a) \ne 0$，則</p>
+      <div class="math-block">$$\left(\frac{1}{f}\right)'(a) = -\,\frac{f'(a)}{f(a)^2}.$$</div>
+    </div>
+
+    {{lean:deriv_inv|對照：倒數的求導}}
+
+    <div class="box thm">
+      <div class="hd">定理（商）</div>
+      <p>若 $f, g$ 在 $a$ 可微且 $g(a) \ne 0$，則</p>
+      <div class="math-block">$$\left(\frac{f}{g}\right)'(a) = \frac{f'(a)\,g(a) - f(a)\,g'(a)}{g(a)^2}.$$</div>
+    </div>
+    <p>這條其實是乘積法則加上倒數法則的推論。</p>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 鏈式法則 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">複合函數的導數：先求內層，再求外層，兩者相乘。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（鏈式法則）</div>
+      <p>若 $f$ 在 $a$ 可微，$g$ 在 $f(a)$ 可微，則 $g \circ f$ 在 $a$ 可微，且</p>
+      <div class="math-block">$$(g \circ f)'(a) = g'(f(a))\cdot f'(a).$$</div>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>關鍵是把 $(g\circ f)$ 的差商<strong>拆成兩段</strong>：</p>
+    <div class="math-block">$$
+    \frac{g(f(a+h)) - g(f(a))}{h}
+    = \frac{g(f(a+h)) - g(f(a))}{f(a+h) - f(a)} \cdot \frac{f(a+h) - f(a)}{h}.
+    $$</div>
+    <p>第二個因子趨近 $f'(a)$；第一個因子是 $g$ 在 $f(a)$ 處的差商，趨近 $g'(f(a))$——
+    但要注意：當 $h$ 趨近 $0$ 時 $f(a+h)$ 不一定<strong>恰好</strong>等於 $f(a)$，
+    所以第一個因子其實是「$g$ 在 $f(a)$ 附近的差商」。</p>
+    <p>嚴謹的處理方式：定義一個修補過的函數</p>
+    <div class="math-block">$$H(y) = \begin{cases} g'(f(a)) &amp; y = f(a)\\[1mm] \dfrac{g(y)-g(f(a))}{y-f(a)} &amp; y \ne f(a)\end{cases}$$</div>
+    <p>則 $H$ 在 $f(a)$ 連續且 $H(f(a)) = g'(f(a))$，於是 $H \circ f$ 在 $a$ 連續，
+    第一個因子就趨近 $g'(f(a))$ 了。</p>
+
+    <div class="box ex">
+      <div class="hd">例：$(x^2 + 1)^3$</div>
+      <p>令 $u = x^2+1$、$v = u^3$。則 $u' = 2x$、$v' = 3u^2 = 3(x^2+1)^2$，</p>
+      <div class="math-block">$$\frac{d}{dx}(x^2+1)^3 = 3(x^2+1)^2 \cdot 2x = 6x(x^2+1)^2.$$</div>
+    </div>
+
+    {{lean:deriv_comp|對照：鏈式法則}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 冪函數的導數 <span class="tag">例</span></h2>
+  <div class="body">
+    <p class="lead">用乘積法則做數學歸納法。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>對每個自然數 $n$ 與每個實數 $a$：</p>
+      <div class="math-block">$$(x^n)' = n\,x^{\,n-1}.$$</div>
+    </div>
+
+    <p>歸納：$n = 0$ 時 $x^0 = 1$ 是常數，導數為 $0$（右邊 $0\cdot x^{-1}$ 記作 $0$）。
+    假設對 $n$ 成立，則</p>
+    <div class="math-block">$$(x^{n+1})' = (x^n \cdot x)' = (x^n)'x + x^n x' = n x^{n-1}x + x^n = (n+1)x^n.$$</div>
+
+    {{lean:deriv_npow|對照：冪函數的導數}}
+
+    <div class="box ex">
+      <div class="hd">例：幾個常用公式</div>
+      <p>$$
+      \frac{d}{dx}x^n = nx^{n-1}, \qquad
+      \frac{d}{dx}\frac{1}{x} = -\frac{1}{x^2}, \qquad
+      \frac{d}{dx}\sqrt{x} = \frac{1}{2\sqrt{x}}\ (x>0), \qquad
+      \frac{d}{dx}\frac{1}{x^n} = -\frac{n}{x^{n+1}}.
+      $$</p>
+      <p>最後一個的推導：$\left(x^{-n}\right)' = -n x^{-n-1}$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>5.5 導數的符號與圖形 <span class="tag">直覺</span></h2>
+  <div class="body">
+    <p class="lead">先建立直覺，嚴格的推論留到第 6 章。</p>
+
+    <ul>
+      <li>$f'(a) > 0$：在 $a$ 附近<strong>上升</strong>。</li>
+      <li>$f'(a) &lt; 0$：在 $a$ 附近<strong>下降</strong>。</li>
+      <li>$f'(a) = 0$：$a$ 是<strong>水平的</strong>——可能是極值點，也可能是「轉平但繼續同向」（例如 $x^3$ 在 $0$）。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">這些話在數學上怎麼說？</div>
+      <p>「附近上升」不是精確的說法。精確版本要等第 6 章的中值定理：
+      它告訴我們「$f'$ 在某個區間上為正」$\Rightarrow$「$f$ 在該區間上嚴格遞增」——
+      把<strong>局部的</strong>資訊（導數）變成<strong>整體的</strong>資訊（單調性）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>5.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$f'(a) = \lim_{h\to0}\dfrac{f(a+h)-f(a)}{h}$，存在才叫可微。</li>
+      <li>$(f+g)' = f'+g'$；$(fg)' = f'g + fg'$；$(cf)' = cf'$；$(1/f)' = -f'/f^2$（$f\ne0$）。</li>
+      <li>鏈式法則：$(g\circ f)' = g'\cdot f'$。</li>
+      <li>$(x^n)' = nx^{n-1}$（$n \in \mathbb{N}$）。</li>
+      <li>可微 $\Rightarrow$ 連續（第 4 章）。</li>
+      <li>導數的符號只給出「局部」資訊；要變成整體的單調性，需要第 6 章。</li>
+    </ul>
+  </div>
+</section>

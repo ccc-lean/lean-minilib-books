@@ -1,0 +1,150 @@
+<section class="sec" id="s1">
+  <h2>2.1 冪集與 σ-代數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">先決定「哪些集合值得量」。</p>
+
+    <p>$\mathcal{P}(X)$ 是 $X$ 的冪集——所有子集。
+    它對聯集、交集、補集都封閉，所以「所有集合都能被量」是個誘人的想法。</p>
+
+    <div class="box warn">
+      <div class="hd">但 $\mathcal{P}(X)$ 太大了</div>
+      <p>如果每個子集都有「大小」，那麼 $\mathcal{P}(\mathbb{N})$ 的「大小」
+      必須大於 $\mathcal{P}(\mathbb{N})$ 自己的某個子集——因為取一個子集
+      $A\subseteq\mathcal{P}(\mathbb{N})$，$\{\{n\}\}\subseteq A$ 給出
+      $n\mapsto\{n\}$ 的一個單射。</p>
+      <p>這與 Cantor 定理矛盾（《集合論》第 10 章）。</p>
+      <p>所以必須<strong>犧牲一部分集合</strong>——這就是 σ-代數要做的事。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（σ-代數）</div>
+      <p>$\mathcal{M}\subseteq\mathcal{P}(X)$ 是 σ-代數，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$X\in\mathcal{M}$；</li>
+        <li>$A\in\mathcal{M}\Rightarrow A^c\in\mathcal{M}$；</li>
+        <li>$(A_n)\subseteq\mathcal{M}\Rightarrow\bigcup_n A_n\in\mathcal{M}$。</li>
+      </ol>
+    </div>
+
+    {{lean:c2_sigmaalgebra}}
+
+    {{lean:c2_iunion}}
+
+    <div class="box note">
+      <div class="hd">「可數」的兩個極端</div>
+      <p>最小的是 $\{\varnothing,X\}$（退化情形）；
+      最大的是 $\mathcal{P}(X)$（《集合論》第 1 章的 <code>SigmaAlgebra.top</code>）。</p>
+    </div>
+
+    {{lean:c2_top}}
+
+    <div class="box thm">
+      <div class="hd">定理（封閉性）</div>
+      <p>可測集合對二元聯集、可數交集、差集都封閉。</p>
+    </div>
+
+    {{lean:c2_union_meas}}
+
+    {{lean:c2_iunion_meas}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（測度）</div>
+      <p>$\mu:\mathcal{M}\to\mathbb{R}$ 是測度，若：</p>
+      <ol style="margin:.2rem 0 0">
+        <li>$\mu(A)\ge0$（$A\in\mathcal{M}$）；</li>
+        <li>$\mu(\varnothing)=0$；</li>
+        <li>兩兩不交的可測列 $(A_n)$：$\sum_n\mu(A_n)=\mu\bigl(\bigcup_nA_n\bigr)$。</li>
+      </ol>
+    </div>
+
+    {{lean:c2_finitemeasure}}
+
+    {{lean:c2_pairwise}}
+
+    <div class="box thm">
+      <div class="hd">定理（有限可加）</div>
+      <p>若 $A,B$ 可測且不相交，則 $\mu(A\cup B)=\mu(A)+\mu(B)$。</p>
+    </div>
+
+    {{lean:c2_add_disjoint}}
+
+    <div class="box thm">
+      <div class="hd">定理（單調與次可加）</div>
+      <p>$$A\subseteq B\Rightarrow\mu(A)\le\mu(B), \qquad
+      \mu(A\cup B)\le\mu(A)+\mu(B).$$</p>
+    </div>
+
+    {{lean:c2_mono}}
+
+    {{lean:c2_union_le}}
+
+    <div class="box note">
+      <div class="hd">測度是「長度、面積、機率」的共同抽象</div>
+      <p>平面上的面積、$[0,1]$ 上的長度、隨機事件的機率——
+      都是同一個結構的不同實例。</p>
+      <p>《機率統計》第 2 章的 <code>ProbSpace</code> 就是「正規化的測度」
+      （$\mu(\Omega)=1$）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 Carathéodory 判準與 Lebesgue 測度 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「先給所有集合一個上界，再問哪些集合的切分是精確的」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Carathéodory 可測）</div>
+      <p>對外測度 $\mu^*$，$s$ 可測若對每個 $t$：</p>
+      <div class="math-block">$$\mu^*(t)=\mu^*(t\cap s)+\mu^*(t\setminus s).$$</div>
+    </div>
+
+    {{lean:c2_iscara}}
+
+    {{lean:c2_iscara_of_le}}
+
+    {{lean:c2_iscara_union}}
+
+    <div class="box thm">
+      <div class="hd">定理（Carathéodory）</div>
+      <p>外測度的可測集構成 σ-代數，且 $\mu^*$ 限制在上面是測度。</p>
+    </div>
+
+    <p>於是「Lebesgue 測度」有了一個具體的樣子：</p>
+
+    {{lean:c2_lebesgue}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$\lambda((p,q])=q-p \qquad (0\le p\le q\le1), \qquad \lambda(\mathbb{R})=1.$$</p>
+    </div>
+
+    {{lean:c2_lebesgue_ioc}}
+
+    {{lean:c2_lebesgue_isprob}}
+
+    <div class="box note">
+      <div class="hd">這一章的戰略意義</div>
+      <p>σ-代數 + 測度 = <strong>「可以積分的舞台」</strong>。</p>
+      <p>有了它，第 3 章才能定義「可測函數」與「Lebesgue 積分」；
+    進而在第 8 章得到 $L^2$ 空間——那既是 Hilbert 空間，又是概率論的舞臺。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>σ-代數</strong>：全集 + 對補集、可數聯集封閉——「值得量的集合」。</li>
+      <li><strong>測度</strong>：非負、零空集、<strong>可數可加</strong>。</li>
+      <li><strong>Carathéodory 判準</strong>：切分精確 ⇒ 可測；可測集構成 σ-代數。</li>
+      <li><strong>Lebesgue 測度</strong>：$\lambda((p,q])=q-p$，$\lambda(\mathbb{R})=1$。</li>
+    </ul>
+  </div>
+</section>

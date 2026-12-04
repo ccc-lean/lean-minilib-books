@@ -1,0 +1,124 @@
+<section class="sec" id="s1">
+  <h2>4.1 單射、滿射、雙射 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$f$ 有多厲害」的三個級別。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$f$ 是<strong>單射</strong>（injective）：$f(a)=f(b)\Rightarrow a=b$——不撞。</li>
+        <li>$f$ 是<strong>滿射</strong>（surjective）：每個 $b$ 都撞得到——不漏。</li>
+        <li>$f$ 是<strong>雙射</strong>（bijective）：既不撞也不漏——一一對應。</li>
+      </ul>
+    </div>
+
+    {{lean:fn_file_head|對照：Function.lean 的檔頭}}
+
+    {{lean:fn_bijective|對照：雙射的定義}}
+
+    <div class="box note">
+      <div class="hd">本庫沿用 Lean core 的定義</div>
+      <p><code>Function.Injective</code> 與 <code>Function.Surjective</code>
+      直接取自 Lean 核心（與 Mathlib 相容）；
+      <code>Bijective</code> 則是本庫自己加的：兩者的合取。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（恆等函數）</div>
+      <p>恆等函數 $\mathrm{id}_\alpha$ 是雙射。</p>
+    </div>
+
+    {{lean:fn_injective_id|對照：恆等函數單射}}
+
+    {{lean:fn_surjective_id|對照：恆等函數滿射}}
+
+    {{lean:fn_bijective_id|對照：恆等函數雙射}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 合成 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $g$ 單射且 $f$ 單射，則 $g\circ f$ 單射；若 $g$ 滿射且 $f$ 滿射，則 $g\circ f$ 滿射。</p>
+    </div>
+
+    {{lean:fn_injective_comp|對照：合成保持單射}}
+
+    {{lean:fn_surjective_comp|對照：合成保持滿射}}
+
+    {{lean:fn_bijective_comp|對照：合成保持雙射}}
+
+    <div class="box thm">
+      <div class="hd">定理（反過來）</div>
+      <p>若 $g\circ f$ 單射則 $f$ 單射；若 $g\circ f$ 滿射則 $g$ 滿射。</p>
+    </div>
+
+    {{lean:fn_injective_of_comp|對照：g∘f 單射 ⇒ f 單射}}
+
+    {{lean:fn_surjective_of_comp|對照：g∘f 滿射 ⇒ g 滿射}}
+
+    <div class="box note">
+      <div class="hd">直覺</div>
+      <p>$g\circ f$ 單射 $\Rightarrow$ $f$ 單射：如果 $f$ 撞了兩個點，
+      那麼 $g$ 把它們送到同一處，$g\circ f$ 就撞了。</p>
+      <p>$g\circ f$ 滿射 $\Rightarrow$ $g$ 滿射：$g$ 能接住的每個值，
+      都可以由 $f$ 送上來。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 反函數 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>有左反函數 $\Rightarrow$ 單射；有右反函數 $\Rightarrow$ 滿射；</p>
+      <p><strong>雙射 $\iff$ 有雙邊反函數</strong>。</p>
+    </div>
+
+    {{lean:fn_injective_of_leftInverse|對照：左反函數 ⇒ 單射}}
+
+    {{lean:fn_surjective_of_rightInverse|對照：右反函數 ⇒ 滿射}}
+
+    {{lean:fn_bijective_iff_has_inverse|對照：雙射等價於有雙邊反函數}}
+
+    <div class="box note">
+      <div class="hd">反函數的唯一性</div>
+      <p>若 $g$ 與 $h$ 都是 $f$ 的右反函數，則 $g=h$。</p>
+    </div>
+
+    {{lean:fn_inverse_unique|對照：反函數的唯一性}}
+
+    <div class="box note">
+      <div class="hd">像與原像的互逆</div>
+      <p>若 $f$ 單射：$f^{-1}(f(s))=s$；若 $f$ 滿射：$f(f^{-1}(t))=t$。</p>
+    </div>
+
+    {{lean:fn_preimage_image_of_injective|對照：單射時 f⁻¹(f(s)) = s}}
+
+    {{lean:fn_image_preimage_of_surjective|對照：滿射時 f(f⁻¹(t)) = t}}
+
+    <div class="box note">
+      <div class="hd">這正是「像會變小」的原因</div>
+      <p>單射 $f$ 保證 $f^{-1}(f(s))=s$：像沒有丟掉資訊。
+      而對<strong>任意</strong> $f$，我們只有 $f(f^{-1}(t))\subseteq t$。</p>
+      <p>所以「原像不會變小，像可能變小」有了精確的表達。</p>
+    </div>
+
+    {{lean:fn_image_inter_of_injective|對照：單射時 f(s ∩ t) = f(s) ∩ f(t)}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>單射</strong>（不撞）、<strong>滿射</strong>（不漏）、<strong>雙射</strong>（一一對應）。</li>
+      <li>合成保持單射／滿射；反過來：$g\circ f$ 單射 $\Rightarrow$ $f$ 單射。</li>
+      <li><strong>雙射 $\iff$ 有雙邊反函數</strong>；反函數唯一。</li>
+      <li>單射時 $f^{-1}(f(s))=s$——這是「像不丟資訊」的精確說法。</li>
+    </ul>
+  </div>
+</section>

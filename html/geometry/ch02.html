@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　點與向量 — 幾何學：從座標到定理</title>
+<meta name="description" content="向量 = 兩點之差、內積與外積、兩者的分工">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">幾何學：從座標到定理</a></h1>
+  <span class="sub">第 2 章　點與向量</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 點、向量與「差」 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">向量不需要新的資料結構——它是兩個點之差。</p>
+
+    <p>在平面上，向量可以自由移動（平移到任何地方都不變），
+    所以它<strong>不該</strong>被表示成一個「有位置」的點。
+    正確的做法是：<strong>用兩個點之差來表示向量</strong>。</p>
+
+    <div class="math-block">$$\overrightarrow{AB} = B - A.$$</div>
+
+    <p>這樣一來，$(B-A) + (C-B) = C - A$ 這個「首尾相接」的關係
+    就變成了一句普通的代數恆等式。</p>
+
+    <p>本庫的五個核心定義：</p>
+
+    <details class="lean">
+<summary>對照：距離平方、向量、內積、外積、共線<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">distSq</span> (p q : <span class="bi">Point</span>) : <span class="bi">Real</span> :=
+  sq (p.<span class="num">1</span> - q.<span class="num">1</span>) + sq (p.<span class="num">2</span> - q.<span class="num">2</span>)
+
+<span class="cm">/-- 向量（以點表示）：`p - q`。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">subP</span> (p q : <span class="bi">Point</span>) : <span class="bi">Point</span> := (p.<span class="num">1</span> - q.<span class="num">1</span>, p.<span class="num">2</span> - q.<span class="num">2</span>)
+
+<span class="cm">/-- 內積。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">dot</span> (u v : <span class="bi">Point</span>) : <span class="bi">Real</span> := u.<span class="num">1</span> * v.<span class="num">1</span> + u.<span class="num">2</span> * v.<span class="num">2</span>
+
+<span class="cm">/-- 外積（二維純量行列式）。 -/</span>
+<span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">cross</span> (u v : <span class="bi">Point</span>) : <span class="bi">Real</span> := u.<span class="num">1</span> * v.<span class="num">2</span> - u.<span class="num">2</span> * v.<span class="num">1</span>
+
+<span class="cm">/-- 三點共線：`(q - p) × (r - p) = 0`。 -/</span>
+<span class="kw">def</span> <span class="bi">collinear</span> (p q r : <span class="bi">Point</span>) : Prop := <span class="bi">cross</span> (<span class="bi">subP</span> q p) (<span class="bi">subP</span> r p) = <span class="num">0</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼用「距離平方」而不是距離？</div>
+      <p>因為多數定理（畢氏、餘弦、外心…）都<strong>只用到平方</strong>。
+      用 <code>distSq</code> 可以完全避開開方運算——而開方是本庫裡最麻煩的部分
+      （需要證明 $\sqrt{x^2} = x$ 這類東西）。</p>
+      <p>真正的距離 $\mathrm{dist} = \sqrt{\mathrm{distSq}}$ 在第 3 章才出現。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 內積 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">內積把「方向」和「長度」合成一個數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（內積）</div>
+      <p>對向量 $u = (u_1, u_2)$、$v = (v_1, v_2)$：</p>
+      <div class="math-block">$$u\cdot v = u_1v_1 + u_2v_2.$$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">兩個重要事實</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$u\cdot u = u_1^2 + u_2^2 = |u|^2$——<strong>平方長度</strong>。</li>
+        <li>$u \cdot v = 0$ 當且僅當 $u \perp v$——<strong>垂直</strong>。</li>
+      </ol>
+      <p>第 (2) 條是第 5 章畢氏定理的關鍵。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：距離平方 = 內積自乘<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">distSq_eq_dot_self</span> (p q : <span class="bi">Point</span>) :
+    <span class="bi">distSq</span> p q = <span class="bi">dot</span> (<span class="bi">subP</span> p q) (<span class="bi">subP</span> p q) := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（內積的對稱性）</div>
+      <p>$u\cdot v = v\cdot u$。</p>
+    </div>
+    <p>這個「顯而易見」的事實，在 Lean 裡也要證（兩個座標分別交換）。</p>
+
+    <details class="lean">
+<summary>對照：內積的對稱性<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_comm</span> (u v : <span class="bi">Point</span>) : <span class="bi">dot</span> u v = <span class="bi">dot</span> v u := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">dot</span>]
+  <span class="kw">rw</span> [mul_comm u.<span class="num">1</span> v.<span class="num">1</span>, mul_comm u.<span class="num">2</span> v.<span class="num">2</span>]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（內積對加法分配）</div>
+      <p>$u\cdot(v+w) = u\cdot v + u\cdot w$，$(u+v)\cdot w = u\cdot w + v\cdot w$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：內積對加法分配（左）<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_add_left</span> (u v w : <span class="bi">Point</span>) :
+    <span class="bi">dot</span> (u + v) w = <span class="bi">dot</span> u w + <span class="bi">dot</span> v w := <span class="kw">by</span>
+  <span class="kw">show</span> (u.<span class="num">1</span> + v.<span class="num">1</span>) * w.<span class="num">1</span> + (u.<span class="num">2</span> + v.<span class="num">2</span>) * w.<span class="num">2</span> = (u.<span class="num">1</span> * w.<span class="num">1</span> + u.<span class="num">2</span> * w.<span class="num">2</span>) + (v.<span class="num">1</span> * w.<span class="num">1</span> + v.<span class="num">2</span> * w.<span class="num">2</span>)
+  grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：內積對加法分配（右）<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dot_add_right</span> (u v w : <span class="bi">Point</span>) :
+    <span class="bi">dot</span> u (v + w) = <span class="bi">dot</span> u v + <span class="bi">dot</span> u w := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">dot_comm</span>, <span class="bi">dot_add_left</span>, <span class="bi">dot_comm</span> v u, <span class="bi">dot_comm</span> w u]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 外積 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">外積是二維的行列式——它量的是「有向面積」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（外積 / 行列式）</div>
+      <p>$$u\times v = u_1v_2 - u_2v_1.$$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">幾何意義</div>
+      <p>$|u\times v|$ 就是 $u$ 與 $v$ 張成的<strong>平行四邊形的面積</strong>。</p>
+      <p>符號（正負）記錄的是<strong>方向</strong>：$u\times v > 0$ 表示
+      從 $u$ 轉到 $v$ 是逆時針的。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$u\times v = -(v\times u)$（<strong>反交換</strong>），$u\times u = 0$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：外積的反對稱性<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cross_comm</span> (u v : <span class="bi">Point</span>) : <span class="bi">cross</span> u v = -(<span class="bi">cross</span> v u) := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">cross</span>]
+  <span class="kw">rw</span> [mul_comm u.<span class="num">1</span> v.<span class="num">2</span>, mul_comm u.<span class="num">2</span> v.<span class="num">1</span>, sub_eq_add_neg, add_comm, neg_sub]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：外積的自反性<span class="src">Minilib/Geometry.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">cross_self</span> (u : <span class="bi">Point</span>) : <span class="bi">cross</span> u u = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">simp</span> only [<span class="bi">cross</span>]
+  <span class="kw">rw</span> [mul_comm u.<span class="num">1</span> u.<span class="num">2</span>, sub_self]</code></pre>
+</details>
+
+    <div class="box warn">
+      <div class="hd">注意：外積在二維是「數」，在三維是「向量」</div>
+      <p>在 $\mathbb{R}^3$ 裡 $u\times v$ 是一個垂直於兩者的向量；
+      在 $\mathbb{R}^2$ 裡它退化成一個純量（等於三維情形那個向量的 $z$ 分量）。</p>
+      <p>這個退化不是巧合——它正是「$z$ 分量的叉積」，
+      也是為什麼二維幾何的所有公式都那麼簡潔。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 兩個乘積的分工 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">內積管「長度與角度」，外積管「面積與方向」。</p>
+
+    <table class="vt">
+      <thead><tr><th></th><th>內積 $\cdot$</th><th>外積 $\times$</th></tr></thead>
+      <tbody>
+        <tr><td>型別</td><td>純量</td><td>純量（2 維）</td></tr>
+        <tr><td>對稱性</td><td>$u\cdot v = v\cdot u$</td><td>$u\times v = -(v\times u)$</td></tr>
+        <tr><td>自己跟自己</td><td>$u\cdot u = |u|^2 \ge 0$</td><td>$u\times u = 0$</td></tr>
+        <tr><td>為零代表什麼</td><td>垂直</td><td>平行（共線）</td></tr>
+        <tr><td>量的是什麼</td><td>投影長度</td><td>有向面積</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <div class="hd">一個漂亮的對偶</div>
+      <p>在二維，把 $v$ 換成「把 $v$ 轉 $90^\circ$」的向量 $v^\perp$，就有</p>
+      <div class="math-block">$$u\times v = u\cdot v^\perp.$$</div>
+      <p>於是「平行」與「垂直」在這個意義下是<strong>同一件事</strong>——
+      差別只在於轉不轉那個 $90^\circ$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>點 = 實數對；<strong>向量 = 兩點之差</strong>（所以它沒有位置）。</li>
+      <li>內積 $u\cdot v = u_1v_1+u_2v_2$：對稱，$u\cdot u = |u|^2$，$u\cdot v=0 \iff$ 垂直。</li>
+      <li>外積 $u\times v = u_1v_2-u_2v_1$：反交換，$u\times u=0$，$|u\times v|$ = 平行四邊形面積。</li>
+      <li>內積為零 $\iff$ 垂直；外積為零 $\iff$ 平行。</li>
+      <li>用<strong>距離平方</strong>而非距離，讓多數定理避開開方。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>幾何的兩種語言</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>距離與三角不等式</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>幾何的兩種語言</a>
+<a href="ch02.html" class="active"><span class="n">02</span>點與向量</a>
+<a href="ch03.html"><span class="n">03</span>距離與三角不等式</a>
+<a href="ch04.html"><span class="n">04</span>共線</a>
+<a href="ch05.html"><span class="n">05</span>垂直與畢氏定理</a>
+<a href="ch06.html"><span class="n">06</span>餘弦定理</a>
+<a href="ch07.html"><span class="n">07</span>縮放與相似</a>
+<a href="ch08.html"><span class="n">08</span>中點與外心</a>
+<a href="ch09.html"><span class="n">09</span>塔利斯定理與圓</a>
+<a href="ch10.html"><span class="n">10</span>曲率</a>
+<a href="ch11.html"><span class="n">11</span>結語：幾何的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

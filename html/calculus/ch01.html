@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 章　導論：微積分在問什麼 — 微積分：從直覺到形式化</title>
+<meta name="description" content="直覺、路線圖、Lean 的角色">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">微積分：從直覺到形式化</a></h1>
+  <span class="sub">第 1 章　導論：微積分在問什麼</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch01.html">第 1 章</a>
+  <a class="btn" href="ch02.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>1.1 一門關於「變化」與「累積」的學問 <span class="tag">導論</span></h2>
+  <div class="body">
+    <p class="lead">微積分處理兩類問題。它們看起來毫不相干，但用的是同一套工具。</p>
+
+    <div class="box def">
+      <div class="hd">問題 A（微分）：瞬時變化率</div>
+      <p>車在 $t$ 秒時的位置是 $s(t)$ 米。$t = 10$ 的時候車開多快？</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">問題 B（積分）：累積量</div>
+      <p>車速是 $v(t)$ 米／秒。頭 10 秒總共走了多少米？</p>
+    </div>
+
+    <p>第一個問題的答案叫<strong>導數</strong>，第二個問題的答案叫<strong>積分</strong>。
+    而它們其實是<strong>同一個問題的兩面</strong>——這是整本微積分最深刻的結論，
+    我們會在第 10 章把它正式說清楚。</p>
+
+    <h3>先做一個簡單的數值實驗</h3>
+    <p>設 $s(t) = t^2$。平均速度（這是「割線斜率」）是</p>
+    <div class="math-block">$$\frac{s(10+h) - s(10)}{h} = \frac{(10+h)^2 - 100}{h} = 20 + h.$$</div>
+    <p>當 $h$ 越來越小，這個數越接近 $20$。我們把 $h = 0$ 對應的極限值叫做
+    <strong>瞬時速度</strong>：</p>
+    <div class="math-block">$$v(10) = \lim_{h \to 0}\frac{s(10+h) - s(10)}{h} = 20.$$</div>
+    <p>這就是<strong>導數</strong>的原型。注意裡面沒有任何「微積分專用」的東西：
+    先算平均，再取極限。</p>
+
+    <div class="box ex">
+      <div class="hd">想法</div>
+      <p>導數 = <strong>平均變化率的極限</strong>。積分 = <strong>細分的和的極限</strong>。
+      兩者都是「先近似、再取極限」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>1.2 割線變成切線 <span class="tag">幾何直覺</span></h2>
+  <div class="body">
+    <p class="lead">導數在圖形上的意義，是「割線」收斂成「切線」。</p>
+
+    <p>取曲線 $y = f(x)$ 上的一點 $A = (a, f(a))$，再取另一點 $B = (b, f(b))$。
+    割線 $AB$ 的斜率是</p>
+    <div class="math-block">$$\frac{f(b) - f(a)}{b - a}.$$</div>
+    <p>讓 $B$ 沿著曲線滑向 $A$，斜率會愈來愈接近某個極限值。當極限存在時，
+    把它叫做 $A$ 處的<strong>切線斜率</strong>：</p>
+    <div class="math-block">$$f'(a) = \lim_{b \to a}\frac{f(b) - f(a)}{b - a}.$$</div>
+
+    <div class="box note">
+      <div class="hd">為什麼「切線」是這個極限的意思？</div>
+      <p>取極限 $b \to a$ 時，割線的<strong>方向</strong>收斂成一個方向。
+      過 $A$ 且具有這個方向的直線，就是切線。所以「切線斜率」和「差商極限」
+      其實是同一件事的兩種說法。</p>
+    </div>
+
+    <h3>切線方程</h3>
+    <p>知道切線斜率 $f'(a)$，再加上它通過 $A = (a, f(a))$，切線方程就是</p>
+    <div class="math-block">$$y - f(a) = f'(a)\,(x - a).$$</div>
+
+    <div class="box ex">
+      <div class="hd">例子：$f(x) = x^2$ 在 $a = 1$ 的切線</div>
+      <p>割線斜率 $\dfrac{(1+h)^2 - 1}{h} = 2 + h$，令 $h \to 0$ 得 $f'(1) = 2$。
+      切線過 $(1,1)$，斜率 $2$：</p>
+      <div class="math-block">$$y - 1 = 2(x - 1) \quad\Longleftrightarrow\quad y = 2x - 1.$$</div>
+      <p>順帶一提，$f'(x) = 2x$，所以在 $x = 1$ 處斜率是 $2$，一致。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>1.3 面積變成求和 <span class="tag">幾何直覺</span></h2>
+  <div class="body">
+    <p class="lead">積分在圖形上的意義，是「矩形面積的和」逼近「曲線下的面積」。</p>
+
+    <p>要算曲線 $y = f(x)$ 在 $a$ 到 $b$ 之間與 $x$ 軸圍出的面積（先假設 $f \ge 0$），
+    最直接的想法是：把 $[a,b]$ 切成 $n$ 小段，每段用一個矩形去蓋。</p>
+
+    <div class="math-block">$$\text{面積} \;\approx\; \sum_{i=1}^{n} f(x_i)\,\Delta x_i$$</div>
+    <p>其中 $x_i$ 是第 $i$ 段的取樣點，$\Delta x_i$ 是該段的長度。切得愈細，
+    矩形和就愈接近真正的面積：</p>
+    <div class="math-block">$$\int_a^b f(x)\,dx = \lim_{n \to \infty}\sum_{i=1}^{n} f(x_i)\,\Delta x_i.$$</div>
+
+    <div class="box note">
+      <div class="hd">和導數的相似之處</div>
+      <p>導數是「割線 → 切線」的極限；積分是「矩形 → 面積」的極限。
+      兩者都把「彎的東西」換成「直的東西」去量。</p>
+    </div>
+
+    <p>如果 $f$ 在某處取負值，矩形就要往 $x$ 軸下方蓋——這時
+    $\int_a^b f(x)\,dx$ 表示的是<strong>帶正負號的面積</strong>（有向面積）。
+    這一定義的好處是線性、可加這些性質都自動成立，不必對正負分開討論。</p>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>1.4 這本書的走法 <span class="tag">路線圖</span></h2>
+  <div class="body">
+    <p class="lead">微積分有兩條主線：<strong>微分</strong>（局部 → 整體）與
+    <strong>積分</strong>（整體 → 局部）。這本書把它們拆成三段。</p>
+
+    <div class="box note">
+      <div class="hd">第一段：把「接近」說清楚（第 2～4 章）</div>
+      <p>「$x$ 愈來愈接近 $a$」這句話到底什麼意思？我們需要一個<strong>不靠直覺</strong>的說法。
+      第 2 章先準備舞臺（實數），第 3 章給出<strong>極限</strong>的嚴格定義，
+      第 4 章給出<strong>連續</strong>的定義。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">第二段：微分的主線（第 5～7 章）</div>
+      <p>有了極限，第 5 章定義導數並推出運算律；第 6 章的中值定理把「局部斜率」
+      和「整體差值」連起來；第 7 章的極值定理與介值定理則是<strong>完备性</strong>
+      第二次真正派上用場的地方（第一次是第 2 章的 $\sqrt{2}$ 存在性）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">第三段：函數、級數、積分（第 8～12 章）</div>
+      <p>第 8 章談級數收斂（累積的極限）；第 9 章用它「建構」$e^x$、$\log x$、
+      $\sin x$、$\cos x$ 並求導；第 10 章回到積分；第 11 章談 Taylor 展開；
+      第 12 章預覽多元微積。</p>
+    </div>
+
+    <pre class="mermaid">
+flowchart TD
+  R["第 2 章　實數<br/>有序域 + 完备性"] --> L["第 3 章　極限<br/>ε-δ 定義"]
+  L --> C["第 4 章　連續"]
+  C --> D["第 5 章　導數<br/>差商的極限"]
+  D --> M["第 6 章　中值定理"]
+  M --> E["第 7 章　極值 / 介值 / Darboux"]
+  L --> S["第 8 章　級數"]
+  S --> T["第 9 章　exp / log / sin / cos"]
+  E --> T
+  E --> I["第 10 章　黎曼積分"]
+  M --> TL["第 11 章　Taylor / L'Hôpital"]
+  D --> V["第 12 章　多元微積預覽"]
+    </pre>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>1.5 Lean 在這本書裡的角色 <span class="tag">形式化</span></h2>
+  <div class="body">
+    <p class="lead">它不是主角，而是<strong>一個不會說謊的旁聽者</strong>。</p>
+
+    <p>傳統教科書靠「我覺得這樣對」來保證正確性，實際上靠的是作者的審慎。
+    形式化數學換個做法：把每個定義、每個定理<strong>寫成電腦可以檢查的句子</strong>，
+    然後請電腦檢查整份文件沒有錯誤。</p>
+
+    <p>本書的每個 Lean 片段都在做這件事。舉例，第 6 章會說明均值定理：
+
+    <div class="math-block">$$f \text{ 在 } [a,b] \text{ 連續、在 } (a,b) \text{ 可微} \;\Longrightarrow\; \exists\, c \in (a,b):\quad f'(c) = \frac{f(b)-f(a)}{b-a}.$$</div>
+
+    對應的 Lean 敘述長這樣（<strong>點開才看見</strong>）：</p>
+
+    <details class="lean">
+<summary>對照：中值定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">MVT</span> {f f' : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>}
+    (hab : a &lt; b) (hcont : <span class="bi">ContinuousOn</span> f a b)
+    (hdiff : ∀ x, a &lt; x → x &lt; b → <span class="bi">HasDerivAt</span> f x (f' x)) :
+    ∃ c, a &lt; c ∧ c &lt; b ∧ f' c = (f b - f a) / (b - a) := <span class="kw">by</span>
+  <span class="cm">-- 對 `g(x) = f(x) − kx`（`k` 為割線斜率）用 Rolle 定理</span>
+  obtain ⟨k, hk⟩ : ∃ k, k = (f b - f a) / (b - a) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hkm : k * (b - a) = f b - f a := <span class="kw">by</span>
+    <span class="kw">rw</span> [hk]; <span class="kw">exact</span> div_mul_cancel _ _ (<span class="bi">Ne</span>.symm (sub_pos hab).right)
+  obtain ⟨c, hac, hcb, hc⟩ := <span class="bi">rolle</span> (g := <span class="kw">fun</span> x =&gt; f x - k * x) (g' := <span class="kw">fun</span> x =&gt; f' x - k) hab
+    (<span class="kw">fun</span> x hax hxb =&gt; continuousAt_sub (hcont x hax hxb) (continuousAt_const_mul k (continuousAt_id x)))
+    (<span class="kw">fun</span> x hax hxb =&gt; deriv_eq_of (deriv_sub (hdiff x hax hxb) (deriv_const_mul k (deriv_id x)))
+      (<span class="kw">by</span> grind))
+    (<span class="kw">by</span> <span class="kw">show</span> f a - k * a = f b - k * b; grind)
+  <span class="kw">exact</span> ⟨c, hac, hcb, <span class="kw">by</span> <span class="kw">rw</span> [← hk]; <span class="kw">exact</span> sub_eq_zero hc⟩</code></pre>
+</details>
+
+    <p>兩段東西講的是<strong>同一件事</strong>：數學版給你直覺與動機，
+    Lean 版給你一個「沒有例外」保證——那個保證來自機器逐字檢查過每一個推理步驟。</p>
+
+    <div class="box note">
+      <div class="hd">你不需要會 Lean</div>
+      <p>所有 Lean 區塊都是<strong>選讀</strong>。讀數學時直接跳過完全沒有損失。
+      如果你想看看「同一個定理，兩種語言長什麼樣子」，那就是這些區塊存在的理由。</p>
+    </div>
+
+    <h3>整個函式庫的骨架</h3>
+    <p>底下這是 <code>Minilib.Calculus</code> 這個「匯入檔」的內容——
+    它本身沒有定理，只是把四個模組接在一起：</p>
+
+    <details class="lean">
+<summary>對照：微積分層的四個模組<span class="src">Minilib/Calculus.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Calculus</span>
+
+微積分層的**匯入彙總檔**（相容舊的 `<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Calculus</span>`）。
+
+| 檔案 | 內容 | 公理 |
+|<span class="cm">---|---|---|</span>
+| `<span class="bi">Minilib</span>.<span class="bi">Order</span>` | 泛型有序域、序引理、`abs`／`min`／`max` | <span class="num">0</span> |
+| `<span class="bi">Minilib</span>.<span class="bi">Real</span>` | `<span class="bi">Real</span>`、`natCast`、<span class="bi">Archimedean</span>、√<span class="num">2</span> | <span class="num">3</span> |
+| `<span class="bi">Minilib</span>.<span class="bi">Limits</span>` | ε-δ 極限、導數、連續（泛型） | <span class="num">0</span> |
+| `<span class="bi">Minilib</span>.<span class="bi">RealAnalysis</span>` | <span class="bi">EVT</span>、<span class="bi">IVT</span>、<span class="bi">Rolle</span>、<span class="bi">MVT</span>（用到完備性） | <span class="num">0</span> |
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Order</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Limits</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">RealAnalysis</span></code></pre>
+</details>
+
+    <p class="small">看不懂也沒關係。第 2 章開始，每一章都會指明它用到哪一個模組。</p>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>1.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>導數是<strong>平均變化率的極限</strong>：$f'(a) = \lim_{h\to 0}\dfrac{f(a+h)-f(a)}{h}$。</li>
+      <li>導數的幾何意義是<strong>切線斜率</strong>；切線方程是 $y - f(a) = f'(a)(x-a)$。</li>
+      <li>積分是<strong>分割求和的極限</strong>：$\int_a^b f = \lim \sum f(x_i)\Delta x_i$。</li>
+      <li>微分與積分是同一套想法的兩面：都是「先近似成直線，再取極限」。</li>
+      <li>本書路線：<strong>極限與連續 → 導數 → 中值定理 → 大定理 → 超越函數 → 級數 → 積分 → Taylor</strong>。</li>
+      <li>Lean 區塊全部可跳過；它們只是同一批定理的機器檢查版本。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="index.html"><span class="lbl">← 回到</span>本書目錄</a>
+<a class="next" href="ch02.html"><span class="lbl">第 2 章 →</span>實數：微積分的舞台</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html" class="active"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html"><span class="n">12</span>多元微積與學習地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

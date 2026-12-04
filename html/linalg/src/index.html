@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="description" content="__SUBTITLE__">
+<link rel="stylesheet" href="__CSS__">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="__JS__" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>__TITLE__</h1>
+  <span class="sub">__SUBTITLE__</span>
+  <span class="spacer"></span>
+  __NAVBUTTONS__
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>線性代數：從矩陣到特徵值</h2>
+    <p class="tagline">整個線性代數，只有一層有公理——而它其實一個公理都沒有。</p>
+    <div class="math">$$(AB)_{ij}=\sum_k A_{ik}B_{kj}
+      \qquad \det(AB)=\det A\,\det B
+      \qquad \chi_A(A)=0$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的線性代數教科書。
+  每一章先講清楚「這個結構是什麼、它的代數律是哪些、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>唯一性定理是樞紐。</strong>第 6 章證明：任何「多線性且交錯」的函數
+      都是行列式的倍數。這一個定理撐起後面所有章節。</li>
+      <li><strong>在任意交換環上工作。</strong>所以所有證明都避開除法——
+      例如交錯性用「配對消去」而不是「$2S=0\Rightarrow S=0$」。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">14 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 2 章（矩陣的代數律）、第 6 章（唯一性定理）、
+    第 8 章（逆矩陣與 Cramer 法則）、第 12 章（Cayley–Hamilton）是四個關鍵點。</p>
+    <div class="cards">
+__CARDS__
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的線性代數層。整個層的特色是
+    <strong>零公理</strong>——所有結論都是交換環代數的推論，
+    而且<strong>在任意交換環上成立</strong>（實數、複數、$\mathbb{Z}/m\mathbb{Z}$、矩陣環……）。</p>
+    <div class="math-block">$$
+    \underbrace{\text{交換環}}_{\text{Algebra}}
+    \;\longrightarrow\;
+    \underbrace{\text{矩陣的代數律}}_{\text{Matrix}}
+    \;\longrightarrow\;
+    \underbrace{\text{一般行列式}}_{\text{Det：Laplace 展開・逐列線性・交錯}}
+    \;\longrightarrow\;
+    \underbrace{\text{唯一性定理・乘法性}}_{\text{DetMul}}
+    \;\longrightarrow\;
+    \underbrace{\text{伴隨矩陣・反矩陣}}_{\text{Adjugate}}
+    $$</div>
+    <p>第 11～12 章是全書的高潮：<strong>特徵多項式</strong>與
+    <strong>Cayley–Hamilton 定理</strong> $\chi_A(A)=0$。
+    證明用到「逐係數比較 + 伸縮和」這個漂亮技巧——
+    把無窮的冪級數壓縮成有限的和。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Matrix.lean</code>、
+    <code>Det.lean</code>、<code>DetMul.lean</code>、<code>Adjugate.lean</code>、
+    <code>CayleyHamilton.lean</code>、<code>CharPoly.lean</code>、
+    <code>Eigen.lean</code>、<code>InnerProduct.lean</code>、
+    <code>VectorNorm.lean</code>、<code>VectorCalculus.lean</code>、
+    <code>Polynomial.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist">__CHAPLIST__</nav>
+  __OTHERBOOKS__
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章　環同態與理想 — 代數學：從運算律到群論</title>
+<meta name="description" content="環同態、理想、域上只有平凡理想">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 9 章　環同態與理想</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch09.html">第 9 章</a>
+  <a class="btn" href="ch08.html">← 上章</a>
+  <a class="btn" href="ch10.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>9.1 環同態 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">比群同態更嚴格：連加法都要保持。</p>
+
+    <div class="box def">
+      <div class="hd">定義（環同態）</div>
+      <p>$\varphi : R \to S$ 是環同態，若</p>
+      <div class="math-block">$$\varphi(a+b) = \varphi(a)+\varphi(b), \qquad
+      \varphi(a\cdot b) = \varphi(a)\cdot\varphi(b), \qquad \varphi(1) = 1.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：環同態的定義<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsRingHom</span> (f : <span class="bi">R</span> → <span class="bi">S</span>) : Prop :=
+  (∀ a b, f (a + b) = f a + f b) ∧ (∀ a b, f (a * b) = f a * f b) ∧ f <span class="num">1</span> = <span class="num">1</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\varphi(0) = 0$、$\varphi(-a) = -\varphi(a)$、$\varphi(a-b) = \varphi(a)-\varphi(b)$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">注意：這裡要求 $\varphi(1)=1$</div>
+      <p>有些教科書允許「$\varphi(1)$ 可能是 $0$」（那時是<b>非單</b>同態）。
+      本庫要求 $\varphi(1)=1$，所以<strong>零同態只有一個</strong>：
+      $f \equiv 0$ 在 $S$ 不是零環時不滿足 $\varphi(1)=1$。</p>
+      <p>好處是：$\varphi(1)=1$ 保證同態<strong>不會把整個環壓成零</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 核 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（環同態的核）</div>
+      <p>$\ker\varphi = \{\,a \in R \mid \varphi(a) = 0\,\}$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：環同態的核<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">ker</span> (f : <span class="bi">R</span> → <span class="bi">S</span>) : <span class="bi">Set</span> <span class="bi">R</span> := <span class="kw">fun</span> a =&gt; f a = <span class="num">0</span></code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\varphi$ 是單射 $\;\Longleftrightarrow\; \ker\varphi = \{0\}$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">和群的情形完全平行</div>
+      <p>第 6 章：群同態單射 $\iff$ 核是 $\{1\}$。
+      現在：環同態單射 $\iff$ 核是 $\{0\}$。</p>
+      <p>「$1$」換成「$0$」而已。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 理想 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">環裡的「子群」，但要用乘法吸收。</p>
+
+    <div class="box def">
+      <div class="hd">定義（理想）</div>
+      <p>$I \subseteq A$ 是理想，若：</p>
+      <ol style="margin:.3rem 0 0">
+        <li>$0 \in I$；</li>
+        <li>$a, b \in I \Rightarrow a + b \in I$；</li>
+        <li>$r \in A$、$a \in I \Rightarrow r\cdot a \in I$。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照：理想的定義<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsIdeal</span> (<span class="bi">I</span> : <span class="bi">Set</span> <span class="bi">A</span>) : Prop :=
+  (<span class="num">0</span> : <span class="bi">A</span>) ∈ <span class="bi">I</span> ∧ (∀ a b, a ∈ <span class="bi">I</span> → b ∈ <span class="bi">I</span> → a + b ∈ <span class="bi">I</span>) ∧ (∀ r a, a ∈ <span class="bi">I</span> → r * a ∈ <span class="bi">I</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">理想 vs 子群</div>
+      <p>理想比子群<strong>多一條</strong>要求：被<strong>外面</strong>的元素乘還是在裡面。</p>
+      <p>這一條正是「可以在裡面做除法」的來源：
+      理想 $I$ 裡的每個元素都能被 $I$ 的元素整除——
+      這在數論裡就是「整除」的定義。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $\varphi : A \to B$ 是環同態，則 $\ker\varphi$ 是 $A$ 的理想。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：核是理想<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ker_isIdeal</span> {f : <span class="bi">A</span> → <span class="bi">B</span>} (hf : <span class="bi">IsRingHom</span> f) : <span class="bi">IsIdeal</span> (<span class="bi">ker</span> f) := <span class="kw">by</span></code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">最重要的一族理想</div>
+      <p>$(a) = \{\,r\cdot a \mid r \in A\,\}$——由單個元素 $a$ 生成的<strong>主理想</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：主理想的定義<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">span</span> (a : <span class="bi">A</span>) : <span class="bi">Set</span> <span class="bi">A</span> := <span class="kw">fun</span> x =&gt; ∃ r, x = r * a</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「主理想」在數論裡就是「倍數集合」</div>
+      <p>在 $\mathbb{Z}$ 裡，$(a) = a\mathbb{Z} = \{\,a\cdot r \mid r\in\mathbb{Z}\,\}$
+      就是「$a$ 的所有倍數」。</p>
+      <p>所以「$a$ 整除 $b$」可以寫成 $b \in (a)$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 域上只有平凡理想 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">域是「沒有中間構造」的環。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $F$ 是域且 $I$ 是 $F$ 的理想，則 $I = \{0\}$ 或 $I = F$。</p>
+    </div>
+
+    <p>證明的 idea：若 $I$ 有非零元素 $a$，則 $a$ 可逆。
+    由 $a \in I$ 與理想的吸收性，$a^{-1}\cdot a = 1 \in I$。
+    再由 $1 \in I$，任何 $x$ 都滿足 $x\cdot 1 = x \in I$，所以 $I = F$。</p>
+
+    <details class="lean">
+<summary>對照：含 1 的理想就是整個環<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ideal_eq_univ</span> {<span class="bi">I</span> : <span class="bi">Set</span> <span class="bi">A</span>} (hI : <span class="bi">IsIdeal</span> <span class="bi">I</span>) (h1 : (<span class="num">1</span> : <span class="bi">A</span>) ∈ <span class="bi">I</span>) (a : <span class="bi">A</span>) : a ∈ <span class="bi">I</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h := hI.right.right a <span class="num">1</span> h1
+  rwa [<span class="bi">Ring</span>.mul_one] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：域上的理想只能是平凡的<span class="src">Minilib/RingHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">field_ideal</span> {<span class="bi">I</span> : <span class="bi">Set</span> <span class="bi">F</span>} (hI : <span class="bi">IsIdeal</span> <span class="bi">I</span>) {a : <span class="bi">F</span>} (ha : a ∈ <span class="bi">I</span>) (hne : a ≠ <span class="num">0</span>) (x : <span class="bi">F</span>) :
+    x ∈ <span class="bi">I</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">ideal_eq_univ</span> hI _ x
+  <span class="kw">have</span> h := hI.right.right (<span class="bi">Field</span>.inv a) a ha
+  rwa [<span class="bi">CommRing</span>.mul_comm, <span class="bi">Field</span>.mul_inv_cancel a hne] <span class="kw">at</span> h</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理的深意</div>
+      <p>它說明域是「<strong>簡單</strong>」的：沒有中間層。
+      對照 $\mathbb{Z}$：$(2)$ 是真理想，$(2) \subsetneq \mathbb{Z}$。</p>
+      <p>而在 $\mathbb{Z}/6\mathbb{Z}$ 裡，因為 $6 = 2\cdot 3$，
+      $(2) = \{0,2,4\}$ 是真理想——<strong>但</strong> $\mathbb{Z}/6\mathbb{Z}$ 不是域。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>環同態要保持加法、乘法，並且 $\varphi(1)=1$。</li>
+      <li>核是 $\{a \mid \varphi(a)=0\}$；單射 $\iff$ 核 $=\{0\}$。</li>
+      <li><strong>理想</strong>：加法子群 + 對外的乘法吸收；主理想 $(a) = \{ra\}$ 就是「倍數集合」。</li>
+      <li><strong>域上只有平凡理想</strong>——域沒有中間層。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch08.html"><span class="lbl">← 第 8 章</span>正規子群與商群</a>
+<a class="next" href="ch10.html"><span class="lbl">第 10 章 →</span>多項式與因式定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html" class="active"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

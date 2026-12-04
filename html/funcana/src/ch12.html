@@ -1,0 +1,242 @@
+<section class="sec" id="s1">
+  <h2>12.1 偏微分方程的弱解與變分法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「求一個解」換成「最小化一個能量」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（能量泛函）</div>
+      <p>對邊界條件 $u|_{\partial\Omega}=0$ 的函數 $u$，定義</p>
+      <div class="math-block">$$E[u]=\frac12\int_\Omega|\nabla u|^2\,dx-\int_\Omega fu\,dx.$$</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（變分原理）</div>
+      <p>$u$ 是 $E$ 的臨界點 $\iff$ $u$ 滿足弱形式</p>
+      <div class="math-block">$$\int_\Omega\nabla u\cdot\nabla v\,dx=\int_\Omega fv\,dx
+      \qquad\forall v\in H_0^1(\Omega).$$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼變分法是「對」的框架</div>
+      <p>弱形式只要求 $u\in H_0^1$（平方可積的梯度），<strong>不要求</strong>二階導數存在。</p>
+      <p>這讓拉普拉斯方程的解在任意域上都存在（唯一性由 Lax–Milgram 給出，
+      它正是第 6 章開映射定理的應用）。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">泛函的導數</div>
+      <p>Hilbert 空間上的泛函 $E:H\to\mathbb{R}$ 可微，若存在 $E'(u)\in H$ 使</p>
+      <div class="math-block">$$E(u+h)=E(u)+\langle E'(u),h\rangle+o(\|h\|).$$</div>
+      <p>對上式的 $E$，$$E'(u)=-\Delta u-f$$（在弱意义下）。</p>
+    </div>
+
+    {{lean:c12_hasgrad}}
+
+    {{lean:c12_grad_mul}}
+
+    {{lean:c12_hasdiv}}
+
+    {{lean:c12_hascurl}}
+
+    <div class="box note">
+      <div class="hd">向量微積分的恆等式</div>
+      <p>在適當光滑性下：</p>
+      <div class="math-block">$$\nabla\times\nabla f=0,\qquad \nabla\cdot(\nabla\times F)=0.$$</div>
+      <p>第一個說明「梯度是無旋的」——這是 $\Delta=\nabla\cdot\nabla$ 能被寫成
+      <strong>自伴</strong>算子的原因。</p>
+    </div>
+
+    {{lean:c12_curl_grad}}
+
+    <div class="box note">
+      <div class="hd">$-\Delta$ 是自伴正算子</div>
+      <p>在 $L^2(\Omega)$ 上，$A=-\Delta$ 滿足 $\langle Au,v\rangle=\langle u,Av\rangle$
+      （分部積分，邊界項為零）且 $\langle Au,u\rangle=\|\nabla u\|^2\ge0$。</p>
+      <p>於是 $A$ 有平方根 $A^{1/2}$——這正是能量 $\frac12\|\nabla u\|^2$
+      能在泛函分析語言裡被寫成 $\frac12\langle A^{1/2}u,A^{1/2}u\rangle$ 的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>12.2 量子力學的數學語言 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「態」是向量，「可觀測量」是自伴算子。</p>
+
+    <div class="box def">
+      <div class="hd">定義（量子力學的字典）</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>態空間</strong>：Hilbert 空間 $\mathcal{H}$。</li>
+        <li><strong>態</strong>：$\|\psi\|=1$ 的向量（純態）。</li>
+        <li><strong>可觀測量</strong>：自伴算子 $A$。</li>
+        <li><strong>測量值</strong>：$A$ 的譜 $\sigma(A)$。</li>
+        <li><strong>期望值</strong>：$\langle\psi,A\psi\rangle$。</li>
+        <li><strong>演化的時間</strong>：酉群 $U(t)=e^{-itH/\hbar}$。</li>
+      </ul>
+    </div>
+
+    {{lean:c12_boundedlinear}}
+
+    <div class="box note">
+      <div class="hd">為什麼可觀測量必須自伴</div>
+      <p>自伴保證期望值 $\langle\psi,A\psi\rangle$ 是<strong>實數</strong>——量測結果必須是實的。</p>
+      <p>更深刻的理由：自伴算子的譜是實數，而物理上所有可觀測量的值都必須是實數。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">不確定性原理是 Cauchy–Schwarz</div>
+      <p>位置算子 $Q$ 與動量算子 $P=-i\hbar\nabla$ 滿足</p>
+      <div class="math-block">$$[Q,P]=i\hbar.$$</div>
+      <p>由此得到 Robertson 不確定性關係：</p>
+      <div class="math-block">$$\Delta Q\cdot\Delta P\ge\frac{\hbar}{2}.$$</div>
+      <p>證明只用兩行：對任意 $u\in\mathcal H$，
+      $0\le\|\big(Q-\langle Q\rangle\big)u\|^2$ 與其對偶式，
+      再用 Cauchy–Schwarz——<strong>第 7 章的定理</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">有限維的對照</div>
+      <p>有限維量子力學裡，Hilbert 空間就是 $\mathbb{C}^n$，自伴算子就是 Hermite 矩陣，
+      譜就是特徵值。這是本庫已形式化的部分。</p>
+    </div>
+
+    {{lean:c12_exists_eigenvalue}}
+
+    {{lean:c12_not_invertible_eigen}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>12.3 訊號處理、濾波與小波 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把「頻率」當成第一等的座標。</p>
+
+    <div class="box note">
+      <div class="hd">濾波 = 頻域乘法</div>
+      <p>在時域，濾波器是卷積 $y=h*f$；在頻域，它只是<strong>逐點相乘</strong>：</p>
+      <div class="math-block">$$\hat y(\xi)=\hat h(\xi)\hat f(\xi).$$</div>
+      <p>所以設計濾波器 = 設計頻域乘積因子 $\hat h$。這是 Fourier 理論最直接的工業應用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">窗函數 = Fejér 平均</div>
+      <p>截斷訊號（加矩形窗）會產生吉布斯現象；Fejér 平均（第 10 章）
+      或平滑窗（如高斯窗、Hann 窗）能抑制它。</p>
+      <p>這就是「視窗化」的數學根據：窗函數在頻域對應<strong>捲積</strong>，
+      而非負窗的頻譜有助於控制振盪。</p>
+    </div>
+
+    {{lean:c10_fejer_nonneg}}
+
+    <div class="box note">
+      <div class="hd">小波：固定窗 vs. 可變窗</div>
+      <p>傅立葉分析用固定解析度的窗，只適合<strong>平移不變</strong>的訊號（音樂、影像）。</p>
+      <p>小波改用同時在時域與頻域<strong>局部化</strong>的基：短窗高頻、
+      長窗低頻。它是 $L^2$ 上的另一組標準正交系——</p>
+      <div class="math-block">$$\psi_{a,b}(x)=a^{-1/2}\psi\!\left(\frac{x-b}{a}\right).$$</div>
+      <p>「小波」在數學上就是 <strong>$L^2$ 上的一組標準正交基</strong>，
+      只要求它能同時分辨位置與尺度。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「過完备」的代價</div>
+      <p>傅立葉基是<strong>過完备</strong>的：它不是 $L^2$ 的基底，
+      但 Parseval 給出等距映射 $\mathcal{F}:L^2\to L^2$。</p>
+      <p>小波基是<strong>恰完备</strong>的（每個 $f$ 有唯一展開），
+      但展開的數學處理更麻煩。</p>
+      <p>這個取捨在第 8 章已經出現：Parseval 恆等式正是「過完备」的等價條件。</p>
+    </div>
+
+    {{lean:c8_parseval_iff}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>12.4 收斂定理：整本書的技術核心 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">前面各章的工具，最後都匯入三條收斂定理。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（單調收斂定理 MCT）</div>
+      <p>若 $0\le F_j\uparrow f$ 且 $\int F_j$ 有界，則 $f$ 可測、可積，且
+      $\int F_j\to\int f$。</p>
+    </div>
+
+    {{lean:c12_mct}}
+
+    <div class="box thm">
+      <div class="hd">定理（控制收斂定理 DCT）</div>
+      <p>若 $0\le F_n\le g$、$g$ 可積、$F_n\to f$ 逐點，則
+      $\int F_n\to\int f$。</p>
+    </div>
+
+    {{lean:c12_dct}}
+
+    <div class="box thm">
+      <div class="hd">定理（Hölder 不等式）</div>
+      <p>若 $\frac1p+\frac1q=1$，則 $\sum a_kb_k\le\big(\sum a_k^p\big)^{1/p}\big(\sum b_k^q\big)^{1/q}$。</p>
+    </div>
+
+    {{lean:c12_holder}}
+
+    <div class="box note">
+      <div class="hd">三條定理的分工</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>MCT</strong>：不要求收斂速度，但要求單調——用來「脫掉」極限。</li>
+        <li><strong>DCT</strong>：要求有可積的控制函數 $g$——用來交換極限與積分。</li>
+        <li><strong>Hölder</strong>：$p=2$ 就是 Cauchy–Schwarz，$p=\infty$ 給出 $\sup$ 估計。</li>
+      </ul>
+    </div>
+
+    {{lean:c12_integral_mono}}
+
+    {{lean:c12_integral_approx}}
+
+    <div class="box note">
+      <div class="hd">為什麼 Fourier 收斂要用它們</div>
+      <p>第 10 章要從「傅立葉係數是投影」走到「級數逼近 $f$」，需要控制
+      $\|f-S_n\|_2\to0$。這類估計在本質上就是 DCT + Hölder 的聯手。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>12.5 全書的地圖 <span class="tag">整理</span></h2>
+  <div class="body">
+    <p class="lead">一條線：從「集合」到「頻譜」。</p>
+
+    <div class="math-block">$$
+    \underbrace{\sigma\text{-代數與測度}}_{\text{第 2 章}}
+    \longrightarrow
+    \underbrace{L^p\text{ 空間}}_{\text{第 3 章}}
+    \longrightarrow
+    \underbrace{\text{Banach 空間}}_{\text{第 4 章}}
+    \longrightarrow
+    \underbrace{\text{泛函與對偶}}_{\text{第 5 章}}
+    \longrightarrow
+    \underbrace{\text{三大定理}}_{\text{第 6 章}}
+    \longrightarrow
+    \underbrace{\text{Hilbert 空間}}_{\text{第 7、8 章}}
+    \longrightarrow
+    \underbrace{\text{傅立葉分析}}_{\text{第 10、11 章}}
+    $$</div>
+
+    <ul>
+      <li><strong>第一部的貢獻</strong>：給出「哪些函數可以被積分、哪些集合可以被量」。</li>
+      <li><strong>第二部的貢獻</strong>：給出「極限、連續、完备」的語言與三大定理。</li>
+      <li><strong>第三部的貢獻</strong>：給回「垂直、角度、投影」，並讓對偶空間回到自身。</li>
+      <li><strong>第四部的貢獻</strong>：把抽象理論落到「頻率」這個可測、可畫、可算的座標上。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">本庫的邊界</div>
+      <p>已經形式化的：測度與 Lebesgue 積分、$L^p$ 的核心機制、賦範與 Banach 空間、
+      線性泛函、對偶空間、Riesz 表示定理、正交投影、Bessel 與 Parseval、
+      傅立葉級數的 Bessel 不等式、Baire 與三大定理、向量微積分 basics。</p>
+      <p><strong>還沒有的</strong>：伴隨算子、譜理論、傅立葉轉換、分布理論、
+      $L^p$ 的完整理論、Sobolev 空間。</p>
+      <p>這張清單本身就是一張<strong>研究路線圖</strong>——每一項都是
+      「已經有 ingredients、只差整合」的狀態。</p>
+    </div>
+  </div>
+</section>

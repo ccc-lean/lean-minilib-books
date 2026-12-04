@@ -1,0 +1,158 @@
+<section class="sec" id="s1">
+  <h2>5.1 泛函與算子 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「量測器」與「變換器」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（有界線性算子）</div>
+      <p>$T:V\to W$ 線性且存在常數 $C\ge0$ 使</p>
+      <div class="math-block">$$\|Tv\|\le C\,\|v\|\qquad\text{對所有 }v.$$</div>
+    </div>
+
+    {{lean:c5_boundedlinear}}
+
+    <div class="box note">
+      <div class="hd">線性泛函是算子的特例</div>
+      <p><strong>線性泛函</strong>是值域在 $\mathbb{R}$ 的算子：$f:V\to\mathbb{R}$。</p>
+      <p>「泛函 vs 算子」的差別只是<strong>值域</strong>：
+      泛函是「量測器」（把向量變成一個數），算子是「變換器」（把向量變成向量）。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（線性性的推論）</div>
+      <p>線性算子對差也線性：$T(u-v)=T(u)-T(v)$。</p>
+    </div>
+
+    {{lean:c5_bl_map_sub}}
+
+    <div class="box thm">
+      <div class="hd">定理（有界 $\Rightarrow$ Lipschitz）</div>
+      <p>$$\|Tu-Tv\|\le C\,\|u-v\|.$$</p>
+      <p>所以有界線性算子自動是<strong>連續</strong>的。</p>
+    </div>
+
+    {{lean:c5_bl_lipschitz}}
+
+    <div class="box thm">
+      <div class="hd">定理（合成）</div>
+      <p>若 $T:V\to W$ 有界（界 $C$）、$S:W\to X$ 有界（界 $D$），
+      則 $S\circ T$ 有界，界為 $DC$。</p>
+    </div>
+
+    {{lean:c5_bl_comp}}
+
+    <div class="box note">
+      <div class="hd">「有界」的兩種刻劃</div>
+      <p>在有限維，$\|T\|=\max_i\|Tv_i\|$——但這<strong>只對有限維成立</strong>。</p>
+      <p>在無限維，正確的刻劃是</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（算子範數）</div>
+      <p>$$\|T\|=\inf\bigl\{C\ge0:\|Tv\|\le C\|v\|\ \forall v\bigr\}.$$</p>
+    </div>
+
+    {{lean:c5_isbound}}
+
+    {{lean:c5_opnorm}}
+
+    {{lean:c5_opnorm_le}}
+
+    {{lean:c5_opnorm_nonneg}}
+
+    {{lean:c5_bound_opnorm}}
+
+    <div class="box note">
+      <div class="hd">為什麼「$\inf$」的定義需要小心</div>
+      <p>$\|T\|$ 是「所有可行界的下確界」。這個下確界本身也可行——
+      所以 $\|Tv\|\le\|T\|\|v\|$。</p>
+      <p>本庫的定義寫成 $-\text{choose}(\dots)$（取負是為了讓 <code>opNorm</code> 非負），
+      這是「用選擇公理把下確界做出來」的標準手法。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>5.2 有界線性算子空間的完備性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（有界線性算子構成 Banach 空間）</div>
+      <p>若 $W$ 完備，且 $T_n$ 是一致 Cauchy 的有界線性算子序列，
+      則存在有界線性算子 $S$ 使 $T_n\to S$（一致收斂）。</p>
+    </div>
+
+    {{lean:c5_bl_complete}}
+
+    <div class="box thm">
+      <div class="hd">定理（極限與運算可交換）</div>
+      <p>在賦範空間中，若 $u_n\to u$、$v_n\to v$ 則 $u_n+v_n\to u+v$；
+      若 $c$ 固定則 $c\cdot u_n\to c\cdot u$。</p>
+    </div>
+
+    {{lean:c5_tendsto_add}}
+
+    {{lean:c5_tendsto_smul}}
+
+    <div class="box note">
+      <div class="hd">這個定理的深意</div>
+      <p>它說明<strong>算子世界</strong>本身是一個 Banach 空間。</p>
+      <p>於是「算子序列的極限」是有意義的——這是第 6 章「三大定理」的舞台，
+      也是第 9 章「算子的譜」得以存在的理由。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>5.3 對偶空間與 Riesz 表示定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（對偶空間）</div>
+      <p>$$X^*=\{\text{$V\to\mathbb{R}$ 的連續線性泛函}\}.$$</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（閉線性子空間）</div>
+      <p>$N\subseteq V$ 是<strong>閉線性子空間</strong>若它是線性子空間且（序列意義下）閉。</p>
+    </div>
+
+    {{lean:c5_subsp}}
+
+    <div class="box thm">
+      <div class="hd">定理（正交投影的兩個性質）</div>
+      <p>若 $y$ 是 $x$ 在 $N$ 中的最近點，則 $x-y$ 與 $N$ <strong>正交</strong>。</p>
+    </div>
+
+    {{lean:c5_proj_orth}}
+
+    {{lean:c5_projection}}
+
+    <div class="box thm">
+      <div class="hd">定理（Riesz 表示定理）</div>
+      <p>若 $V$ 是完備內積空間，則每個連續線性泛函 $f:V\to\mathbb{R}$ 都形如</p>
+      <div class="math-block">$$f(v)=\langle v,z\rangle$$</div>
+      <p>對某個唯一的 $z\in V$。</p>
+    </div>
+
+    {{lean:c5_riesz}}
+
+    <div class="box note">
+      <div class="hd">Riesz 表示定理為什麼是全書的高峰之一</div>
+      <p>它說：<strong>在 Hilbert 空間裡，每個連續線性泛函都是「一次內積」</strong>。</p>
+      <p>於是「函數」與「向量」在 Hilbert 空間中<strong>是同一件事</strong>——
+      對偶空間 $V^*$ 與 $V$ 本身<strong>同構</strong>。</p>
+      <p>第 8 章會給出完整的證明。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>5.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>有界線性算子</strong>：$\|Tv\|\le C\|v\|$；有界 $\Rightarrow$ Lipschitz。</li>
+      <li><strong>算子範數</strong> $\inf\{C:\|Tv\|\le C\|v\|\}$——有限維公式在無限維失效。</li>
+      <li>有界線性算子構成 <strong>Banach 空間</strong>。</li>
+      <li><strong>對偶空間</strong> $X^*$；<strong>Riesz 表示定理</strong>：$f(v)=\langle v,z\rangle$。</li>
+    </ul>
+  </div>
+</section>

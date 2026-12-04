@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 章　任意列展開與伴隨矩陣 — 線性代數：從矩陣到特徵值</title>
+<meta name="description" content="Laplace 展開推廣、A·adj A = det(A) I">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">線性代數：從矩陣到特徵值</a></h1>
+  <span class="sub">第 7 章　任意列展開與伴隨矩陣</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch07.html">第 7 章</a>
+  <a class="btn" href="ch06.html">← 上章</a>
+  <a class="btn" href="ch08.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>7.1 把一列移到最上面 <span class="tag">工具</span></h2>
+  <div class="body">
+    <p class="lead">從「沿第 $0$ 列展開」推廣到「沿任何一列展開」。</p>
+
+    <details class="lean">
+<summary>對照：Adjugate.lean 的檔頭<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">Adjugate</span>
+
+一般行列式的**任意列 <span class="bi">Laplace</span> 展開**與**伴隨矩陣**（任意交換環）。**本層零公理**，只依賴 `<span class="bi">DetMul</span>`。
+
+- `<span class="bi">rowsUp</span> i <span class="bi">A</span>`：把第 `i` 列移到最上面（其餘列保持順序）；多線性交錯的 `<span class="bi">D</span>` 滿足
+  `<span class="bi">D</span>(<span class="bi">rowsUp</span> i <span class="bi">A</span>) = (−<span class="num">1</span>)ⁱ <span class="bi">D</span>(<span class="bi">A</span>)`（`<span class="bi">Multilinear</span>.rowsUp_eq`，`i` 次交換）。
+- **沿第 `i` 列展開**（`<span class="bi">det_laplace_row</span>`）：`det <span class="bi">A</span> = Σⱼ (−<span class="num">1</span>)^{i+j} <span class="bi">A</span>ᵢⱼ det(<span class="bi">M</span>ᵢⱼ)`，
+  `<span class="bi">M</span>ᵢⱼ = <span class="bi">minorRC</span> <span class="bi">A</span> i j` 刪去第 `i` 列、第 `j` 行。
+- **伴隨矩陣** `<span class="bi">adj</span> <span class="bi">A</span>`（`<span class="bi">adj</span> <span class="bi">A</span> i j = (−<span class="num">1</span>)^{i+j} det(<span class="bi">M</span>ⱼᵢ)`）與 **`<span class="bi">A</span> · <span class="bi">adj</span> <span class="bi">A</span> = det <span class="bi">A</span> · <span class="bi">I</span>`**（`<span class="bi">mul_adj</span>`）：
+  `(<span class="bi">A</span> · <span class="bi">adj</span> <span class="bi">A</span>)ᵢₖ` 是「第 `k` 列換成第 `i` 列」的矩陣沿第 `k` 列的展開，`i ≠ k` 時兩列相同而為 <span class="num">0</span>。
+- 域上：**`det <span class="bi">A</span> ≠ <span class="num">0</span>` ⇔ `<span class="bi">A</span>` 有右反矩陣**（`<span class="bi">exists_right_inv_iff</span>`），反矩陣是 `(det <span class="bi">A</span>)⁻¹ <span class="bi">adj</span> <span class="bi">A</span>`。
+
+沿行展開與 `<span class="bi">adj</span> <span class="bi">A</span> · <span class="bi">A</span> = det <span class="bi">A</span> · <span class="bi">I</span>` 在 `<span class="bi">Transpose</span>`（v1.<span class="num">13</span>）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">DetMul</span></code></pre>
+</details>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p><code>rowsUp i A</code>：把第 $i$ 列移到最上面，其餘列保持相對順序。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：把一列移到最上面<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">rowsUp</span> {n : Nat} (i : Fin (n + <span class="num">1</span>)) (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span> :=
+  <span class="kw">fun</span> r =&gt; <span class="bi">A</span> (Fin.<span class="kw">cases</span> i (skip i) r)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">引理（循環符號）</div>
+      <p>對多線性交錯的 $D$：</p>
+      <div class="math-block">$$D(\mathrm{rowsUp}\,i\,A) = (-1)^i\,D(A).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：循環符號 (−1)ⁱ<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">Multilinear</span>.rowsUp_eq {n : Nat} {<span class="bi">D</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span> → <span class="bi">R</span>} (hD : <span class="bi">Multilinear</span> <span class="bi">D</span>)
+    (hA : <span class="bi">Alternating</span> <span class="bi">D</span>) (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) :
+    ∀ (k : Nat) (hk : k &lt; n + <span class="num">1</span>), <span class="bi">D</span> (<span class="bi">rowsUp</span> ⟨k, hk⟩ <span class="bi">A</span>) = npow (-<span class="num">1</span> : <span class="bi">R</span>) k * <span class="bi">D</span> <span class="bi">A</span>
+  | <span class="num">0</span>, _ =&gt; <span class="kw">by</span>
+    <span class="kw">show</span> <span class="bi">D</span> _ = <span class="bi">One</span>.one * _
+    <span class="kw">rw</span> [<span class="kw">show</span> (<span class="bi">One</span>.one : <span class="bi">R</span>) = <span class="num">1</span> <span class="kw">from</span> <span class="kw">rfl</span>, <span class="bi">Ring</span>.one_mul]; congr <span class="num">1</span>; funext i
+    <span class="kw">cases</span> i using Fin.<span class="kw">cases</span> <span class="kw">with</span>
+    | zero =&gt; <span class="kw">rfl</span>
+    | succ i =&gt; <span class="kw">show</span> <span class="bi">A</span> (skip <span class="num">0</span> i) = <span class="bi">A</span> i.succ; congr <span class="num">1</span>
+  | k + <span class="num">1</span>, hk =&gt; <span class="kw">by</span>
+    <span class="kw">have</span> hsw : swapRows (<span class="bi">rowsUp</span> ⟨k + <span class="num">1</span>, hk⟩ <span class="bi">A</span>) <span class="num">0</span> ⟨k + <span class="num">1</span>, hk⟩ = <span class="bi">rowsUp</span> ⟨k, <span class="kw">by</span> <span class="kw">omega</span>⟩ <span class="bi">A</span> := <span class="kw">by</span>
+      funext i; unfold swapRows <span class="bi">rowsUp</span>
+      by_cases h0 : i = <span class="num">0</span>
+      · <span class="kw">subst</span> h0; <span class="kw">simp</span>; congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">show</span> (skip _ _).val = _; <span class="kw">rw</span> [skip_val]; <span class="kw">simp</span>
+      · by_cases h1 : i = ⟨k + <span class="num">1</span>, hk⟩
+        · <span class="kw">subst</span> h1; <span class="kw">rw</span> [ite_eq_right h0, ite_eq_left <span class="kw">rfl</span>]
+          <span class="kw">show</span> <span class="bi">A</span> ⟨k + <span class="num">1</span>, hk⟩ = <span class="bi">A</span> (skip _ _); congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">rw</span> [skip_val]; <span class="kw">simp</span>
+        · <span class="kw">rw</span> [ite_eq_right h0, ite_eq_right h1]
+          obtain ⟨i', <span class="kw">rfl</span>⟩ : ∃ i', i = Fin.succ i' := ⟨i.pred h0, (Fin.succ_pred i h0).symm⟩
+          <span class="kw">show</span> <span class="bi">A</span> (skip _ i') = <span class="bi">A</span> (skip _ i'); congr <span class="num">1</span>; <span class="kw">apply</span> Fin.ext; <span class="kw">rw</span> [skip_val, skip_val]
+          <span class="kw">have</span> : i'.val ≠ k := <span class="kw">fun</span> e =&gt; h1 (Fin.ext (<span class="kw">by</span> <span class="kw">simp</span> [e]))
+          <span class="kw">simp</span> only; split &lt;;&gt; split &lt;;&gt; <span class="kw">omega</span>
+    <span class="kw">have</span> := hD.swap hA (<span class="bi">rowsUp</span> ⟨k + <span class="num">1</span>, hk⟩ <span class="bi">A</span>) (p := <span class="num">0</span>) (q := ⟨k + <span class="num">1</span>, hk⟩)
+      (<span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">have</span> := congrArg Fin.val h; <span class="kw">simp</span> <span class="kw">at</span> <span class="kw">this</span>)
+    <span class="kw">rw</span> [hsw, <span class="bi">Multilinear</span>.rowsUp_eq hD hA <span class="bi">A</span> k (<span class="kw">by</span> <span class="kw">omega</span>)] <span class="kw">at</span> <span class="kw">this</span>
+    <span class="kw">rw</span> [npow_neg_one_succ]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼是 $(-1)^i$</div>
+      <p>把第 $i$ 列移到最上面 = 做 $i$ 次相鄰交換。</p>
+      <p>這個引理的用處：把「沿第 $i$ 列展開」<strong>歸結</strong>回「沿第 $0$ 列展開」——
+      前者是本庫已知的，後者要從中得到。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>7.2 任意列的 Laplace 展開 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box def">
+      <div class="hd">定義（子式 $M_{ij}$）</div>
+      <p>刪掉第 $i$ 列與第 $j$ 行剩下的矩陣。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：刪去第 i 列第 j 行的子式<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">minorRC</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (i j : Fin (n + <span class="num">1</span>)) : <span class="bi">Mat</span> n <span class="bi">R</span> :=
+  <span class="kw">fun</span> r c =&gt; <span class="bi">A</span> (skip i r) (skip j c)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（沿第 $i$ 列展開）</div>
+      <p>$$\det A = \sum_{j&lt;n} (-1)^{i+j}\, A_{ij}\,\det(M_{ij}).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：沿任意一列的 Laplace 展開<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_laplace_row</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) (i : Fin (n + <span class="num">1</span>)) :
+    det (n + <span class="num">1</span>) <span class="bi">A</span> = sumFin (n + <span class="num">1</span>)
+      (<span class="kw">fun</span> j =&gt; npow (-<span class="num">1</span> : <span class="bi">R</span>) i.val * npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * (<span class="bi">A</span> i j * det n (<span class="bi">minorRC</span> <span class="bi">A</span> i j))) := <span class="kw">by</span>
+  <span class="kw">have</span> e : det (n + <span class="num">1</span>) <span class="bi">A</span> = det (n + <span class="num">1</span>)
+      (updateRow <span class="bi">A</span> i (<span class="kw">fun</span> k =&gt; sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> i j * (one : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) j k))) := <span class="kw">by</span>
+    <span class="kw">rw</span> [← row_eq_sum, updateRow_self]
+  <span class="kw">rw</span> [e, (<span class="bi">det_multilinear</span> (n + <span class="num">1</span>)).sum <span class="bi">A</span> i (n + <span class="num">1</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> i j) (<span class="kw">fun</span> j =&gt; (one : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) j)]
+  <span class="kw">apply</span> sumFin_congr; <span class="kw">intro</span> j
+  <span class="kw">rw</span> [<span class="bi">det_updateRow_one</span>]; grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>把 $A$ 的第 $i$ 列<strong>移到最上面</strong>（行列式乘 $(-1)^i$），
+    然後沿第 $0$ 列展開。展開後的符號是 $(-1)^j$，但「刪掉第 $0$ 列與第 $j$ 行」
+    對應到原來的是「刪掉第 $i$ 列與第 $j$ 行」——
+    只是順序有點不同，符號修正為 $(-1)^{i+j}$。</p>
+
+    <div class="box note">
+      <div class="hd">為什麼要推廣到任意列</div>
+      <p>因為<strong>計算時要選最有利的列</strong>！</p>
+      <p>如果矩陣某一行有許多零，就沿那一行展開——每個零項直接消失，
+      剩下的項數大幅減少。這是手算行列式的標準技巧。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫把行列式的兩個性質打包</div>
+      <p>第 6 章證明了多線性與交錯性；這裡把它們直接「封裝」成兩個定理：</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：行列式是多線性的<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_multilinear</span> (n : Nat) : <span class="bi">Multilinear</span> (det (<span class="bi">R</span> := <span class="bi">R</span>) n) := det_update_row n</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：行列式是交錯的<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">det_alternating</span> (n : Nat) : <span class="bi">Alternating</span> (det (<span class="bi">R</span> := <span class="bi">R</span>) n) := det_eq_zero_of_rows_eq n</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>7.3 伴隨矩陣 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「把每個元素的餘因子轉置」得到的矩陣。</p>
+
+    <div class="box def">
+      <div class="hd">定義（伴隨矩陣）</div>
+      <p>$$(\mathrm{adj}\,A)_{ij} = (-1)^{i+j}\det(M_{ji}).$$</p>
+      <p>注意是 $M_{ji}$（<strong>轉置</strong>的餘因子）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：伴隨矩陣的定義<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">adj</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span> :=
+  <span class="kw">fun</span> i j =&gt; npow (-<span class="num">1</span> : <span class="bi">R</span>) j.val * npow (-<span class="num">1</span> : <span class="bi">R</span>) i.val * det n (<span class="bi">minorRC</span> <span class="bi">A</span> j i)</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（伴隨矩陣恆等式）</div>
+      <p>$$A\cdot\mathrm{adj}\,A = \det(A)\,I.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：A·adj A = det(A) I<span class="src">Minilib/Adjugate.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_adj</span> {n : Nat} (<span class="bi">A</span> : <span class="bi">Mat</span> (n + <span class="num">1</span>) <span class="bi">R</span>) : <span class="bi">A</span> * <span class="bi">adj</span> <span class="bi">A</span> = smul (det (n + <span class="num">1</span>) <span class="bi">A</span>) one := <span class="kw">by</span>
+  <span class="kw">apply</span> ext; <span class="kw">intro</span> i k
+  <span class="cm">-- 第 `k` 列換成第 `i` 列，沿第 `k` 列展開</span>
+  <span class="kw">have</span> hL := <span class="bi">det_laplace_row</span> (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) k
+  <span class="kw">have</span> hm : ∀ j, <span class="bi">minorRC</span> (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) k j = <span class="bi">minorRC</span> <span class="bi">A</span> k j := <span class="kw">fun</span> j =&gt; <span class="kw">by</span>
+    funext r c; <span class="kw">show</span> updateRow <span class="bi">A</span> k _ (skip k r) _ = _; <span class="kw">rw</span> [updateRow_ne <span class="bi">A</span> (skip_ne k r)]; <span class="kw">rfl</span>
+  <span class="kw">simp</span> only [hm, updateRow_same] <span class="kw">at</span> hL
+  <span class="kw">rw</span> [mul_apply]
+  <span class="kw">show</span> _ = det (n + <span class="num">1</span>) <span class="bi">A</span> * (<span class="kw">if</span> i = k <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)
+  <span class="kw">have</span> hsum : sumFin (n + <span class="num">1</span>) (<span class="kw">fun</span> j =&gt; <span class="bi">A</span> i j * <span class="bi">adj</span> <span class="bi">A</span> j k) = det (n + <span class="num">1</span>) (updateRow <span class="bi">A</span> k (<span class="bi">A</span> i)) := <span class="kw">by</span>
+    <span class="kw">rw</span> [hL]; <span class="kw">apply</span> sumFin_congr; <span class="kw">intro</span> j; <span class="kw">show</span> <span class="bi">A</span> i j * (_ * _ * _) = _; grind
+  <span class="kw">rw</span> [hsum]
+  by_cases hik : i = k
+  · <span class="kw">subst</span> hik; <span class="kw">rw</span> [updateRow_self, ite_eq_left <span class="kw">rfl</span>]; grind
+  · <span class="kw">rw</span> [ite_eq_right hik, <span class="bi">det_alternating</span> (n + <span class="num">1</span>) _ i k hik
+      (<span class="kw">by</span> <span class="kw">rw</span> [updateRow_ne <span class="bi">A</span> hik, updateRow_same])]; grind</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>看 $(A\cdot\mathrm{adj}\,A)_{ik}$。由矩陣乘法的定義，
+    它是「$A$ 的第 $i$ 列」與「$\mathrm{adj}\,A$ 的第 $k$ 列」的內積。</p>
+
+    <p>而 $\mathrm{adj}\,A$ 的第 $k$ 列的第 $j$ 項是 $(-1)^{k+j}\det(M_{jk})$——
+    這正是「把 $A$ 的第 $k$ 列換成第 $i$ 列」之後的矩陣，沿第 $k$ 列的 Laplace 展開式。</p>
+
+    <p>所以：</p>
+    <ul style="margin:.3rem 0 0">
+      <li>若 $i = k$：得到 $(-1)^{i+k}\det(M_{ki})\cdot A_{ik}$ 這一項——
+      正是 $\det(A)$ 在第 $i$ 列的展開中的第 $k$ 項；</li>
+      <li>若 $i\ne k$：矩陣的第 $i$ 列與第 $k$ 列<strong>相同</strong>，由交錯性行列式為 $0$。</li>
+    </ul>
+
+    <div class="box note">
+      <div class="hd">這個證明的漂亮之處</div>
+      <p>它把「伴隨矩陣公式」<strong>完全</strong>歸結到「Laplace 展開 + 交錯性」——
+      兩個前面已經建立的定理。</p>
+      <p>沒有任何額外的計算。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$2\times2$ 的伴隨矩陣</div>
+      <p>對 $A = \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}$：</p>
+      <div class="math-block">$$\mathrm{adj}\,A = \begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：2×2 伴隨矩陣<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">adj2</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span> := <span class="kw">fun</span> i j =&gt;
+  <span class="kw">if</span> i = <span class="num">0</span> <span class="kw">then</span> (<span class="kw">if</span> j = <span class="num">0</span> <span class="kw">then</span> <span class="bi">A</span> <span class="num">1</span> <span class="num">1</span> <span class="kw">else</span> -<span class="bi">A</span> <span class="num">0</span> <span class="num">1</span>) <span class="kw">else</span> (<span class="kw">if</span> j = <span class="num">0</span> <span class="kw">then</span> -<span class="bi">A</span> <span class="num">1</span> <span class="num">0</span> <span class="kw">else</span> <span class="bi">A</span> <span class="num">0</span> <span class="num">0</span>)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：A·adj A = det(A) I（2×2）<span class="src">Minilib/Matrix.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">mul_adj2</span> (<span class="bi">A</span> : <span class="bi">Mat</span> <span class="num">2</span> <span class="bi">R</span>) : <span class="bi">A</span> * <span class="bi">adj2</span> <span class="bi">A</span> = <span class="bi">smul</span> (<span class="bi">det2</span> <span class="bi">A</span>) <span class="bi">one</span> := <span class="kw">by</span>
+  <span class="kw">apply</span> <span class="bi">ext</span>; <span class="kw">intro</span> i j
+  <span class="kw">rw</span> [<span class="bi">mul_apply</span>, <span class="bi">sumFin_two</span>]
+  rcases <span class="bi">fin2_cases</span> i <span class="kw">with</span> <span class="kw">rfl</span> | <span class="kw">rfl</span> &lt;;&gt; rcases <span class="bi">fin2_cases</span> j <span class="kw">with</span> <span class="kw">rfl</span> | <span class="kw">rfl</span> &lt;;&gt;
+    <span class="kw">simp</span> [<span class="bi">adj2</span>, <span class="bi">det2</span>, <span class="bi">smul</span>, <span class="bi">one</span>] &lt;;&gt; grind</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>7.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><code>rowsUp</code> 把某列移到最上面，值乘 $(-1)^i$。</li>
+      <li><strong>任意列 Laplace 展開</strong>：$\det A = \sum_j (-1)^{i+j}A_{ij}\det(M_{ij})$。</li>
+      <li><strong>伴隨矩陣</strong> $\mathrm{adj}\,A_{ij} = (-1)^{i+j}\det(M_{ji})$。</li>
+      <li><strong>伴隨矩陣恆等式</strong>：$A\cdot\mathrm{adj}\,A = \det(A) I$——由展開 + 交錯性得出。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch06.html"><span class="lbl">← 第 6 章</span>唯一性定理與乘法性</a>
+<a class="next" href="ch08.html"><span class="lbl">第 8 章 →</span>逆矩陣與 Cramer 法則</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html" class="active"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,192 @@
+<section class="sec" id="s1">
+  <h2>6.1 Baire 範疇定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一個完备空間不能被 countable 個閉的、都不含開球的集合吃掉」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（序列閉、含球）</div>
+      <p>$F\subseteq V$ <strong>序列閉</strong>若 $F$ 中數列的極限仍在 $F$。</p>
+      <p>$F$ <strong>含球</strong>若存在 $c\in V$、$r>0$ 使 $B(c,r)\subseteq F$。</p>
+    </div>
+
+    {{lean:c6_seqclosed}}
+
+    {{lean:c6_hasball}}
+
+    <div class="box thm">
+      <div class="hd">定理（Baire 範疇定理）</div>
+      <p>若 $V$ 完备，$(F_n)$ 是序列閉集族，且 $V=\bigcup_nF_n$，
+      則<strong>某個</strong> $F_n$ 含球。</p>
+    </div>
+
+    {{lean:c6_baire}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：套疊球</div>
+      <p>反證：每個 $F_n$ 都不含球。於是可以逐步構造球 $B(c_0,r_0)\supseteq B(c_1,r_1)\supseteq\cdots$，
+      使得 $B(c_{n+1},r_{n+1})$ <strong>避開</strong> $F_n$，且 $r_{n+1}\le r_n/2$。</p>
+      <p>球心 $(c_n)$ 是 Cauchy 數列；由<strong>完备性</strong>它收斂到 $c$。
+      對每個 $n$，$c$ 落在所有後續球裡，所以 $c\notin F_n$——與 $V=\bigcup_nF_n$ 矛盾。</p>
+    </div>
+
+    {{lean:c6_avoid_ball}}
+
+    <div class="box warn">
+      <div class="hd">為什麼「完备性」不可省</div>
+      <p>在 $\mathbb{Q}\subset\mathbb{R}$ 裡，$\mathbb{Q}=\bigcup_{p\in\mathbb{Q}}\{p\}$，
+      每個 $\{p\}$ 都是閉的且不含球——但 $\mathbb{Q}$ 不完备。</p>
+      <p>所以 Baire 定理的真正力量是：<strong>完备性 ⇔ 非空完备度量空間不是可數個閉集的並</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 一致有界原理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">逐點有界的算子族，若參數空間完备，就有一致的界。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Banach–Steinhaus）</div>
+      <p>若 $V$ 完备，$(T_i)_{i\in I}$ 是有界線性算子族 $V\to W$，且對每個 $v$ 都有
+      $\sup_i\|T_iv\|<\infty$，則存在 $K$ 使</p>
+      <div class="math-block">$$\|T_iv\|\le K\|v\|\qquad\text{對所有 }i,v.$$</div>
+    </div>
+
+    {{lean:c6_uniform_boundedness}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：把 Baire 拿來用</div>
+      <p>令 $F_n=\{v:\forall i\,\|T_iv\|\le n\}$。每個 $F_n$ 是閉的（因為 $\|T_i\cdot\|$ 連續），
+      且由逐點有界，$V=\bigcup_nF_n$。</p>
+      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$。於是對 $\|u\|<r$：</p>
+      <div class="math-block">$$\|T_iu\|\le\|T_i(c+u)\|+\|T_ic\|\le 2N.$$</div>
+      <p>再用伸縮（把 $v$ 換成 $sv$，令 $s\to r/\|v\|$）就得到 $\|T_iv\|\le K\|v\|$。</p>
+    </div>
+
+    {{lean:c6_level_closed}}
+
+    <div class="box ex">
+      <div class="hd">例：$C[0,1]$ 上的算子族</div>
+      <p>令 $T_nf(x)=x^nf(x)$。對每個固定的 $f$，$\sup_n\|T_nf\|_\infty\le\|f\|_\infty$；
+      但 $T_n$ 的一致界是 $\sup_nx^n=1$，所以其實是相容的。</p>
+      <p>真正有趣的情形是 $T_nf(x)=\frac{d^n}{dx^n}f(x)$：每個 $f\in C[0,1]$ 未必可導——
+      這正是「逐點有界」在大多數情況下失效的例子。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 開映射定理與閉圖定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「連續的雙射，逆也連續」——在完备空間之間成立。</p>
+
+    <div class="box def">
+      <div class="hd">定義（逼近）</div>
+      <p>$$\mathrm{Approx}(T,n,w)\iff\forall\varepsilon>0\ \exists v:\ \|v\|\le n\ \land\ \|Tv-w\|<\varepsilon.$$</p>
+    </div>
+
+    {{lean:c6_approx}}
+
+    <div class="box thm">
+      <div class="hd">定理（開映射定理）</div>
+      <p>若 $V,W$ 都完备，$T:V\to W$ 有界線性且<strong>滿射</strong>，則存在 $K$ 使</p>
+      <div class="math-block">$$\forall w\ \exists v:\ Tv=w\ \land\ \|v\|\le K\|w\|.$$</div>
+    </div>
+
+    {{lean:c6_open_mapping}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：又是 Baire</div>
+      <p>令 $F_n=\{w:\mathrm{Approx}(T,n,w)\}$。這是閉集（逼近關係對 $w$ 連續），
+      且由滿射性 $W=\bigcup_nF_n$。</p>
+      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$；再把球心的貢獻減掉（$T(c+u)-T(c)=T(u)$），
+      就得到某個 $F_{2N}$ 含<strong>以 0 為中心</strong>的球。</p>
+      <p>於是每個 $w$ 都能被寫成「$T$ 的值」且原像有定量界——$T$ 是開映射。</p>
+    </div>
+
+    {{lean:c6_approx_closed}}
+
+    {{lean:c6_approx_center}}
+
+    {{lean:c6_approx_all}}
+
+    <div class="box thm">
+      <div class="hd">推論（有界逆定理）</div>
+      <p>若 $T:V\to W$ 有界線性、滿射、單射，則 $T^{-1}$ 有界。</p>
+    </div>
+
+    {{lean:c6_bounded_inverse}}
+
+    <div class="box note">
+      <div class="hd">閉圖定理：同一枚硬幣的另一面</div>
+      <p><strong>閉圖定理</strong>：若 $V,W$ 完备，$T:V\to W$ 線性且圖 $\{(v,Tv)\}$ 是閉集，
+      則 $T$ 有界。</p>
+      <p>它與開映射定理等價：把 $T$ 看成 $V\to V\times W$，
+      圖閉 $\iff$ $T$ 的像開（對某個投影而言）。</p>
+      <p>直覺：<strong>若 $v_n\to v$ 且 $Tv_n\to w$，則必有 $w=Tv$</strong>。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">有限維 vs. 無限維</div>
+      <p>在有限維，閉圖定理**不需要完备性**——因為所有集合都閉、有限維空間自動完备。</p>
+      <p>在無限維，「線性但無界」的算子到處都是，例如
+      $T:\ell^2\to\ell^2$，$(Tx)_n=n\,x_n$：它線性、有定義，但無界（且圖不閉）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 Banach 不動點定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">壓縮映射迭代出唯一的不動點——數值分析最有用的一條定理。</p>
+
+    <div class="box def">
+      <div class="hd">定義（壓縮映射與迭代）</div>
+      <p>$T:V\to V$ 是<strong>壓縮映射</strong>若存在 $0\le k<1$ 使
+      $\|Tu-Tv\|\le k\|u-v\|$。</p>
+      <p>迭代：$x_0$ 任取，$x_{n+1}=Tx_n$。</p>
+    </div>
+
+    {{lean:c6_iter}}
+
+    <div class="box thm">
+      <div class="hd">定理（Banach 不動點定理）</div>
+      <p>若 $V$ 完备，$T$ 是壓縮映射，則存在唯一的 $x$ 使 $Tx=x$，
+      且對任何 $x_0$，迭代 $x_n$ 收斂到 $x$。</p>
+    </div>
+
+    {{lean:c6_banach_fixed_point}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：相鄰項越來越近</div>
+      <p>收縮性給出 $\|x_{n+1}-x_n\|\le k^n\|x_1-x_0\|$，所以相鄰項的距離趨於 0。</p>
+      <p>再由三角不等式，$\|x_{n+j}-x_n\|\le k^n\cdot(\text{幾何級數})$，故 $(x_n)$ 是 Cauchy 數列。
+      由<strong>完备性</strong>它收斂；極限滿足 $Tx=x$（$T$ 連續）。</p>
+    </div>
+
+    {{lean:c6_dist_step}}
+
+    {{lean:c6_dist_far}}
+
+    <div class="box ex">
+      <div class="hd">例：數值解方程 $x=\cos x$</div>
+      <p>取 $T(x)=\cos x$。$|\cos u-\cos v|\le|u-v|$，但這只給 $k=1$，不夠收縮。</p>
+      <p>改用 $T(x)=(x+\cos x)/2$，則 $|T'(x)|=|1-\sin x|/2\le1/2$，且 $\cos$ 的值域 $[-1,1]\subset\mathbb{R}$ 完备，
+      所以唯一不動點存在——牛頓法能收斂到它的原因。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Baire 範疇定理</strong>：完备 ⇔ 可數閉集的並必有一個含球。</li>
+      <li><strong>一致有界原理</strong>：逐點有界 + 完备 ⇒ 一致有界。</li>
+      <li><strong>開映射定理</strong>：完备空間間的有界線性滿射是開映射；<strong>有界逆定理</strong>是其推論。</li>
+      <li><strong>閉圖定理</strong>：完备空間間，圖閉的線性算子有界。</li>
+      <li><strong>Banach 不動點定理</strong>：壓縮映射在完备空間上有唯一不動點，迭代收斂。</li>
+      <li>本章四條定理共用的引擎都是 <strong>Baire + 完备性</strong>。</li>
+    </ul>
+  </div>
+</section>

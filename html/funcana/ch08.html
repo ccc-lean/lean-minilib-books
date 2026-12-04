@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章　正交性、投影與 Parseval — 從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</title>
+<meta name="description" content="正交投影定理、Riesz 表示定理、Bessel 不等式與能量守恆">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">從測度到頻譜：泛函分析、希爾伯特空間與傅立葉理論導論</a></h1>
+  <span class="sub">第 8 章　正交性、投影與 Parseval</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch08.html">第 8 章</a>
+  <a class="btn" href="ch07.html">← 上章</a>
+  <a class="btn" href="ch09.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>8.1 正交性與正交補 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「垂直」在無限維仍然說得清。</p>
+
+    <div class="box def">
+      <div class="hd">定義（正交、正交補）</div>
+      <p>$u\perp v$ 若 $\langle u,v\rangle=0$。</p>
+      <p>$N^\perp=\{x:\langle x,n\rangle=0\ \forall n\in N\}$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（畢氏定理的推論）</div>
+      <p>若 $u\perp v$ 則 $\|u+v\|^2=\|u\|^2+\|v\|^2$；反之若等號成立則 $u\perp v$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">分解：$V=N\oplus N^\perp$</div>
+      <p>在 Hilbert 空間裡，每個 $x$ 都可<strong>唯一</strong>寫成</p>
+      <div class="math-block">$$x=y+z,\qquad y\in N,\ z\in N^\perp.$$</div>
+      <p>$y$ 稱為 $x$ 在 $N$ 上的<strong>正交投影</strong> $P_Nx$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 正交投影定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「離 $x$ 最近的點」與「垂直落腳點」是同一件事。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（最近點 ⇒ 正交）</div>
+      <p>若 $N$ 是閉線性子空間，$y$ 是 $x$ 在 $N$ 中的最近點，則 $x-y\perp N$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Riesz.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">proj_orth'</span> {<span class="bi">N</span> : <span class="bi">V</span> → Prop} (hN : <span class="bi">Subsp</span> <span class="bi">N</span>) {x y : <span class="bi">V</span>} (hy : <span class="bi">N</span> y)
+    (hmin : ∀ z, <span class="bi">N</span> z → norm (sub x y) ≤ norm (sub x z)) : ∀ k, <span class="bi">N</span> k → inner (sub x y) k = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> k hk
+  obtain ⟨a, ha⟩ : ∃ a, a = inner (sub x y) k := ⟨_, <span class="kw">rfl</span>⟩
+  obtain ⟨b, hb⟩ : ∃ b, b = inner k k := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hb0 : <span class="num">0</span> ≤ b := <span class="kw">by</span> <span class="kw">rw</span> [hb, inner_self]; <span class="kw">exact</span> sq_nonneg _
+  <span class="cm">-- 對 `t = a/(b + 1)`</span>
+  <span class="kw">have</span> hq : <span class="num">0</span> &lt; b + <span class="num">1</span> := <span class="kw">by</span> grind
+  obtain ⟨t, ht⟩ : ∃ t, t = a * inv (b + <span class="num">1</span>) := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hz := hmin (add y (smul t k)) (hN.<span class="bi">add_mem</span> _ _ hy (hN.<span class="bi">smul_mem</span> t k hk))
+  <span class="kw">rw</span> [<span class="bi">sub_add_smul</span>] <span class="kw">at</span> hz
+  <span class="kw">have</span> hsq := sq_le_sq' (norm_nonneg _) hz
+  <span class="kw">rw</span> [← inner_self, ← inner_self, <span class="bi">inner_sub_smul</span>, ← ha, ← hb] <span class="kw">at</span> hsq
+  <span class="cm">-- `2ta ≤ t²b`，代入 `t = a/(b+1)`</span>
+  <span class="kw">have</span> ib := mul_inv_cancel (b + <span class="num">1</span>) (<span class="kw">fun</span> e =&gt; hq.<span class="num">2</span> e.symm)
+  <span class="kw">have</span> e1 : t * (b + <span class="num">1</span>) = a := <span class="kw">by</span> <span class="kw">rw</span> [ht, <span class="kw">show</span> a * inv (b + <span class="num">1</span>) * (b + <span class="num">1</span>) = a * ((b + <span class="num">1</span>) * inv (b + <span class="num">1</span>)) <span class="kw">by</span> grind, ib, mul_one]
+  <span class="kw">have</span> e2 : t * t * b = t * a - t * t := <span class="kw">by</span>
+    <span class="kw">have</span> : t * t * (b + <span class="num">1</span>) = t * a := <span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">show</span> t * t * (b + <span class="num">1</span>) = t * (t * (b + <span class="num">1</span>)) <span class="kw">by</span> grind, e1]
+    grind
+  <span class="kw">have</span> h1 : t * a + t * t ≤ <span class="num">0</span> := <span class="kw">by</span> grind
+  <span class="kw">have</span> hta : <span class="num">0</span> ≤ t * a := <span class="kw">by</span>
+    <span class="kw">have</span> : t * a = t * t * (b + <span class="num">1</span>) := <span class="kw">by</span> <span class="kw">rw</span> [← e1]; grind
+    <span class="kw">rw</span> [<span class="kw">this</span>]; <span class="kw">exact</span> mul_nonneg (sq_nonneg t) (le_of_lt hq)
+  <span class="kw">have</span> htt : t * t = <span class="num">0</span> := <span class="kw">by</span> <span class="kw">have</span> := sq_nonneg t; grind
+  rcases mul_eq_zero _ _ htt <span class="kw">with</span> h | h &lt;;&gt; · <span class="kw">rw</span> [← ha, ← e1, h]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：往旁邊挪一步</div>
+      <p>若 $x-y$ 不垂直於某個 $k\in N$，則沿 $k$ 的方向挪動一小步會讓距離<strong>更短</strong>：</p>
+      <div class="math-block">$$\|x-(y+tk)\|^2=\|x-y\|^2-2t\langle x-y,k\rangle+t^2\|k\|^2.$$</div>
+      <p>取 $t=\langle x-y,k\rangle/\|k\|^2$ 就嚴格小於 $\|x-y\|^2$，矛盾。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（投影存在）</div>
+      <p>若 $V$ 完备、$N$ 是閉線性子空間，則對每個 $x\in V$ 存在 $y\in N$ 使
+      $x-y\perp N$。而且 $y$ 唯一。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Riesz.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">projection</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) {<span class="bi">N</span> : <span class="bi">V</span> → Prop} (hN : <span class="bi">Subsp</span> <span class="bi">N</span>) (x : <span class="bi">V</span>) :
+    ∃ y, <span class="bi">N</span> y ∧ ∀ k, <span class="bi">N</span> k → inner (sub x y) k = <span class="num">0</span> := <span class="kw">by</span>
+  <span class="kw">have</span> i2 := mul_inv_cancel (<span class="num">1</span> + <span class="num">1</span> : <span class="bi">Real</span>) (<span class="kw">fun</span> e =&gt; (<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) &lt; <span class="num">1</span> + <span class="num">1</span> <span class="kw">by</span> grind).<span class="num">2</span> e.symm)
+  obtain ⟨y, hy, hmin⟩ := closest_point hC ⟨zero, hN.<span class="bi">zero_mem</span>⟩ (<span class="kw">fun</span> u v hu hv =&gt;
+    ⟨smul (inv (<span class="num">1</span> + <span class="num">1</span>)) (add u v), hN.<span class="bi">smul_mem</span> _ _ (hN.<span class="bi">add_mem</span> _ _ hu hv), <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">NormedVS</span>.mul_smul, i2, <span class="bi">NormedVS</span>.one_smul]⟩)
+    hN.<span class="bi">closed</span> x
+  <span class="kw">exact</span> ⟨y, hy, <span class="bi">proj_orth'</span> hN hy hmin⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">正交投影的兩個性質</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>最近點</strong>：$P_Nx$ 是 $N$ 中離 $x$ 最近的點。</li>
+        <li><strong>正交</strong>：$x-P_Nx\perp N$。</li>
+      </ol>
+      <p>唯一性來自：若 $y_1,y_2$ 都是最近點，則 $y_1-y_2\in N$ 且
+      $y_1-y_2\perp N$，故 $\|y_1-y_2\|^2=0$。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$L^2$ 上的最佳逼近</div>
+      <p>令 $N$ = 連續函數構成的子空間（在 $L^2$ 中）。它在 $L^2$ 中<strong>不閉</strong>，
+      所以 $L^2$ 中每個函數<strong>都</strong>有一個連續最佳逼近 $g$，滿足
+      $\|f-g\|_2$ 最小且 $f-g$ 與每個連續函數正交。</p>
+      <p>但 $C[0,1]$ 配 $\int fg$ <strong>不完备</strong>，所以那裡的最近點可能不存在——
+      這把第 7 章的「完备性是唯一額外條件」說得非常具體。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 Riesz 表示定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">Hilbert 空間裡，每個連續線性泛函都是「一次內積」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（Riesz 表示定理）</div>
+      <p>若 $V$ 是完备內積空間，$f:V\to\mathbb{R}$ 是有界線性泛函，
+      則存在<strong>唯一</strong>的 $z\in V$ 使</p>
+      <div class="math-block">$$f(v)=\langle v,z\rangle\qquad\forall v\in V.$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Riesz.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">riesz</span> (hC : <span class="bi">Complete</span> <span class="bi">V</span>) {f : <span class="bi">V</span> → <span class="bi">Real</span>} {<span class="bi">C</span> : <span class="bi">Real</span>} (hadd : ∀ u v, f (add u v) = f u + f v)
+    (hsm : ∀ (c : <span class="bi">Real</span>) u, f (smul c u) = c * f u) (hb : ∀ u, abs (f u) ≤ <span class="bi">C</span> * norm u) : ∃ z, ∀ v, f v = inner v z := <span class="kw">by</span>
+  <span class="kw">have</span> fsub : ∀ u v, f (sub u v) = f u - f v := <span class="kw">fun</span> u v =&gt; <span class="kw">by</span>
+    unfold sub; <span class="kw">rw</span> [hadd, neg_eq_smul, hsm]; grind
+  <span class="kw">have</span> f0 : f zero = <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [<span class="kw">show</span> (zero : <span class="bi">V</span>) = smul <span class="num">0</span> zero <span class="kw">from</span> (smul_zero_eq zero).symm, hsm]; grind
+  rcases em (∀ v, f v = <span class="num">0</span>) <span class="kw">with</span> hz | hz
+  · <span class="kw">exact</span> ⟨zero, <span class="kw">fun</span> v =&gt; <span class="kw">by</span> <span class="kw">rw</span> [hz v, <span class="bi">inner_zero_right'</span>]⟩
+  obtain ⟨x0, hx0⟩ : ∃ x0, f x0 ≠ <span class="num">0</span> := <span class="kw">by</span>
+    rcases em (∃ x0, f x0 ≠ <span class="num">0</span>) <span class="kw">with</span> h | h
+    · <span class="kw">exact</span> h
+    · <span class="kw">exact</span> absurd (<span class="kw">fun</span> v =&gt; <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hv =&gt; h ⟨v, hv⟩) hz
+  <span class="cm">-- `ker f` 是閉子空間</span>
+  <span class="kw">have</span> hN : <span class="bi">Subsp</span> (<span class="kw">fun</span> v =&gt; f v = <span class="num">0</span>) := ⟨f0, <span class="kw">fun</span> u v hu hv =&gt; <span class="kw">by</span> <span class="kw">show</span> f _ = <span class="num">0</span>; <span class="kw">rw</span> [hadd, hu, hv]; grind,
+    <span class="kw">fun</span> c u hu =&gt; <span class="kw">by</span> <span class="kw">show</span> f _ = <span class="num">0</span>; <span class="kw">rw</span> [hsm, hu]; grind, <span class="kw">fun</span> u <span class="bi">L</span> hu hL =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> f <span class="bi">L</span> = <span class="num">0</span>
+      <span class="kw">refine</span> <span class="bi">Classical</span>.byContradiction <span class="kw">fun</span> hne =&gt; ?_
+      <span class="kw">have</span> hp : <span class="num">0</span> &lt; abs (f <span class="bi">L</span>) := abs_pos_of_ne hne
+      <span class="kw">have</span> hc : <span class="num">0</span> &lt; abs <span class="bi">C</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := <span class="bi">LinearOrderedField</span>.abs_nonneg <span class="bi">C</span>; grind
+      obtain ⟨n, hn⟩ := hL (abs (f <span class="bi">L</span>) * inv (abs <span class="bi">C</span> + <span class="num">1</span>)) (mul_pos hp (inv_pos hc))
+      <span class="kw">have</span> h1 := hn n (Nat.le_refl n)
+      <span class="kw">have</span> h2 := hb (sub (u n) <span class="bi">L</span>)
+      <span class="kw">rw</span> [fsub, hu n] <span class="kw">at</span> h2
+      <span class="kw">have</span> ic := mul_inv_cancel _ (<span class="kw">fun</span> e =&gt; hc.<span class="num">2</span> e.symm)
+      <span class="kw">have</span> m := mul_lt_mul_left h1 hc
+      <span class="kw">rw</span> [<span class="kw">show</span> (abs <span class="bi">C</span> + <span class="num">1</span>) * (abs (f <span class="bi">L</span>) * inv (abs <span class="bi">C</span> + <span class="num">1</span>)) = abs (f <span class="bi">L</span>) * ((abs <span class="bi">C</span> + <span class="num">1</span>) * inv (abs <span class="bi">C</span> + <span class="num">1</span>)) <span class="kw">by</span> grind, ic,
+        mul_one] <span class="kw">at</span> m
+      <span class="kw">have</span> := mul_le_mul_right (le_abs_self <span class="bi">C</span>) (norm_nonneg (sub (u n) <span class="bi">L</span>))
+      <span class="kw">have</span> := norm_nonneg (sub (u n) <span class="bi">L</span>)
+      <span class="kw">rw</span> [<span class="kw">show</span> (<span class="num">0</span> : <span class="bi">Real</span>) - f <span class="bi">L</span> = -f <span class="bi">L</span> <span class="kw">by</span> grind, abs_neg] <span class="kw">at</span> h2
+      grind⟩
+  obtain ⟨y, hy, horth⟩ := <span class="bi">projection</span> hC hN x0
+  obtain ⟨w, hw⟩ : ∃ w, w = sub x0 y := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hfw : f w = f x0 := <span class="kw">by</span> <span class="kw">rw</span> [hw, fsub, hy]; grind
+  <span class="kw">have</span> hww : inner w w ≠ <span class="num">0</span> := <span class="kw">fun</span> e =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [inner_self] <span class="kw">at</span> e
+    <span class="kw">have</span> : norm w = <span class="num">0</span> := <span class="kw">by</span> rcases mul_eq_zero _ _ e <span class="kw">with</span> h | h &lt;;&gt; <span class="kw">exact</span> h
+    <span class="kw">have</span> := norm_eq_zero w <span class="kw">this</span>; <span class="kw">rw</span> [<span class="kw">this</span>, f0] <span class="kw">at</span> hfw; <span class="kw">exact</span> hx0 hfw.symm
+  <span class="kw">have</span> ifw := mul_inv_cancel (f w) (<span class="kw">by</span> <span class="kw">rw</span> [hfw]; <span class="kw">exact</span> hx0)
+  <span class="kw">have</span> iww := mul_inv_cancel (inner w w) hww
+  <span class="kw">refine</span> ⟨smul (f w * inv (inner w w)) w, <span class="kw">fun</span> v =&gt; ?_⟩
+  <span class="kw">have</span> hu : f (sub v (smul (f v * inv (f w)) w)) = <span class="num">0</span> := <span class="kw">by</span>
+    <span class="kw">rw</span> [fsub, hsm, <span class="kw">show</span> f v * inv (f w) * f w = f v * (f w * inv (f w)) <span class="kw">by</span> grind, ifw]; grind
+  <span class="kw">have</span> h1 := horth _ hu
+  <span class="kw">rw</span> [← hw, inner_comm, inner_sub_left, inner_smul_left] <span class="kw">at</span> h1
+  <span class="kw">rw</span> [inner_smul_right]
+  <span class="kw">have</span> : inner v w = f v * inv (f w) * inner w w := <span class="kw">by</span> grind
+  <span class="kw">rw</span> [<span class="kw">this</span>, <span class="kw">show</span> f w * inv (inner w w) * (f v * inv (f w) * inner w w)
+    = f v * (f w * inv (f w)) * (inner w w * inv (inner w w)) <span class="kw">by</span> grind, ifw, iww]; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：先處理核，再處理商</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$\ker f$ 是閉線性子空間（$f$ 連續）。</li>
+        <li>取 $x_0$ 使 $f(x_0)\ne0$，令 $w=x_0-P_{\ker f}x_0$，則 $w\perp\ker f$ 且 $f(w)=f(x_0)\ne0$。</li>
+        <li>定義 $z=\dfrac{f(w)}{\langle w,w\rangle}\,w$，則直接計算得 $\langle v,z\rangle=f(v)$。</li>
+        <li>唯一性：若 $\langle v,z\rangle=\langle v,z'\rangle$ 對所有 $v$ 成立，取 $v=z-z'$ 得
+        $\|z-z'\|^2=0$。</li>
+      </ol>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼這是全書的高峰之一</div>
+      <p>它說明在 Hilbert 空間中，<strong>函數與向量是同一件事</strong>：
+      對偶空間 $V^*$ 與 $V$ 本身<strong>同構</strong>（共軛線性地）。</p>
+      <p>對照第 5 章：一般的 Banach 空間裡，對偶空間 $X^*$ 只是<strong>更大</strong>的空間
+      （對偶永遠是 Banach 空間）；只有當 $X$ 是 Hilbert 空間時，它才會「回到原處」。</p>
+      <p>第 11 章的 Plancherel 定理正是這個現象的應用：傅立葉轉換是 $L^2$ 上的酉算子，
+      而「酉」正是用內積語言寫下的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 標準正交系、Bessel 不等式與 Parseval <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把向量在正交方向上「量」出來，加回來。</p>
+
+    <div class="box def">
+      <div class="hd">定義（標準正交系）</div>
+      <p>$(e_i)$ 是標準正交系若 $\langle e_i,e_j\rangle=\delta_{ij}$。</p>
+      <p>對 $u\in V$，定義<strong>傅立葉係數</strong> $c_i=\langle u,e_i\rangle$，
+      以及部分和 $S_n=\sum_{i<n}c_ie_i$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Parseval.lean</span></summary>
+<pre class="lean"><code><span class="kw">noncomputable</span> <span class="kw">def</span> <span class="bi">psumV</span> (c : Nat → <span class="bi">Real</span>) (e : Nat → <span class="bi">V</span>) (n : Nat) : <span class="bi">V</span> := vsum (<span class="kw">fun</span> i =&gt; smul (c i) (e i)) n</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（Bessel 不等式）</div>
+      <p>$$\sum_{i<n}c_i^2\le\|u\|^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Parseval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bessel_h</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, inner (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) (n : Nat) :
+    partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) n ≤ norm u * norm u := <span class="kw">by</span>
+  <span class="kw">have</span> := <span class="bi">dist_sq_partial</span> e horth u n; <span class="kw">have</span> := sq_nonneg (norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))); grind</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/InnerProduct.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bessel</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, <span class="bi">inner</span> (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) (n : Nat) :
+    partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n ≤ <span class="bi">inner</span> u u := <span class="kw">by</span>
+  obtain ⟨p, hp⟩ : ∃ p, p = <span class="bi">lsum</span> (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i)) e n := ⟨_, <span class="kw">rfl</span>⟩
+  <span class="cm">-- `⟨p, eᵢ⟩ = ⟨u, eᵢ⟩`（`i &lt; n`）</span>
+  <span class="kw">have</span> hpe : ∀ i, i &lt; n → <span class="bi">inner</span> p (e i) = <span class="bi">inner</span> u (e i) := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">have</span> : (<span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * <span class="bi">inner</span> (e j) (e i)) = <span class="kw">fun</span> j =&gt; <span class="bi">inner</span> u (e j) * (<span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) := <span class="kw">by</span>
+      funext j; <span class="kw">rw</span> [horth]; by_cases h : j = i
+      · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h.symm]
+      · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="kw">fun</span> e =&gt; h e.symm)]
+    <span class="kw">rw</span> [<span class="kw">this</span>, <span class="bi">kronecker_sum</span>, ite_eq_left hi]
+  <span class="kw">have</span> hup : <span class="bi">inner</span> u p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    <span class="kw">rw</span> [<span class="bi">inner_comm</span>, hp, <span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i _ =&gt; <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">inner_comm</span>]
+  <span class="kw">have</span> hpp : <span class="bi">inner</span> p p = partialSum (<span class="kw">fun</span> i =&gt; <span class="bi">inner</span> u (e i) * <span class="bi">inner</span> u (e i)) n := <span class="kw">by</span>
+    conv =&gt; lhs; <span class="kw">rw</span> [hp]
+    <span class="kw">rw</span> [<span class="bi">inner_lsum_left</span>]
+    <span class="kw">exact</span> partialSum_congr' <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span> <span class="kw">rw</span> [← hp, <span class="bi">inner_comm</span> (e i), hpe i hi]
+  <span class="kw">have</span> h0 := <span class="bi">inner_self_nonneg</span> (<span class="bi">add</span> u (<span class="bi">smul</span> (-<span class="num">1</span>) p))
+  <span class="kw">rw</span> [<span class="bi">inner_add_left</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_add_right</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_left</span>, <span class="bi">inner_smul_right</span>,
+    <span class="bi">inner_smul_right</span>, <span class="bi">inner_comm</span> p u, hup, hpp] <span class="kw">at</span> h0
+  grind</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（距離平方公式）</div>
+      <p>$$\|u-S_n\|^2=\|u\|^2-\sum_{i<n}c_i^2.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Parseval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">dist_sq_partial</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, inner (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) (n : Nat) :
+    norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) * norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))
+      = norm u * norm u - partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) n := <span class="kw">by</span>
+  <span class="kw">rw</span> [← inner_self, ← inner_self, inner_sub_left, inner_sub_right, inner_sub_right, <span class="bi">inner_psumV_right</span>,
+    inner_comm (<span class="bi">psumV</span> _ e n) u, <span class="bi">inner_psumV_right</span>, <span class="bi">inner_psumV_right</span>]
+  <span class="cm">-- `⟨Sₙ, eᵢ⟩ = cᵢ`</span>
+  <span class="kw">have</span> hS : ∀ i, i &lt; n → inner (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n) (e i) = inner u (e i) := <span class="kw">fun</span> i hi =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [inner_comm, <span class="bi">inner_psumV_right</span>]
+    <span class="kw">rw</span> [<span class="bi">partialSum_congr'</span> (v := <span class="kw">fun</span> j =&gt; inner u (e j) * (<span class="kw">if</span> j = i <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>)) (<span class="kw">fun</span> j =&gt; <span class="kw">by</span>
+      <span class="kw">show</span> inner u (e j) * inner (e i) (e j) = _
+      <span class="kw">rw</span> [horth i j]
+      by_cases h : i = j
+      · <span class="kw">rw</span> [ite_eq_left h, ite_eq_left h.symm]
+      · <span class="kw">rw</span> [ite_eq_right h, ite_eq_right (<span class="kw">fun</span> e =&gt; h e.symm)])]
+    <span class="kw">exact</span> <span class="bi">kron_sum</span> _ i n hi
+  <span class="kw">have</span> hS' : partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n) (e i)) n
+      = partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) n := <span class="kw">by</span>
+    <span class="kw">have</span> : ∀ <span class="bi">M</span>, <span class="bi">M</span> ≤ n → partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n) (e i)) <span class="bi">M</span>
+        = partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) <span class="bi">M</span> := <span class="kw">by</span>
+      <span class="kw">intro</span> <span class="bi">M</span>; <span class="kw">induction</span> <span class="bi">M</span> <span class="kw">with</span>
+      | zero =&gt; <span class="kw">intro</span> _; <span class="kw">rfl</span>
+      | succ <span class="bi">M</span> ih =&gt;
+        <span class="kw">intro</span> hM
+        <span class="kw">show</span> partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n) (e i)) <span class="bi">M</span>
+            + inner u (e <span class="bi">M</span>) * inner (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n) (e <span class="bi">M</span>)
+          = partialSum (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) <span class="bi">M</span> + inner u (e <span class="bi">M</span>) * inner u (e <span class="bi">M</span>)
+        <span class="kw">rw</span> [ih (<span class="kw">by</span> <span class="kw">omega</span>), hS <span class="bi">M</span> (<span class="kw">by</span> <span class="kw">omega</span>)]
+    <span class="kw">exact</span> <span class="kw">this</span> n (Nat.le_refl n)
+  <span class="kw">rw</span> [hS']; grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明 idea：把 $u$ 拆成「已量到的」與「剩餘」</div>
+      <p>展開 $\|u-S_n\|^2$：交叉項 $\langle u-S_n,S_n\rangle$ 因為 $u-S_n\perp e_i$（$i<n$）而消失，
+      只剩 $\|u\|^2-\sum c_i^2$。</p>
+      <p>「剩餘垂直於所有已用方向」正是第 8.2 節的正交投影性質。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Parseval 恆等式）</div>
+      <p>$$\sum_{i<n}c_i^2\ \longrightarrow\ \|u\|^2
+      \quad\Longleftrightarrow\quad S_n\to u.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照 Lean 原始碼<span class="src">Minilib/Parseval.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">parseval_iff</span> (e : Nat → <span class="bi">V</span>) (horth : ∀ i j, inner (e i) (e j) = <span class="kw">if</span> i = j <span class="kw">then</span> <span class="num">1</span> <span class="kw">else</span> <span class="num">0</span>) (u : <span class="bi">V</span>) :
+    <span class="bi">Tendsto</span> (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e) u ↔ <span class="bi">HasSum</span> (<span class="kw">fun</span> i =&gt; inner u (e i) * inner u (e i)) (norm u * norm u) := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := h (<span class="bi">LinearOrderedField</span>.min <span class="num">1</span> ε) (lt_min zero_lt_one hε)
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> a := hN n hn
+    <span class="kw">have</span> d := <span class="bi">dist_sq_partial</span> e horth u n
+    <span class="kw">rw</span> [norm_sub_comm] <span class="kw">at</span> a
+    <span class="kw">have</span> b1 := lt_of_lt_of_le a (min_le_left _ _); <span class="kw">have</span> b2 := lt_of_lt_of_le a (min_le_right _ _)
+    <span class="kw">have</span> sq := sq_le_sq' (norm_nonneg _) (le_of_lt b1)
+    <span class="kw">have</span> := mul_le_mul_right (le_of_lt b1) (norm_nonneg (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)))
+    <span class="kw">have</span> := norm_nonneg (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))
+    generalize norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) = <span class="bi">X</span> <span class="kw">at</span> *
+    <span class="kw">have</span> := sq_nonneg <span class="bi">X</span>
+    grind [<span class="bi">LinearOrderedField</span>.abs]
+  · <span class="kw">intro</span> h ε hε
+    obtain ⟨<span class="bi">N</span>, hN⟩ := h (ε * ε) (mul_pos hε hε)
+    <span class="kw">refine</span> ⟨<span class="bi">N</span>, <span class="kw">fun</span> n hn =&gt; ?_⟩
+    <span class="kw">have</span> a := hN n hn
+    <span class="kw">have</span> d := <span class="bi">dist_sq_partial</span> e horth u n
+    <span class="kw">rw</span> [norm_sub_comm]
+    <span class="kw">have</span> hsq : norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) * norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) &lt; ε * ε := <span class="kw">by</span>
+      grind [<span class="bi">LinearOrderedField</span>.abs]
+    rcases le_total ε (norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n))) <span class="kw">with</span> h' | h'
+    · exfalso; <span class="kw">have</span> := sq_le_sq' (le_of_lt hε) h'; grind
+    · rcases em (norm (sub u (<span class="bi">psumV</span> (<span class="kw">fun</span> i =&gt; inner u (e i)) e n)) = ε) <span class="kw">with</span> e' | e'
+      · exfalso; <span class="kw">rw</span> [e'] <span class="kw">at</span> hsq; grind
+      · <span class="kw">exact</span> ⟨h', e'⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「完備正交系」的兩種說法</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>展開說法</strong>：每個 $u\in V$ 都可寫成 $u=\sum c_ie_i$。</li>
+        <li><strong>能量說法</strong>：對每個 $u$，$\sum c_i^2=\|u\|^2$。</li>
+      </ul>
+      <p>由距離平方公式，兩者<strong>完全等價</strong>——這就是 Parseval 定理的內容。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Parseval 是「能量守恆」</div>
+      <p>把 $u$ 想成能量為 $\|u\|^2$ 的狀態。$c_i^2$ 是它在方向 $e_i$ 上的能量分量。
+      Parseval 說：<strong>各方向分量之和剛好等於總能量</strong>。</p>
+      <p>第 10 章的傅立葉級數正是這個原理的具體版本：
+      $\int|f|^2=\sum_n|\hat f(n)|^2$——「時域能量 = 頻域能量」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>8.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>正交投影</strong>：最近點 ⇔ 正交落腳；存在性需完备 + 閉子空間。</li>
+      <li><strong>Riesz 表示定理</strong>：$f(v)=\langle v,z\rangle$，$z$ 唯一。</li>
+      <li><strong>Bessel 不等式</strong>：$\sum_{i<n}c_i^2\le\|u\|^2$。</li>
+      <li><strong>Parseval</strong>：$S_n\to u\iff\sum c_i^2\to\|u\|^2$——能量守恆。</li>
+      <li>Hilbert 空間的對偶 $V^*\cong V$；一般 Banach 空間則不然。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch07.html"><span class="lbl">← 第 7 章</span>內積空間與希爾伯特空間</a>
+<a class="next" href="ch09.html"><span class="lbl">第 9 章 →</span>希爾伯特空間上的算子</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>從有限到無限</a>
+<a href="ch02.html"><span class="n">02</span>σ-代數與測度空間</a>
+<a href="ch03.html"><span class="n">03</span>可測函數與 Lebesgue 積分</a>
+<a href="ch04.html"><span class="n">04</span>賦範空間與 Banach 空間</a>
+<a href="ch05.html"><span class="n">05</span>線性泛函與對偶空間</a>
+<a href="ch06.html"><span class="n">06</span>有界線性算子與三大定理</a>
+<a href="ch07.html"><span class="n">07</span>內積空間與希爾伯特空間</a>
+<a href="ch08.html" class="active"><span class="n">08</span>正交性、投影與 Parseval</a>
+<a href="ch09.html"><span class="n">09</span>希爾伯特空間上的算子</a>
+<a href="ch10.html"><span class="n">10</span>傅立葉級數</a>
+<a href="ch11.html"><span class="n">11</span>傅立葉轉換與分布</a>
+<a href="ch12.html"><span class="n">12</span>現代科學中的泛函與頻譜</a>
+<a href="appA.html"><span class="n">A</span>集合論與點集拓撲</a>
+<a href="appB.html"><span class="n">B</span>函數空間對照表</a>
+<a href="appC.html"><span class="n">C</span>習題提示與解答</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+<a href="../analysis/index.html"><span class="n">▤</span>分析學：從極限到逼近定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

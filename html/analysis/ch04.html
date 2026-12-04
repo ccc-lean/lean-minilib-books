@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　極值定理與中間值定理 — 分析學：從極限到逼近定理</title>
+<meta name="description" content="區間歸納原理、連續⇒有界、EVT、IVT">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">分析學：從極限到逼近定理</a></h1>
+  <span class="sub">第 4 章　極值定理與中間值定理</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 為什麼需要完備性 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「連續函數在閉區間上取到最大值」——這不是顯然的。</p>
+
+    <p>在 $\mathbb{Q}$ 上就<strong>不成立</strong>：
+    $f(x)=x^2$ 在 $[0,1]\cap\mathbb{Q}$ 上的上確界是 $1$，
+    但 $1\notin\mathbb{Q}$，所以取不到。</p>
+
+    <div class="box note">
+      <div class="hd">這是本庫唯一需要「完備性」的分析定理層</div>
+      <p>本庫的 <code>RealAnalysis.lean</code> 檔頭說得很清楚：
+      這是「本庫中<strong>唯一需要完備性公理</strong>的分析定理」所在的地方。</p>
+      <p>所有其他東西——極限、導數、連續性、級數的收斂判別——都<strong>零公理</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「區間歸納原理」是本層的工作馬</div>
+      <p>整層的定理都是用同一個技術證的：
+      對 $[a,b]$ 上的命題 $P$ 做<strong>區間歸納</strong>——
+      從 $P(a)$ 出發，若每個點都能「往右延伸一小段」，則 $P(b)$。</p>
+      <p>證明的核心是取<strong>上確界</strong>：令 $s=\sup\{x\in[a,b]: P(x)\}$，
+    然後在 $s$ 附近「往右延伸」。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：區間歸納原理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">interval_induction</span> {a b : <span class="bi">Real</span>} (hab : a ≤ b) (<span class="bi">P</span> : <span class="bi">Real</span> → Prop) (h0 : <span class="bi">P</span> a)
+    (hstep : ∀ s, a ≤ s → s ≤ b → ∃ δ, <span class="num">0</span> &lt; δ ∧
+      ∀ x, s - δ &lt; x → x ≤ s → a ≤ x → <span class="bi">P</span> x → ∀ t, s ≤ t → t ≤ b → t &lt; s + δ → <span class="bi">P</span> t) :
+    <span class="bi">P</span> b := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; a ≤ x ∧ x ≤ b ∧ <span class="bi">P</span> x
+  <span class="kw">have</span> haS : a ∈ <span class="bi">S</span> := ⟨le_refl a, hab, h0⟩
+  <span class="kw">have</span> hSne : ∃ x, x ∈ <span class="bi">S</span> := ⟨a, haS⟩
+  <span class="kw">have</span> hSbd : ∃ <span class="bi">B</span>, ∀ x ∈ <span class="bi">S</span>, x ≤ <span class="bi">B</span> := ⟨b, <span class="kw">fun</span> x hx =&gt; hx.right.left⟩
+  obtain ⟨s, hs⟩ := completeness <span class="bi">S</span> hSne hSbd
+  <span class="kw">have</span> hSA : a ≤ s := hs.left a haS
+  <span class="kw">have</span> hSB : s ≤ b := hs.right b (<span class="kw">fun</span> x hx =&gt; hx.right.left)
+  obtain ⟨δ, hδ, hst⟩ := hstep s hSA hSB
+  obtain ⟨x, hxS, hxlt⟩ := exists_lt_of_sup hδ hSne hSbd hs
+  <span class="kw">have</span> hext := hst x hxlt (hs.left x hxS) hxS.left hxS.right.right
+  <span class="kw">have</span> hsδ : s &lt; s + δ := lt_add_of_pos hδ
+  <span class="cm">-- `s = b`：否則 `t = min b (s + δ/2) &gt; s` 也滿足 `P`，與 `s` 為上界矛盾</span>
+  <span class="kw">have</span> hbs : b ≤ s := <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hnot =&gt; ?_
+    <span class="kw">have</span> := half_pos hδ
+    <span class="kw">have</span> := half_lt_self hδ
+    <span class="kw">have</span> hst' : s &lt; min b (s + half δ) := lt_min (lt_of_not_ge hnot) (<span class="kw">by</span> grind)
+    <span class="kw">have</span> hPt := hext _ (le_of_lt hst') (min_le_left _ _)
+      (lt_of_le_of_lt (min_le_right _ _) (<span class="kw">by</span> grind))
+    <span class="kw">have</span> := hs.left _ ⟨le_trans _ _ _ hSA (le_of_lt hst'), min_le_left _ _, hPt⟩
+    grind
+  <span class="kw">exact</span> hext b hSB (le_refl b) (lt_of_le_of_lt hbs hsδ)</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：RealAnalysis.lean 的檔頭<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="cm">/-</span>
+# <span class="bi">Minilib</span>.<span class="bi">RealAnalysis</span>
+
+實數上的大定理：本庫中**唯一需要完備性公理**的分析定理都在這裡
+（另有 `<span class="bi">Real</span>` 層的 <span class="bi">Archimedean</span> 性質與 √<span class="num">2</span>）。
+
+內容：區間歸納原理、連續 ⇒ 有界、極值定理 <span class="bi">EVT</span>、中間值定理 <span class="bi">IVT</span>、<span class="bi">Rolle</span> 定理、均值定理 <span class="bi">MVT</span>
+與其推論（導數符號決定單調、導數為零則常數）、<span class="bi">Cauchy</span> 均值定理、<span class="bi">L'H</span>ôpital 法則、二階 <span class="bi">Taylor</span> 定理、冪函數的導數、
+<span class="bi">Heine</span>–<span class="bi">Cantor</span>（閉區間上連續 ⇒ 均勻連續）、一維不動點定理、<span class="bi">Darboux</span> 定理（導函數的中間值性質）。
+-/
+
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Real</span>
+<span class="kw">import</span> <span class="bi">Minilib</span>.<span class="bi">Limits</span></code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 連續 ⇒ 有界 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，則 $f$ 在 $[a,b]$ 上有上界。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：連續 ⇒ 有上界<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">continuousOn_bddAbove</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>}
+    (hab : a ≤ b) (hcont : <span class="bi">ContinuousOn</span> f a b) :
+    ∃ <span class="bi">B</span>, ∀ x, a ≤ x → x ≤ b → f x ≤ <span class="bi">B</span> := <span class="kw">by</span>
+  obtain ⟨<span class="bi">B</span>, _, hB⟩ := <span class="bi">bound_extend</span> (f := f) (<span class="kw">fun</span> _ =&gt; True) (<span class="kw">fun</span> _ _ _ _ =&gt; trivial) hab
+    (<span class="kw">fun</span> s hsa hsb =&gt; <span class="kw">by</span>
+      obtain ⟨δ, hδ, <span class="bi">M</span>, hM⟩ := continuousAt_local_bound (hcont s hsa hsb)
+      <span class="kw">exact</span> ⟨δ, hδ, <span class="bi">M</span>, trivial, hM⟩)
+  <span class="kw">exact</span> ⟨<span class="bi">B</span>, hB⟩</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>用「有界擴張原理」：若每個點附近都有一個「好」的上界，
+    而且「好」的上界對取 $\max$ 封閉，那麼整個區間上有一個好上界。</p>
+
+    <details class="lean">
+<summary>對照：有界擴張原理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">bound_extend</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (good : <span class="bi">Real</span> → Prop)
+    (hmax : ∀ <span class="bi">B</span> <span class="bi">C</span>, good <span class="bi">B</span> → good <span class="bi">C</span> → good (max <span class="bi">B</span> <span class="bi">C</span>)) (hab : a ≤ b)
+    (hloc : ∀ s, a ≤ s → s ≤ b →
+      ∃ δ, <span class="num">0</span> &lt; δ ∧ ∃ <span class="bi">M</span>, good <span class="bi">M</span> ∧ ∀ y, abs (y - s) &lt; δ → f y ≤ <span class="bi">M</span>) :
+    ∃ <span class="bi">B</span>, good <span class="bi">B</span> ∧ ∀ y, a ≤ y → y ≤ b → f y ≤ <span class="bi">B</span> := <span class="kw">by</span>
+  <span class="kw">refine</span> <span class="bi">interval_induction</span> hab (<span class="kw">fun</span> x =&gt; ∃ <span class="bi">B</span>, good <span class="bi">B</span> ∧ ∀ y, a ≤ y → y ≤ x → f y ≤ <span class="bi">B</span>) ?_ ?_
+  · obtain ⟨δ, hδ, <span class="bi">M</span>, hgM, hM⟩ := hloc a (le_refl a) hab
+    <span class="kw">refine</span> ⟨<span class="bi">M</span>, hgM, <span class="kw">fun</span> y hay hya =&gt; ?_⟩
+    <span class="kw">rw</span> [le_antisymm y a hya hay]
+    <span class="kw">exact</span> hM a (abs_sub_self_lt hδ)
+  · <span class="kw">intro</span> s hsa hsb
+    obtain ⟨δ, hδ, <span class="bi">M</span>, hgM, hM⟩ := hloc s hsa hsb
+    <span class="kw">refine</span> ⟨half δ, half_pos hδ, <span class="kw">fun</span> x hxlt _ _ ⟨<span class="bi">Bx</span>, hgB, hBx⟩ t _ _ htlt =&gt; ?_⟩
+    <span class="kw">refine</span> ⟨max <span class="bi">Bx</span> <span class="bi">M</span>, hmax <span class="bi">Bx</span> <span class="bi">M</span> hgB hgM, <span class="kw">fun</span> y hay hyt =&gt; ?_⟩
+    <span class="kw">cases</span> le_total y x <span class="kw">with</span>
+    | inl hyx =&gt; <span class="kw">exact</span> le_trans _ _ _ (hBx y hay hyx) (le_max_left <span class="bi">Bx</span> <span class="bi">M</span>)
+    | inr hxy =&gt;
+      <span class="kw">have</span> hyd := abs_sub_lt_of_mem (lt_of_lt_of_le hxlt hxy)
+        (le_of_lt (lt_of_le_of_lt hyt htlt)) (half_lt_self hδ)
+      <span class="kw">exact</span> le_trans _ _ _ (hM y hyd) (le_max_right <span class="bi">Bx</span> <span class="bi">M</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「好」的條件是什麼</div>
+      <p>取「好」= 任何非負實數（因為 $f$ 可能負，但可以加上偏移）。
+      關鍵是：兩個好上界的 $\max$ 仍然是好上界。</p>
+      <p>然後用區間歸納原理：從 $a$ 出發，每一步往右延伸，
+      得到 $[a,b]$ 上的一個統一上界。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 極值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（極值定理 EVT）</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，則存在 $x\in[a,b]$ 使 $f(x)$ 是最大值。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：極值定理 EVT<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">EVT</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>}
+    (hab : a ≤ b) (hcont : <span class="bi">ContinuousOn</span> f a b) :
+    ∃ x, a ≤ x ∧ x ≤ b ∧ ∀ y, a ≤ y → y ≤ b → f y ≤ f x := <span class="kw">by</span>
+  obtain ⟨<span class="bi">B</span>, hB⟩ := <span class="bi">continuousOn_bddAbove</span> hab hcont
+  <span class="kw">let</span> <span class="bi">R</span> : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> v =&gt; ∃ x, a ≤ x ∧ x ≤ b ∧ v = f x
+  <span class="kw">have</span> hRne : ∃ v, v ∈ <span class="bi">R</span> := ⟨f a, a, le_refl a, hab, <span class="kw">rfl</span>⟩
+  <span class="kw">have</span> hRbd : ∃ <span class="bi">C</span>, ∀ v ∈ <span class="bi">R</span>, v ≤ <span class="bi">C</span> := ⟨<span class="bi">B</span>, <span class="kw">fun</span> v ⟨x, hax, hxb, hv⟩ =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hv]; <span class="kw">exact</span> hB x hax hxb⟩
+  obtain ⟨<span class="bi">M</span>, hM⟩ := completeness <span class="bi">R</span> hRne hRbd
+  <span class="kw">have</span> hattain : ∃ x, a ≤ x ∧ x ≤ b ∧ f x = <span class="bi">M</span> := <span class="kw">by</span>
+    <span class="kw">refine</span> by_contra <span class="kw">fun</span> hno =&gt; ?_
+    <span class="kw">have</span> hltM : ∀ x, a ≤ x → x ≤ b → f x &lt; <span class="bi">M</span> := <span class="kw">fun</span> x hax hxb =&gt;
+      ⟨hM.left (f x) ⟨x, hax, hxb, <span class="kw">rfl</span>⟩, <span class="kw">fun</span> heq =&gt; hno ⟨x, hax, hxb, heq⟩⟩
+    obtain ⟨<span class="bi">C</span>, hCM, hC⟩ := <span class="bi">bound_extend</span> (f := f) (· &lt; <span class="bi">M</span>)
+      (<span class="kw">fun</span> _ _ hB hC =&gt; max_lt hB hC) hab
+      (<span class="kw">fun</span> s hsa hsb =&gt; continuousAt_gap (hcont s hsa hsb) (hltM s hsa hsb))
+    <span class="kw">have</span> hub : ∀ v ∈ <span class="bi">R</span>, v ≤ <span class="bi">C</span> := <span class="kw">fun</span> v ⟨x, hax, hxb, hv⟩ =&gt; <span class="kw">by</span>
+      <span class="kw">rw</span> [hv]; <span class="kw">exact</span> hC x hax hxb
+    <span class="kw">exact</span> lt_irrefl <span class="bi">C</span> (lt_of_lt_of_le hCM (hM.right <span class="bi">C</span> hub))
+  obtain ⟨x, hax, hxb, hx⟩ := hattain
+  <span class="kw">exact</span> ⟨x, hax, hxb, <span class="kw">fun</span> y hay hyb =&gt; <span class="kw">by</span>
+    <span class="kw">rw</span> [hx]; <span class="kw">exact</span> hM.left (f y) ⟨y, hay, hyb, <span class="kw">rfl</span>⟩⟩</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>由有界性，$M=\sup\{f(y):y\in[a,b]\}$ 存在且有限。</li>
+      <li>取數列 $x_n$ 使 $f(x_n)\to M$（上確界的逼近性）。</li>
+      <li>若某個 $x_n$ 滿足 $f(x_n)=M$，就找到了最大值。</li>
+      <li>否則每個 $f(x_n)&lt;M$。由<strong>縫隙引理</strong>，
+      在 $x_n$ 附近 $f$ 被某個 $C_n&lt;M$ 壓住。</li>
+      <li>但 $f(x_n)\to M$ 且 $f(x_n)\le C_n$，所以 $M\le C_n&lt;M$——矛盾。</li>
+    </ol>
+
+    <div class="box thm">
+      <div class="hd">定理（最小值）</div>
+      <p>同樣地，存在 $x\in[a,b]$ 使 $f(x)$ 是最小值。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：最小值定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">EVT_min</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>}
+    (hab : a ≤ b) (hcont : <span class="bi">ContinuousOn</span> f a b) :
+    ∃ x, a ≤ x ∧ x ≤ b ∧ ∀ y, a ≤ y → y ≤ b → f x ≤ f y := <span class="kw">by</span>
+  obtain ⟨x, hax, hxb, hx⟩ := <span class="bi">EVT</span> (f := <span class="kw">fun</span> x =&gt; -f x) hab
+    (<span class="kw">fun</span> x hx hy =&gt; continuousAt_neg (hcont x hx hy))
+  <span class="kw">exact</span> ⟨x, hax, hxb, <span class="kw">fun</span> y hay hyb =&gt; <span class="kw">by</span> <span class="kw">have</span> := hx y hay hyb; grind⟩</code></pre>
+</details>
+
+    <p>（把 $-f$ 套用到 EVT 即可。）</p>
+
+    <div class="box note">
+      <div class="hd">附帶：均勻連續</div>
+      <p>第 8 章會證明「閉區間上連續 $\Rightarrow$ 均勻連續」（Heine–Cantor）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一致連續的定義<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">UniformContinuousOn</span> (f : <span class="bi">Real</span> → <span class="bi">Real</span>) (a b : <span class="bi">Real</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ x y, a ≤ x → x ≤ b → a ≤ y → y ≤ b →
+    abs (x - y) &lt; δ → abs (f x - f y) &lt; ε</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這個定理為什麼是分析學的里程碑</div>
+      <p>它把「連續」和「存在」連接起來——這是純粹代數做不到的。</p>
+      <p>而且它是<strong>上確界</strong>（一個「存在性物件」）第一次在分析中發揮作用：
+      沒有完备性，這個定理就是假的。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 中間值定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（中間值定理 IVT）</div>
+      <p>若 $f$ 在 $[a,b]$ 上連續，且 $f(a)\le c\le f(b)$，
+      則存在 $x\in[a,b]$ 使 $f(x)=c$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：中間值定理 IVT<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">IVT</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b c : <span class="bi">Real</span>}
+    (hab : a ≤ b) (hcont : <span class="bi">ContinuousOn</span> f a b)
+    (hfa : f a ≤ c) (hfc : c ≤ f b) :
+    ∃ x, a ≤ x ∧ x ≤ b ∧ f x = c := <span class="kw">by</span>
+  <span class="kw">let</span> <span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">Real</span> := <span class="kw">fun</span> x =&gt; a ≤ x ∧ x ≤ b ∧ f x ≤ c
+  <span class="kw">have</span> hSne : ∃ x, x ∈ <span class="bi">S</span> := ⟨a, le_refl a, hab, hfa⟩
+  <span class="kw">have</span> hSbd : ∃ <span class="bi">B</span>, ∀ x ∈ <span class="bi">S</span>, x ≤ <span class="bi">B</span> := ⟨b, <span class="kw">fun</span> x hx =&gt; hx.right.left⟩
+  obtain ⟨s, hs⟩ := completeness <span class="bi">S</span> hSne hSbd
+  <span class="kw">have</span> hSA : a ≤ s := hs.left a ⟨le_refl a, hab, hfa⟩
+  <span class="kw">have</span> hSB : s ≤ b := hs.right b (<span class="kw">fun</span> x hx =&gt; hx.right.left)
+  <span class="cm">-- `f s &gt; c` 不可能：`s` 左側附近有 `S` 的點 `x`（`f x ≤ c`），與連續矛盾</span>
+  <span class="kw">have</span> hfsle : f s ≤ c := <span class="kw">by</span>
+    <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hcfs =&gt; ?_
+    obtain ⟨δ, hδ, hc⟩ := hcont s hSA hSB (f s - c) (sub_pos hcfs)
+    obtain ⟨x, hxS, hxlt⟩ := exists_lt_of_sup hδ hSne hSbd hs
+    <span class="kw">have</span> hfx : f x ≤ c := hxS.right.right
+    <span class="kw">have</span> := hs.left x hxS
+    <span class="kw">have</span> hxne : x ≠ s := <span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h] <span class="kw">at</span> hfx; <span class="kw">exact</span> lt_irrefl _ (lt_of_lt_of_le hcfs hfx)
+    <span class="kw">have</span> := hc x hxne (<span class="kw">by</span> <span class="kw">show</span> abs (x - s) &lt; δ; grind [abs])
+    grind [abs]
+  <span class="cm">-- `f s &lt; c` 不可能：`s &lt; b`，右側的 `s + δ/2` 仍在 `S` 裡</span>
+  <span class="kw">have</span> hcfsle : c ≤ f s := <span class="kw">by</span>
+    <span class="kw">refine</span> le_of_not_lt <span class="kw">fun</span> hfsc =&gt; ?_
+    obtain ⟨δ, hδ, hc⟩ := hcont s hSA hSB (c - f s) (sub_pos hfsc)
+    <span class="kw">have</span> hsb : s &lt; b := ⟨hSB, <span class="kw">fun</span> h =&gt; <span class="kw">by</span> <span class="kw">rw</span> [h] <span class="kw">at</span> hfsc; <span class="kw">exact</span> lt_irrefl _ (lt_of_lt_of_le hfsc hfc)⟩
+    <span class="kw">have</span> hm : <span class="num">0</span> &lt; min (b - s) δ := lt_min (sub_pos hsb) hδ
+    <span class="kw">have</span> := half_pos hm
+    <span class="kw">have</span> := half_lt_self hm
+    <span class="kw">have</span> := min_le_left (b - s) δ
+    <span class="kw">have</span> := min_le_right (b - s) δ
+    obtain ⟨x, hx⟩ : ∃ x, x = s + half (min (b - s) δ) := ⟨_, <span class="kw">rfl</span>⟩
+    <span class="kw">have</span> := hc x (<span class="kw">by</span> grind) (<span class="kw">by</span> <span class="kw">show</span> abs (x - s) &lt; δ; grind [abs])
+    <span class="kw">have</span> := hs.left x ⟨<span class="kw">by</span> grind, <span class="kw">by</span> grind, <span class="kw">by</span> grind [abs]⟩
+    grind
+  <span class="kw">exact</span> ⟨s, hSA, hSB, le_antisymm (f s) c hfsle hcfsle⟩</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">附帶：一維不動點定理</div>
+      <p>把 IVT 用在 $h(x)=x-f(x)$ 上，就得到 Brouwer 不動點定理的一維版本。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：一維不動點定理<span class="src">Minilib/RealAnalysis.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">fixed_point</span> {f : <span class="bi">Real</span> → <span class="bi">Real</span>} {a b : <span class="bi">Real</span>} (hab : a ≤ b) (hcont : <span class="bi">ContinuousOn</span> f a b)
+    (hmap : ∀ x, a ≤ x → x ≤ b → a ≤ f x ∧ f x ≤ b) : ∃ c, a ≤ c ∧ c ≤ b ∧ f c = c := <span class="kw">by</span>
+  <span class="kw">have</span> ha : a - f a ≤ <span class="num">0</span> := <span class="kw">by</span> <span class="kw">have</span> := (hmap a (le_refl a) hab).left; grind
+  <span class="kw">have</span> hb : <span class="num">0</span> ≤ b - f b := sub_nonneg (hmap b hab (le_refl b)).right
+  obtain ⟨c, hac, hcb, hc⟩ := <span class="bi">IVT</span> (f := <span class="kw">fun</span> x =&gt; x - f x) (c := <span class="num">0</span>) hab
+    (<span class="kw">fun</span> x h1 h2 =&gt; continuousAt_sub (continuousAt_id x) (hcont x h1 h2)) ha hb
+  <span class="kw">exact</span> ⟨c, hac, hcb, (sub_eq_zero hc).symm⟩</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>用上確界：令 $s=\sup\{x\in[a,b]: f(x)\le c\}$，然後證明 $f(s)=c$。</p>
+
+    <div class="box note">
+      <div class="hd">IVT 的深意</div>
+      <p>它說：連續函數的<strong>值域</strong>是一個區間（不會跳過中間值）。</p>
+      <p>推論（ Bolzano–Weierstrass 的近親）：
+      方程 $f(x)=c$ 有解 ⇔ $c$ 落在 $f$ 的值域裡。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：多項式一定有實根</div>
+      <p>奇數次多項式 $p$ 滿足 $p(x)\to\pm\infty$（$x\to\pm\infty$），
+    所以它一定在某個地方穿過零——由 IVT。</p>
+      <p>這個「奇數次多項式必有實根」的定理，就是 IVT 最著名的應用。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>4.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>這是本庫<strong>唯一需要完備性</strong>的分析層。</li>
+      <li><strong>區間歸納原理</strong>是全層的工作馬（用上確界證）。</li>
+      <li><strong>連續 ⇒ 有界</strong>（用有界擴張原理）。</li>
+      <li><strong>極值定理 EVT</strong>：連續函數在閉區間上取到最大（最小）值。</li>
+      <li><strong>中間值定理 IVT</strong>：連續函數不會跳過中間值。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>連續性</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>Rolle 定理與均值定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>距離空間與 ε–δ 極限</a>
+<a href="ch02.html"><span class="n">02</span>導數</a>
+<a href="ch03.html"><span class="n">03</span>連續性</a>
+<a href="ch04.html" class="active"><span class="n">04</span>極值定理與中間值定理</a>
+<a href="ch05.html"><span class="n">05</span>Rolle 定理與均值定理</a>
+<a href="ch06.html"><span class="n">06</span>Cauchy 均值定理與 L′Hôpital</a>
+<a href="ch07.html"><span class="n">07</span>拓撲：開集與閉集</a>
+<a href="ch08.html"><span class="n">08</span>緊緻性與 Heine–Borel</a>
+<a href="ch09.html"><span class="n">09</span>級數</a>
+<a href="ch10.html"><span class="n">10</span>一致收斂</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與逼近定理</a>
+<a href="ch12.html"><span class="n">12</span>結語：分析學的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+<a href="../linalg/index.html"><span class="n">▤</span>線性代數：從矩陣到特徵值</a>
+<a href="../measure/index.html"><span class="n">▤</span>測度論：從外測度到 Lebesgue 測度</a>
+<a href="../sets/index.html"><span class="n">▤</span>集合論：從集合代數到 Cantor 定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章　機率的運算律 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="補集公式、單調性、容斥公式、Boole 不等式">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 2 章　機率的運算律</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch02.html">第 2 章</a>
+  <a class="btn" href="ch01.html">← 上章</a>
+  <a class="btn" href="ch03.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>2.1 補集公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">第一個推論：$P(A^c) = 1 - P(A)$。</p>
+
+    <p>理由很簡單：$A$ 和 $A^c$ 不相交，而且合起來是整個 $\Omega$。
+    所以由可加性，$P(A) + P(A^c) = P(\Omega) = 1$。</p>
+
+    <details class="lean">
+<summary>對照：全集分解<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_add_compl</span> (s : <span class="bi">Set</span> Ω) : <span class="bi">P</span> s + <span class="bi">P</span> (compl s) = <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> hd : <span class="bi">Disjoint</span> s (compl s) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">exact</span> hpair.right hpair.left
+  <span class="kw">rw</span> [<span class="bi">p_add</span> s (compl s) hd, union_compl, <span class="bi">p_full</span>]</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（補集公式）</div>
+      <p>$$P(A^c) = 1 - P(A).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：補集公式<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_compl</span> (s : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (compl s) = <span class="num">1</span> - <span class="bi">P</span> s := <span class="kw">by</span>
+  <span class="kw">calc</span> <span class="bi">P</span> (compl s) = <span class="num">0</span> + <span class="bi">P</span> (compl s) := (zero_add _).symm
+    _ = (-(<span class="bi">P</span> s) + <span class="bi">P</span> s) + <span class="bi">P</span> (compl s) := <span class="kw">by</span> <span class="kw">rw</span> [add_left_neg (<span class="bi">P</span> s)]
+    _ = -(<span class="bi">P</span> s) + (<span class="bi">P</span> s + <span class="bi">P</span> (compl s)) := add_assoc _ _ _
+    _ = -(<span class="bi">P</span> s) + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">p_add_compl</span>]
+    _ = <span class="num">1</span> - <span class="bi">P</span> s := <span class="kw">by</span> <span class="kw">rw</span> [sub_eq_add_neg, add_comm]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條公式的實用價值</div>
+      <p>「某事件<strong>不</strong>發生」的機率，
+      永遠是「$1$ 減去它發生的機率」。</p>
+      <p>所以在計算時，人們<strong>只算「容易算」的那一半</strong>：
+      例如「至少有一顆正面」很難，直接算反面「全是反面」就簡單了。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 機率不超過一、單調性 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$0 \le P(A) \le 1.$$</p>
+    </div>
+
+    <p>下界來自公理；上界來自 $P(A^c)\ge 0$ 與補集公式。</p>
+
+    <details class="lean">
+<summary>對照：機率不超過一<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_le_one</span> (s : <span class="bi">Set</span> Ω) : <span class="bi">P</span> s ≤ <span class="num">1</span> := <span class="kw">by</span>
+  <span class="kw">have</span> h1 : <span class="bi">P</span> s ≤ <span class="bi">P</span> s + <span class="bi">P</span> (compl s) := le_add_of_nonneg_right (<span class="bi">p_nonneg</span> _)
+  <span class="kw">rw</span> [<span class="bi">p_add_compl</span>] <span class="kw">at</span> h1
+  <span class="kw">exact</span> h1</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（單調性）</div>
+      <p>若 $A \subseteq B$，則 $P(A) \le P(B)$。</p>
+    </div>
+
+    <p>證明的 idea：$B$ 可以拆成「$A$」與「$B\setminus A$」這兩塊不相交的部分，
+    所以 $P(B) = P(A) + P(B\setminus A) \ge P(A)$。</p>
+
+    <details class="lean">
+<summary>對照：單調性<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_mono</span> {s t : <span class="bi">Set</span> Ω} (hsub : s ⊆ t) : <span class="bi">P</span> s ≤ <span class="bi">P</span> t := <span class="kw">by</span>
+  <span class="kw">have</span> hsplit : t = s ∪ (t \ s) := <span class="bi">Set</span>.eq_union_diff hsub
+  <span class="kw">have</span> hdisj : <span class="bi">Set</span>.<span class="bi">Disjoint</span> s (t \ s) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> hp : a ∈ t ∧ ¬ a ∈ s := hpair.right
+    <span class="kw">exact</span> hp.right hpair.left
+  <span class="kw">have</span> h1 := <span class="bi">p_add</span> s (t \ s) hdisj
+  <span class="kw">rw</span> [← hsplit] <span class="kw">at</span> h1
+  <span class="kw">have</span> h2 : <span class="bi">P</span> s ≤ <span class="bi">P</span> s + <span class="bi">P</span> (t \ s) := le_add_of_nonneg_right (<span class="bi">p_nonneg</span> (t \ s))
+  rwa [h1] <span class="kw">at</span> h2</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">單調性是「機率版的包含關係」</div>
+      <p>集合的包含 $\subseteq$ 對應到機率的序 $\le$。
+      這聽起來理所當然，但它是<strong>推出來的</strong>，不是公理。</p>
+      <p>同樣地，$A\cap B\subseteq A$ 給出 $P(A\cap B)\le P(A)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：交集的機率不超過左邊<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_inter_le_left</span> (s t : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s ∩ t) ≤ <span class="bi">P</span> s :=
+  <span class="bi">p_mono</span> (inter_subset_left s t)</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 容斥公式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩個事件都發生的機率，要扣掉一次。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（容斥公式）</div>
+      <p>$$P(A\cup B) = P(A) + P(B) - P(A\cap B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：容斥公式<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_union</span> (s t : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s ∪ t) = <span class="bi">P</span> s + <span class="bi">P</span> t - <span class="bi">P</span> (s ∩ t) := <span class="kw">by</span>
+  <span class="cm">-- `s ∪ t = s ⊔ (t \ s)`、`t = (s ∩ t) ⊔ (t \ s)`（不交併）</span>
+  <span class="kw">have</span> h1 := <span class="bi">p_add</span> s (t \ s) (<span class="kw">fun</span> a (h : a ∈ s ∧ a ∈ t ∧ ¬ a ∈ s) =&gt; h.<span class="num">2</span>.<span class="num">2</span> h.<span class="num">1</span>)
+  <span class="kw">have</span> h2 := <span class="bi">p_add</span> (s ∩ t) (t \ s) (<span class="kw">fun</span> a (h : (a ∈ s ∧ a ∈ t) ∧ a ∈ t ∧ ¬ a ∈ s) =&gt; h.<span class="num">2</span>.<span class="num">2</span> h.<span class="num">1</span>.<span class="num">1</span>)
+  <span class="kw">rw</span> [<span class="kw">show</span> s ∪ (t \ s) = s ∪ t <span class="kw">from</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    <span class="kw">show</span> a ∈ s ∨ (a ∈ t ∧ ¬ a ∈ s) ↔ a ∈ s ∨ a ∈ t <span class="kw">by</span> grind] <span class="kw">at</span> h1
+  <span class="kw">rw</span> [<span class="kw">show</span> (s ∩ t) ∪ (t \ s) = t <span class="kw">from</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt;
+    <span class="kw">show</span> (a ∈ s ∧ a ∈ t) ∨ (a ∈ t ∧ ¬ a ∈ s) ↔ a ∈ t <span class="kw">by</span> grind] <span class="kw">at</span> h2
+  grind</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼要減去 $P(A\cap B)$</div>
+      <p>因為 $P(A) + P(B)$ 把 $A\cap B$ 裡的元素算<strong>兩次</strong>。
+      容斥公式就是把那一份補回來。</p>
+      <p>不過要注意：$A$ 與 $B$ <strong>不相交</strong>時，$P(A\cap B) = 0$，
+      容斥公式就退化回可加性。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Boole 不等式 / 次可加）</div>
+      <p>$$P(A\cup B) \le P(A) + P(B).$$</p>
+    </div>
+
+    <p>由容斥公式與 $P(A\cap B)\ge 0$ 立刻得到。</p>
+
+    <details class="lean">
+<summary>對照：Boole 不等式<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_union_le</span> (s t : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s ∪ t) ≤ <span class="bi">P</span> s + <span class="bi">P</span> t := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">p_union</span>]; <span class="kw">exact</span> sub_le_self (<span class="bi">p_nonneg</span> _)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">「至多」的技巧</div>
+      <p>次可加性讓你可以<strong>放寬</strong>條件：
+      「$A$ 或 $B$ 發生」的機率，
+      不超過「$A$ 發生」與「$B$ 發生」兩個機率的<strong>和</strong>。</p>
+      <p>這是第 8 章 Markov 不等式、第 10 章弱大數法則的<strong>同一個技巧</strong>：
+      放寬事件集合 → 得到上界。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：擲兩枚骰子</div>
+      <p>兩枚公平骰子，求「至少有一枚是 6」的機率。</p>
+      <p>用容斥：$P(A_1\cup A_2) = \frac16 + \frac16 - \frac1{36} = \frac{11}{36}$。</p>
+      <p>用補集更快：$1 - \frac{25}{36} = \frac{11}{36}$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 差集 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（差集公式）</div>
+      <p>$$P(A\setminus B) = P(A) - P(A\cap B).$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：差集公式<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">p_diff</span> (s t : <span class="bi">Set</span> Ω) : <span class="bi">P</span> (s \ t) = <span class="bi">P</span> s - <span class="bi">P</span> (s ∩ t) := <span class="kw">by</span>
+  <span class="kw">have</span> hsplit : s = (s ∩ t) ∪ (s \ t) := <span class="kw">by</span>
+    <span class="kw">refine</span> <span class="bi">Set</span>.ext <span class="kw">fun</span> a =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> em (a ∈ t) <span class="kw">with</span>
+      | inl ht =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inl ⟨h, ht⟩
+      | inr hnt =&gt; <span class="kw">exact</span> <span class="bi">Or</span>.inr ⟨h, hnt⟩
+    · <span class="kw">intro</span> h
+      <span class="kw">cases</span> h <span class="kw">with</span>
+      | inl hst =&gt; <span class="kw">exact</span> hst.left
+      | inr hd =&gt; <span class="kw">exact</span> hd.left
+  <span class="kw">have</span> hdisj : <span class="bi">Set</span>.<span class="bi">Disjoint</span> (s ∩ t) (s \ t) := <span class="kw">by</span>
+    <span class="kw">intro</span> a hpair
+    <span class="kw">have</span> hp1 : a ∈ s ∧ a ∈ t := hpair.left
+    <span class="kw">have</span> hp2 : a ∈ s ∧ ¬ a ∈ t := hpair.right
+    <span class="kw">exact</span> hp2.right hp1.right
+  <span class="kw">have</span> hp := <span class="bi">p_add</span> (s ∩ t) (s \ t) hdisj
+  <span class="kw">rw</span> [← hsplit] <span class="kw">at</span> hp
+  <span class="kw">exact</span> eq_sub_of_add_eq hp</code></pre>
+</details>
+
+    <p>這個式子告訴你：把某個部分<strong>扣掉</strong>，機率就<strong>減去</strong>那部分的機率。</p>
+
+    <div class="box note">
+      <div class="hd">本章的運算律總表</div>
+      <table class="vt">
+        <thead><tr><th>公式</th><th>條件</th></tr></thead>
+        <tbody>
+          <tr><td>$P(A^c) = 1 - P(A)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A) \le P(B)$</td><td>$A\subseteq B$</td></tr>
+          <tr><td>$P(A\cup B) = P(A)+P(B)-P(A\cap B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\cup B) \le P(A)+P(B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\setminus B) = P(A)-P(A\cap B)$</td><td>恆成立</td></tr>
+          <tr><td>$P(A\cup B) = P(A)+P(B)$</td><td>$A\cap B=\varnothing$（公理）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>補集公式</strong>：$P(A^c)=1-P(A)$。</li>
+      <li><strong>單調性</strong>：$A\subseteq B \Rightarrow P(A)\le P(B)$。</li>
+      <li><strong>容斥公式</strong>：$P(A\cup B)=P(A)+P(B)-P(A\cap B)$。</li>
+      <li><strong>次可加</strong>（Boole 不等式）：$P(A\cup B)\le P(A)+P(B)$。</li>
+      <li>這些全部是<strong>公理推出來的</strong>，不是公理本身。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch01.html"><span class="lbl">← 第 1 章</span>機率是什麼：公理化</a>
+<a class="next" href="ch03.html"><span class="lbl">第 3 章 →</span>條件機率與 Bayes 定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html" class="active"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

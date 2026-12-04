@@ -1,0 +1,241 @@
+<section class="sec" id="s1">
+  <h2>9.1 算子在 Hilbert 空間上 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把第 5 章的算子理論搬到有內積的空間。</p>
+
+    <div class="box def">
+      <div class="hd">定義（有界線性算子）</div>
+      <p>$T:V\to W$ 有界線性若 $\|Tv\|\le C\|v\|$。</p>
+    </div>
+
+    {{lean:c9_boundedlinear}}
+
+    {{lean:c9_bl_lipschitz}}
+
+    {{lean:c9_bl_comp}}
+
+    <div class="box note">
+      <div class="hd">Hilbert 空間帶來什麼新東西</div>
+      <p>在 Banach 空間裡，「$T$ 有界」只談長度。</p>
+      <p>在 Hilbert 空間裡，還能問：<strong>$T$ 與角度的關係</strong>——
+      它是否保持角度（酉）、是否對稱（自伴）、是否把某個方向拉長（特徵值）。</p>
+      <p>這就是「算子的譜」的舞台。</p>
+    </div>
+
+    <div class="box def">
+      <div class="hd">定義（算子範數）</div>
+      <p>$$\|T\|=\inf\{C\ge0:\|Tv\|\le C\|v\|\ \forall v\}.$$</p>
+    </div>
+
+    {{lean:c9_opnorm}}
+
+    {{lean:c9_bl_complete}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>9.2 伴隨算子 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「$T$ 的轉置」在 Hilbert 空間裡用內積定義。</p>
+
+    <div class="box def">
+      <div class="hd">定義（伴隨算子）</div>
+      <p>若 $T:V\to W$ 有界線性，則存在唯一的有界線性算子 $T^*:W\to V$ 使</p>
+      <div class="math-block">$$\langle Tv,w\rangle=\langle v,T^*w\rangle\qquad\forall v\in V,\ w\in W.$$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">為什麼用 Riesz 定理來定義</div>
+      <p>對每個固定的 $w\in W$，映射 $v\mapsto\langle Tv,w\rangle$ 是一個連續線性泛函。
+      由 <strong>Riesz 表示定理</strong>，它形如 $v\mapsto\langle v,z\rangle$，其中 $z$ 唯一。</p>
+      <p>把這個 $z$ 定義為 $T^*w$。整個定義就是第 8 章的直接應用。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（伴隨的基本性質）</div>
+      <ol style="margin:.2rem 0 0">
+        <li>$(T^*)^*=T$；</li>
+        <li>$(S\circ T)^*=T^*\circ S^*$；</li>
+        <li>$\|T^*\|=\|T\|$；</li>
+        <li>$(T^*)^*=T$ 蕴含 $T$ 是單射 $\iff$ $T^*$ 是滿射。</li>
+      </ol>
+    </div>
+
+    {{lean:c9_inner_smul_right}}
+
+    {{lean:c9_inner_sub_right}}
+
+    <div class="box note">
+      <div class="hd">在有限維：伴隨就是轉置</div>
+      <p>若 $T$ 對應矩陣 $A$，則在實數域上 $T^*$ 對應 $A^{\mathsf T}$；
+      在複數域上則對應<strong>共軛轉置</strong> $A^*$（Hermite 轉置）。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的現況</div>
+      <p>Minilib 目前<strong>沒有</strong>形式化伴隨算子（沒有 <code>Adjoint.lean</code>）。</p>
+      <p>本章的伴隨、自伴、酉、緊算子與譜定理部分，是<strong>數學敘述</strong>——
+      給出定義與主要性質，標明哪些是本庫已驗證、哪些只是「目前還沒有形式化」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>9.3 自伴、酉與緊算子 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">三種「對稱」的算子，各自對應一種物理或幾何意義。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$T$ <strong>自伴</strong>若 $T^*=T$；</li>
+        <li>$T$ <strong>酉</strong>若 $T^*T=TT^*=I$；</li>
+        <li>$T$ <strong>緊</strong>若 $T$ 把單位球映成相對緊緻集；</li>
+        <li>$T$ <strong>正</strong>若 $\langle Tv,v\rangle\ge0$。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">三種性質的直覺</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>自伴</strong>：像一個實對稱矩陣——「方向不變，只縮放」；
+        量子力學裡它是<strong>可觀測量</strong>。</li>
+        <li><strong>酉</strong>：像旋轉或正交變換——<strong>保持長度與角度</strong>；
+        傅立葉轉換是它的典型代表。</li>
+        <li><strong>緊</strong>：把無限維「壓縮」成有限維的行為；
+        緊自伴算子的特徵值會<strong>趨於 0</strong>，所以可以逐個列出。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">正算子與平方根</div>
+      <p>若 $T$ 自伴且正，則存在唯一正算子 $T^{1/2}$ 使 $(T^{1/2})^2=T$。</p>
+      <p>這個平方根讓「算子的冪」有了明確意義，也是變分法裡
+      $\int|\nabla u|^2$ 對應算子的自然解釋。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（Cauchy–Schwarz 的內積形式）</div>
+      <p>對任意內積空間的 $u,v$：</p>
+      <div class="math-block">$$|\langle u,v\rangle|^2\le\|u\|^2\|v\|^2.$$</div>
+    </div>
+
+    {{lean:c9_complex_normSq}}
+
+    {{lean:c9_complex_conj}}
+
+    {{lean:c9_complex_conj_conj}}
+
+    {{lean:c9_complex_abs_mul}}
+
+    <div class="box note">
+      <div class="hd">複數版本：為什麼傅立葉分析需要複數</div>
+      <p>在複內積空間裡，$\langle u,v\rangle=\sum u_i\overline{v_i}$——
+      必須有<strong>共軛</strong>，否則 $\langle u,u\rangle$ 可能是複數，「平方根」就沒有意義。</p>
+      <p>本庫的 <code>Complex.lean</code> 提供了共軛與 $|z|^2=z\bar z$ 的基礎，
+      這正是第 10、11 章的舞台。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>9.4 最佳逼近：正交投影的具體版本 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">給定一組正交方向，找出「最省力」的合成方式。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（距離平方展開）</div>
+      <p>對標準正交系 $(e_i)$，令 $a_i=\langle u,e_i\rangle$，則</p>
+      <div class="math-block">$$\Bigl\|u-\sum_{i<n}c_ie_i\Bigr\|^2
+      =\|u\|^2-\sum_{i<n}a_i^2+\sum_{i<n}(c_i-a_i)^2.$$</div>
+    </div>
+
+    {{lean:c9_dist_sq_expand}}
+
+    <div class="box thm">
+      <div class="hd">定理（最佳逼近）</div>
+      <p>取 $c_i=a_i=\langle u,e_i\rangle$ 時平方誤差最小，即</p>
+      <div class="math-block">$$\Bigl\|u-\sum_{i<n}\langle u,e_i\rangle e_i\Bigr\|
+      \le\Bigl\|u-\sum_{i<n}c_ie_i\Bigr\|.$$</div>
+    </div>
+
+    {{lean:c9_best_approx}}
+
+    {{lean:c9_inner_lsum_lsum}}
+
+    <div class="box note">
+      <div class="hd">這個公式解釋了整個「最小平方法」</div>
+      <p>誤差 = 總能量 − 已捕捉能量 + 係數偏離的代價。</p>
+      <p>最小化誤差 ⇔ 讓係數偏離為零 ⇔ 取<strong>正交投影</strong>。</p>
+      <p>第 12 章的最小作用量原理（$\int|\nabla u|^2$ 最小）正是這個公式的
+      無限維版本。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>9.5 算子的譜 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「哪些方向的伸縮是奇異的」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（譜）</div>
+      <p>對有界線性算子 $T:V\to V$：</p>
+      <div class="math-block">$$\sigma(T)=\{\lambda\in\mathbb{C}:\ \lambda I-T\ \text{不可逆}\}.$$</div>
+      <p>「可逆」指存在有界線性 $S$ 使 $S(\lambda I-T)=(\lambda I-T)S=I$。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">三類譜</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>點譜</strong> $\sigma_p(T)$：$\lambda I-T$ 不可注入（有非零特徵向量）；</li>
+        <li><strong>連續譜</strong>：$\lambda I-T$ 注入但值域不稠密；</li>
+        <li><strong>殘餘譜</strong>：$\lambda I-T$ 值域不稠密。</li>
+      </ul>
+      <p>在有限維，譜<strong>只由特徵值組成</strong>（因為有限維的注入=滿射）。
+      在無限維，這不再成立——這正是「特徵值在無限維的推廣」的意義。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（緊自伴算子的譜定理）</div>
+      <p>若 $T$ 是 Hilbert 空間上的緊自伴算子，則存在標準正交系 $(e_n)$ 與實數
+      $\lambda_n\to0$ 使</p>
+      <div class="math-block">$$Tx=\sum_n\lambda_n\langle x,e_n\rangle e_n.$$</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這是有限維「對角化定理」的無限維版本</div>
+      <p>有限維的對角化說「$A=QDQ^{\mathsf T}$」；
+      譜定理說「$T$ 在某個標準正交基底下的矩陣是對角的，而且對角元趨於 0」。</p>
+      <p>「$\lambda_n\to0$」是無限維特有的：緊算子不能有<strong>無界的</strong>逆，
+      所以除了 0 之外的點都不在譜裡。</p>
+    </div>
+
+    <div class="box warn">
+      <div class="hd">本庫的現況</div>
+      <p>Minilib 沒有 <code>Spectrum.lean</code>，也沒有伴隨算子的形式化。</p>
+      <p>可用的相關結果是有限維的：每個複方陣都有特徵值（<code>exists_eigenvalue</code>），
+      以及「$\lambda I-A$ 在特徵值處不可逆」。</p>
+    </div>
+
+    {{lean:c9_exists_eigenvalue}}
+
+    {{lean:c9_eigMat}}
+
+    {{lean:c9_not_invertible_eigen}}
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>9.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>Hilbert 空間上的算子多了「角度」語言：伴隨、自伴、酉。</li>
+      <li><strong>伴隨</strong>由 Riesz 表示定理定義：$\langle Tv,w\rangle=\langle v,T^*w\rangle$。</li>
+      <li><strong>自伴</strong> = 量子可觀測量；<strong>酉</strong> = 保長度保角度（傅立葉轉換）。</li>
+      <li><strong>最佳逼近</strong>：$\|u-\sum c_ie_i\|^2=\|u\|^2-\sum a_i^2+\sum(c_i-a_i)^2$。</li>
+      <li><strong>譜</strong> $\sigma(T)=\{\lambda:\lambda I-T\ \text{不可逆}\}$；緊自伴算子的譜可逐點列出。</li>
+      <li>伴隨與譜在本庫<strong>尚未形式化</strong>；本章這部分是數學敘述。</li>
+    </ul>
+  </div>
+</section>

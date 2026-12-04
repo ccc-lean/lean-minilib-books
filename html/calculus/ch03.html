@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　極限：ε-δ 的嚴格定義 — 微積分：從直覺到形式化</title>
+<meta name="description" content="函數極限、代數律、唯一性、夾擠定理">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">微積分：從直覺到形式化</a></h1>
+  <span class="sub">第 3 章　極限：ε-δ 的嚴格定義</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 「愈來愈接近」到底什麼意思 <span class="tag">動機</span></h2>
+  <div class="body">
+    <p class="lead">「$x$ 趨近 $a$」這句話，直覺上很清楚，但要拿來做嚴格推理就不夠了。</p>
+
+    <p>我們要處理這類句子：</p>
+    <div class="math-block">$$\lim_{x \to 3} f(x) = 5.$$</div>
+    <p>它的意思不是「把 $x$ 設成 $3$ 代入 $f$」。事實上 $f$ 在 $x = 3$ 處甚至可能根本沒有定義
+    （例如 $f(x) = \frac{x^2-9}{x-3}$ 在 $x=3$ 處是 $0/0$）。極限描述的是
+    <strong>$x$ 在 $3$ 附近取值時的行為</strong>，與 $3$ 本身的取值無關。</p>
+
+    <div class="box note">
+      <div class="hd">一句話的直覺</div>
+      <p>「$f(x)$ 在 $x \to a$ 時趨近 $L$」意思是：
+      <strong>$x$ 靠得夠近時，$f(x)$ 就夠接近 $L$。</strong></p>
+      <p>難點在於「夠近」和「夠接近」都是模糊說法。要做嚴格推理，就要把它們量化。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 先從數列說起 <span class="tag">暖身</span></h2>
+  <div class="body">
+    <p class="lead">數列的極限比較容易把握，先用它來建立感覺。</p>
+
+    <p>數列 $(a_n)$ 的極限是 $L$，記作 $a_n \to L$，意思是：</p>
+    <div class="box def">
+      <div class="hd">定義（數列的極限）</div>
+      <p>$a_n \to L$ ⇔ 對每個 $\varepsilon > 0$，存在 $N$ 使得 $n \ge N \Rightarrow |a_n - L| &lt; \varepsilon$。</p>
+    </div>
+
+    <p>這個定義的內容是：<strong>不管你要求多準（$\varepsilon$ 多小），從某個位置之後
+    （$n \ge N$），所有的項都落在 $L$ 的 $\varepsilon$ 鄰域裡。</strong></p>
+
+    <div class="box ex">
+      <div class="hd">例子：$a_n = \frac{n}{n+1}$</div>
+      <p>我們證明 $a_n \to 1$。任給 $\varepsilon > 0$，要找出 $N$ 使得 $n \ge N$ 時
+      $\left|\frac{n}{n+1} - 1\right| &lt; \varepsilon$。但</p>
+      <div class="math-block">$$\left|\frac{n}{n+1}-1\right| = \frac{1}{n+1}.$$</div>
+      <p>所以只要 $n + 1 > 1/\varepsilon$ 即可，也就是取 $N > 1/\varepsilon - 1$。
+      例如取 $N = \lceil 1/\varepsilon \rceil$ 就夠了。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">注意量詞的順序</div>
+      <p>「對每個 $\varepsilon$，存在 $N$，使得對<strong>所有</strong> $n \ge N$……」——
+      這個順序很重要。$N$ 可以依賴 $\varepsilon$，但一旦定下來，必須對<strong>所有</strong>
+      後面的項都成立。這正是「最終趨近」的意思。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">反例：$a_n = (-1)^n$ 不收斂</div>
+      <p>取 $\varepsilon = \frac12$。不管 $N$ 多大，$n \ge N$ 的項裡既有 $1$ 也有 $-1$，
+      所以 $|a_n - 0| = 1 > \frac12$ 對某些 $n$ 成立。極限不存在。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 函數極限：$\varepsilon$-$\delta$ 定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">把數列的定義推廣到連續的函數變數。</p>
+
+    <p>數列是「$n$ 越走越大時愈來愈接近某個值」；函數極限是「$x$ 愈靠近 $a$ 時，
+    $f(x)$ 愈靠近某個值」。把「$n$ 愈走越大」換成「$x$ 愈靠近 $a$」，
+    把「$n \ge N$」換成「$|x - a| &lt; \delta$」，就得到：</p>
+
+    <div class="box def">
+      <div class="hd">定義（$\varepsilon$-$\delta$ 極限）</div>
+      <p>$$\lim_{x \to a} f(x) = L \quad\Longleftrightarrow\quad
+      \forall\,\varepsilon > 0\;\exists\,\delta > 0\;\forall\, x:\quad
+      x \ne a \;\wedge\; |x-a| &lt; \delta \;\Longrightarrow\; |f(x) - L| &lt; \varepsilon.$$</p>
+    </div>
+
+    <p>用白話說：<strong>給定任何精度要求 $\varepsilon$，我能找到一個「鄰域半徑」$\delta$，
+    使得 $x$ 只要落在 $a$ 的 $\delta$ 鄰域裡（但 $x \ne a$），$f(x)$ 就一定落在 $L$ 的
+    $\varepsilon$ 鄰域裡。</strong></p>
+
+    <div class="box note">
+      <div class="hd">為什麼要多一個 $x \ne a$？</div>
+      <p>因為 $f$ 在 $a$ 處可能沒定義，或者有值但和極限值不同（例如 $f(x) = \frac{x^2-9}{x-3}$，
+      在 $x=3$ 處沒有值；若硬要定義成 $0$，那 $\lim_{x\to3} f(x) = 6 \ne 0$）。
+      極限只关心 $a$ <strong>附近</strong>的行為，所以把 $x = a$ 這個點排除掉。</p>
+    </div>
+
+    <h3>一個完整的例子</h3>
+    <div class="box ex">
+      <div class="hd">證明 $\displaystyle\lim_{x\to 3}\frac{x^2-9}{x-3} = 6$</div>
+      <p>當 $x \ne 3$ 時可以約分：</p>
+      <div class="math-block">$$\frac{x^2-9}{x-3} = \frac{(x-3)(x+3)}{x-3} = x + 3.$$</div>
+      <p>所以 $|f(x) - 6| = |x + 3 - 6| = |x - 3|$。取 $\delta = \varepsilon$ 即可：
+      $|x - 3| &lt; \delta = \varepsilon$ 就保證 $|f(x)-6| &lt; \varepsilon$。$\blacksquare$</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「猜測 + 驗證」的套路</div>
+      <p>幾乎所有極限題都是這個流程：<br>
+      (1) <strong>猜</strong>極限值 $L$（靠直覺、靠代數化簡、靠圖形）；<br>
+      (2) <strong>驗</strong>：任給 $\varepsilon$，找 $\delta(\varepsilon)$ 使不等式成立。</p>
+      <p>第 (2) 步往往需要「把 $|f(x)-L|$ 化簡成含 $|x-a|$ 的式子」這類小技巧——
+      這正是 <code>limits</code> 模組裡那些定理在做的事。</p>
+    </div>
+
+    <h3>Lean 裡怎麼寫</h3>
+    <p>形式化時把「$|x - a|$」抽象成一個距離函數 $\mathrm{dist}$。對實數而言它就是絕對值：</p>
+
+    <details class="lean">
+<summary>對照：距離空間<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">DistSpace</span> (<span class="bi">X</span> : Type) (<span class="bi">F</span> : outParam Type) [<span class="bi">LinearOrderedField</span> <span class="bi">F</span>] <span class="kw">where</span>
+  <span class="bi">dist</span> : <span class="bi">X</span> → <span class="bi">X</span> → <span class="bi">F</span></code></pre>
+</details>
+
+    <p>而 $\varepsilon$-$\delta$ 極限的定義是：</p>
+
+    <details class="lean">
+<summary>對照：ε-δ 極限的定義<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">TendsTo</span> (f : <span class="bi">X</span> → <span class="bi">F</span>) (a : <span class="bi">X</span>) (<span class="bi">L</span> : <span class="bi">F</span>) : Prop :=
+  ∀ ε, <span class="num">0</span> &lt; ε → ∃ δ, <span class="num">0</span> &lt; δ ∧ ∀ x, x ≠ a → <span class="bi">dist</span> x a &lt; δ → abs (f x - <span class="bi">L</span>) &lt; ε</code></pre>
+</details>
+
+    <p>把 Lean 的寫法攤開來對照：</p>
+    <table class="vt">
+      <thead><tr><th>數學</th><th>Lean</th></tr></thead>
+      <tbody>
+        <tr><td>$\forall \varepsilon > 0$</td><td class="mono">∀ ε, 0 &lt; ε →</td></tr>
+        <tr><td>$\exists \delta > 0$</td><td class="mono">∃ δ, 0 &lt; δ ∧</td></tr>
+        <tr><td>$x \ne a$</td><td class="mono">∀ x, x ≠ a →</td></tr>
+        <tr><td>$|x - a| &lt; \delta$</td><td class="mono">dist x a &lt; δ →</td></tr>
+        <tr><td>$|f(x) - L| &lt; \varepsilon$</td><td class="mono">abs (f x - L) &lt; ε</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 極限的運算律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">極限和代數運算相容，這讓我們能拆開複雜的極限。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（極限的代數律）</div>
+      <p>若 $f \to L$、$g \to M$，則</p>
+      <div class="math-block">$$
+      f + g \to L + M, \qquad
+      f - g \to L - M, \qquad
+      f \cdot g \to L \cdot M, \qquad
+      \tfrac{f}{g} \to \tfrac{L}{M} \quad (M \ne 0).
+      $$</div>
+      <p>另外，常數函數 $c \to c$，恆等函數 $x \to a$。</p>
+    </div>
+
+    <h3>證明的 idea：把 $\varepsilon$ 分一半</h3>
+    <p>以加法為例。我們要證明：$f + g \to L + M$。</p>
+    <p>已知 $f \to L$，所以對 $\varepsilon/2$ 存在 $\delta_1$，使 $|f(x)-L| &lt; \varepsilon/2$；
+    同理對 $g \to M$ 存在 $\delta_2$ 使 $|g(x)-M| &lt; \varepsilon/2$。
+    取 $\delta = \min(\delta_1, \delta_2)$，則 $|x - a| &lt; \delta$ 時兩者都成立，於是</p>
+    <div class="math-block">$$|(f(x)+g(x)) - (L+M)| \le |f(x)-L| + |g(x)-M| &lt; \frac{\varepsilon}{2} + \frac{\varepsilon}{2} = \varepsilon.$$</div>
+
+    <div class="box note">
+      <div class="hd">這就是「$\varepsilon/2$ 技巧」</div>
+      <p>把精度要求<strong>對半拆</strong>給兩個函數，是極限論證中最常見的手法。
+      形式化版本裡的 <code>half ε</code> 就是這個意思。</p>
+    </div>
+
+    <p>乘法稍微麻煩一點，因為 $|f(x)g(x) - LM|$ 展開成四項，還需要先確保 $g$ 在 $a$ 附近
+    是<strong>有界的</strong>（用 $g$ 的極限 $M$ 可以給出這個界）。</p>
+
+    <details class="lean">
+<summary>對照：極限的加法律<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_add</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hg : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x + g x) a (<span class="bi">L</span> + <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ1, hδ1, h1⟩ := hf (half ε) (half_pos hε)
+  obtain ⟨δ2, hδ2, h2⟩ := hg (half ε) (half_pos hε)
+  <span class="kw">refine</span> ⟨min δ1 δ2, lt_min hδ1 hδ2, <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> := h1 x hx (lt_of_lt_of_le hd (min_le_left _ _))
+  <span class="kw">have</span> := h2 x hx (lt_of_lt_of_le hd (min_le_right _ _))
+  <span class="kw">have</span> := half_add ε
+  <span class="kw">show</span> abs (f x + g x - (<span class="bi">L</span> + <span class="bi">M</span>)) &lt; ε
+  grind [abs]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：極限的乘法法則<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_mul</span> {f g : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hg : <span class="bi">TendsTo</span> g a <span class="bi">M</span>) :
+    <span class="bi">TendsTo</span> (<span class="kw">fun</span> x =&gt; f x * g x) a (<span class="bi">L</span> * <span class="bi">M</span>) := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  <span class="kw">have</span> hKpos : <span class="num">0</span> &lt; abs <span class="bi">M</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := abs_nonneg <span class="bi">M</span>; grind
+  <span class="kw">have</span> hK'pos : <span class="num">0</span> &lt; abs <span class="bi">L</span> + <span class="num">1</span> := <span class="kw">by</span> <span class="kw">have</span> := abs_nonneg <span class="bi">L</span>; grind
+  obtain ⟨δ1, hδ1, h1⟩ := hf (half ε / (abs <span class="bi">M</span> + <span class="num">1</span>)) (div_pos (half_pos hε) hKpos)
+  obtain ⟨δ2, hδ2, h2⟩ := hg (half ε / (abs <span class="bi">L</span> + <span class="num">1</span>)) (div_pos (half_pos hε) hK'pos)
+  obtain ⟨δ0, hδ0, h0⟩ := hg <span class="num">1</span> zero_lt_one
+  <span class="kw">refine</span> ⟨min δ0 (min δ1 δ2), lt_min hδ0 (lt_min hδ1 hδ2), <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> hd12 := lt_of_lt_of_le hd (min_le_right _ _)
+  <span class="kw">have</span> hgM1 := h0 x hx (lt_of_lt_of_le hd (min_le_left _ _))
+  <span class="kw">have</span> hfx := h1 x hx (lt_of_lt_of_le hd12 (min_le_left _ _))
+  <span class="kw">have</span> hgx := h2 x hx (lt_of_lt_of_le hd12 (min_le_right _ _))
+  <span class="cm">-- `|g x| ≤ |M| + 1`（局部有界）</span>
+  <span class="kw">have</span> hgK : abs (g x) ≤ abs <span class="bi">M</span> + <span class="num">1</span> := <span class="kw">by</span>
+    <span class="kw">have</span> := abs_triangle (g x - <span class="bi">M</span>) <span class="bi">M</span>; <span class="kw">rw</span> [<span class="bi">Ring</span>.sub_add_cancel] <span class="kw">at</span> <span class="kw">this</span>; grind
+  <span class="cm">-- `|fg − LM| ≤ |f − L|·|g| + |L|·|g − M|`，兩項各 `&lt; ε/2`</span>
+  <span class="kw">have</span> htri := abs_triangle ((f x - <span class="bi">L</span>) * g x) (<span class="bi">L</span> * (g x - <span class="bi">M</span>))
+  <span class="kw">rw</span> [<span class="kw">show</span> (f x - <span class="bi">L</span>) * g x + <span class="bi">L</span> * (g x - <span class="bi">M</span>) = f x * g x - <span class="bi">L</span> * <span class="bi">M</span> <span class="kw">by</span> grind, abs_mul, abs_mul] <span class="kw">at</span> htri
+  <span class="kw">have</span> := mul_le_mul_left hgK (abs (f x - <span class="bi">L</span>)) (abs_nonneg _)
+  <span class="kw">have</span> := mul_lt_mul_right hfx hKpos
+  <span class="kw">have</span> := mul_le_mul_right (<span class="kw">show</span> abs <span class="bi">L</span> ≤ abs <span class="bi">L</span> + <span class="num">1</span> <span class="kw">by</span> grind) (abs_nonneg (g x - <span class="bi">M</span>))
+  <span class="kw">have</span> := mul_lt_mul_left hgx hK'pos
+  <span class="kw">have</span> := div_mul_cancel (half ε) (abs <span class="bi">M</span> + <span class="num">1</span>) (<span class="bi">Ne</span>.symm hKpos.right)
+  <span class="kw">have</span> := div_mul_cancel (half ε) (abs <span class="bi">L</span> + <span class="num">1</span>) (<span class="bi">Ne</span>.symm hK'pos.right)
+  <span class="kw">have</span> := half_add ε
+  <span class="kw">show</span> abs (f x * g x - <span class="bi">L</span> * <span class="bi">M</span>) &lt; ε
+  grind</code></pre>
+</details>
+
+    <p>除法則需要 $M \ne 0$，證明思路是先證 $g$ 在 $a$ 附近不為零、且與 $0$ 保持距離，
+    然後把 $1/g$ 的極限算出來。</p>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 極限的唯一性 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">一個函數在同一點不可能有兩個不同的極限。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（極限唯一性）</div>
+      <p>若 $\lim_{x\to a} f(x) = L$ 且 $\lim_{x\to a} f(x) = M$，則 $L = M$。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>反設 $L \ne M$，不妨 $L &lt; M$。取 $\varepsilon = (M-L)/2$，則「$f(x)$ 在
+    $L$ 的 $\varepsilon$ 鄰域」和「$f(x)$ 在 $M$ 的 $\varepsilon$ 鄰域」<strong>不相交</strong>
+    （因為 $M - L = 2\varepsilon$，兩個區間沒有重疊）。</p>
+    <p>但極限的定義說：$x$ 夠靠近 $a$ 時，$f(x)$ 要同時落在<strong>兩個</strong>鄰域裡。
+    矛盾。</p>
+
+    <div class="box note">
+      <div class="hd">小提醒：$a$ 不能是「孤立點」</div>
+      <p>如果 $a$ 的某個鄰域裡除了 $a$ 沒有別的點（例如在整數上討論、$a$ 是孤立點），
+      那麼「對所有 $x \ne a$」這個條件永遠是空的，於是<strong>任何</strong> $L$ 都算極限。
+      唯一性就會失效。</p>
+      <p>在實數上這不成問題：任何 $a$ 的鄰域裡都有別的實數。
+      形式化裡把這件事叫做 <code>NotIsolated</code>，並且證明它對實數自動成立。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：極限的唯一性<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">lim_unique</span> {f : <span class="bi">F</span> → <span class="bi">F</span>} {a <span class="bi">L</span> <span class="bi">M</span> : <span class="bi">F</span>}
+    (hL : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hM : <span class="bi">TendsTo</span> f a <span class="bi">M</span>) : <span class="bi">L</span> = <span class="bi">M</span> :=
+  <span class="bi">lim_unique_of</span> (<span class="bi">notIsolated_self</span> a) hL hM</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>3.6 夾擠定理 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「左邊夾著、右邊夾著、中間那個就被夾住了」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（夾擠定理）</div>
+      <p>若在 $a$ 附近（$x \ne a$）有 $f(x) \le g(x) \le h(x)$，且 $f \to L$、$h \to L$，
+      則 $g \to L$。</p>
+    </div>
+
+    <p>證明很直接：任給 $\varepsilon$，$f \to L$ 給出 $\delta_1$ 使 $|f(x)-L|&lt;\varepsilon$，
+    $h \to L$ 給出 $\delta_2$ 使 $|h(x)-L|&lt;\varepsilon$。取 $\delta = \min(\delta_1,\delta_2)$，
+    則 $f(x) \le g(x) \le h(x)$ 把 $g(x)$ 夾在兩個「距離 $L$ 小於 $\varepsilon$」的數之間，
+    所以 $|g(x)-L| &lt; \varepsilon$。</p>
+
+    <details class="lean">
+<summary>對照：夾擠定理<span class="src">Minilib/Limits.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">tendsTo_squeeze</span> {f g h : <span class="bi">X</span> → <span class="bi">F</span>} {a : <span class="bi">X</span>} {<span class="bi">L</span> : <span class="bi">F</span>}
+    (hfg : ∀ x, x ≠ a → f x ≤ g x) (hgh : ∀ x, x ≠ a → g x ≤ h x)
+    (hf : <span class="bi">TendsTo</span> f a <span class="bi">L</span>) (hh : <span class="bi">TendsTo</span> h a <span class="bi">L</span>) : <span class="bi">TendsTo</span> g a <span class="bi">L</span> := <span class="kw">by</span>
+  <span class="kw">intro</span> ε hε
+  obtain ⟨δ1, hδ1, h1⟩ := hf ε hε
+  obtain ⟨δ2, hδ2, h2⟩ := hh ε hε
+  <span class="kw">refine</span> ⟨min δ1 δ2, lt_min hδ1 hδ2, <span class="kw">fun</span> x hx hd =&gt; ?_⟩
+  <span class="kw">have</span> hlo := lt_of_abs_sub_lt_lo (h1 x hx (lt_of_lt_of_le hd (min_le_left _ _)))
+  <span class="kw">have</span> hhi := lt_of_abs_sub_lt_hi (h2 x hx (lt_of_lt_of_le hd (min_le_right _ _)))
+  <span class="kw">exact</span> abs_sub_lt_of_lt (lt_of_lt_of_le hlo (hfg x hx)) (lt_of_le_of_lt (hgh x hx) hhi)</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例：$x\sin(1/x)$ 在 $x \to 0$ 時趨近 $0$</div>
+      <p>因為 $|x\sin(1/x)| \le |x|$，而 $|x| \to 0$，由夾擠定理得 $\lim_{x\to0}x\sin(1/x) = 0$。
+      順帶一提，這個極限<strong>存在</strong>，但 $\sin(1/x)$ 本身的極限<strong>不存在</strong>——
+      乘法有極限不代表每個因子都有極限。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2>3.7 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>極限描述的是 $a$ <strong>附近</strong>的行為，與 $f(a)$ 是否有定義無關。</li>
+      <li>數列極限：$\forall\varepsilon>0\ \exists N\ \forall n\ge N:\ |a_n-L|&lt;\varepsilon$。</li>
+      <li>函數極限：$\forall\varepsilon>0\ \exists\delta>0\ \forall x:\ (0&lt;|x-a|&lt;\delta)\Rightarrow |f(x)-L|&lt;\varepsilon$。</li>
+      <li>證極限的標準套路：<strong>猜 $L$ → 化簡 $|f(x)-L|$ → 取 $\delta$</strong>。</li>
+      <li>代數律靠<strong>$\varepsilon/2$ 技巧</strong>證明；乘法還需要局部有界性。</li>
+      <li>極限唯一（前提：$a$ 不是孤立點）。</li>
+      <li>夾擠定理：$f \le g \le h$ 且 $f,h \to L$ 則 $g \to L$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>實數：微積分的舞台</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>連續性</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>導論：微積分在問什麼</a>
+<a href="ch02.html"><span class="n">02</span>實數：微積分的舞台</a>
+<a href="ch03.html" class="active"><span class="n">03</span>極限：ε-δ 的嚴格定義</a>
+<a href="ch04.html"><span class="n">04</span>連續性</a>
+<a href="ch05.html"><span class="n">05</span>導數：差商與極限</a>
+<a href="ch06.html"><span class="n">06</span>中值定理</a>
+<a href="ch07.html"><span class="n">07</span>極值、介值與 Darboux</a>
+<a href="ch08.html"><span class="n">08</span>級數</a>
+<a href="ch09.html"><span class="n">09</span>超越函數：exp、log、sin、cos</a>
+<a href="ch10.html"><span class="n">10</span>黎曼積分</a>
+<a href="ch11.html"><span class="n">11</span>Taylor 定理與 L'Hôpital 法則</a>
+<a href="ch12.html"><span class="n">12</span>多元微積與學習地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

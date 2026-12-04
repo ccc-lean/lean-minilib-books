@@ -1,0 +1,140 @@
+<section class="sec" id="s1">
+  <h2>11.1 Taylor 多項式 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">用各階導數在某一點的資訊，近似函數。</p>
+
+    <div class="box def">
+      <div class="hd">定義（Taylor 和）</div>
+      <p>$$S_n(t) = \sum_{k\le n} f^{(k)}(t)\,\frac{(x-t)^k}{k!}.$$</div>
+    </div>
+
+    {{lean:ty_taylorsum|對照：Taylor 和的定義}}
+
+    {{lean:ty_file_head|對照：TaylorN.lean 的檔頭}}
+
+    <div class="box note">
+      <div class="hd">用 $\expTerm$ 而不是 $1/k!$</div>
+      <p>本庫把 $1/k!$ 寫成 $\mathrm{expTerm}\,0\,k$（即 $0^k/k!$），
+      這樣<strong>不需要除法</strong>。</p>
+      <p>在 Lean 裡「除以 $k!$」需要處理「$k!\ne0$」與「$1/k$」的麻煩；
+      用級數項 $\mathrm{expTerm}\,x\,k=x^k/k!$ 就完全避開了。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">關鍵引理：導數的「伸縮」</div>
+      <p>$$\frac{d}{dt}S_n(t)=f^{(n+1)}(t)\frac{(x-t)^n}{n!}.$$</p>
+      <p>也就是說：Taylor 和對變數 $t$ 求導後，「階數下降、項數不變」。</p>
+    </div>
+
+    {{lean:ty_deriv_taylorsum|對照：Taylor 和導數的伸縮}}
+
+    <div class="box thm">
+      <div class="hd">定理（$t=x$ 時的退化）</div>
+      <p>$$S_n(x)=f(x).$$</p>
+    </div>
+
+    {{lean:ty_taylorsum_self|對照：Taylor 和在 t = x 處的退化}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>11.2 Taylor 定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（$n$ 階 Taylor 定理，Lagrange 餘項）</div>
+      <p>若 $f,f',\dots,f^{(n)}$ 在 $[a,x]$ 上適當可微，則存在 $\xi\in(a,x)$ 使</p>
+      <div class="math-block">$$f(x)-\sum_{k\le n}f^{(k)}(a)\frac{(x-a)^k}{k!}
+      =f^{(n+1)}(\xi)\frac{(x-a)^{n+1}}{(n+1)!}.$$</div>
+    </div>
+
+    {{lean:ty_taylor|對照：n 階 Taylor 定理}}
+
+    <h3>證明的 idea</h3>
+    <ol style="margin:.3rem 0 0">
+      <li>選 $M$ 使 $g(a)=0$，其中
+      $g(t)=f(x)-S_n(t)-M\frac{(x-t)^{n+1}}{(n+1)!}$；</li>
+      <li>用「導數伸縮」引理算 $g'$：除了 $f^{(n+1)}$ 那一項，其餘都消掉；</li>
+      <li>$g(a)=g(x)=0$，用 Rolle 定理得 $g'(c)=0$；</li>
+      <li>由 $g'(c)=0$ 解出 $M$，代回即得。</li>
+    </ol>
+
+    <div class="box note">
+      <div class="hd">Lagrange 餘項 vs Peano 餘項</div>
+      <p>Lagrange 形式：餘項 $=f^{(n+1)}(\xi)(x-a)^{n+1}/(n+1)!$，其中 $\xi$ 介於 $a$ 與 $x$ 之間。</p>
+      <p>Peano 形式：餘項 $=o((x-a)^n)$（$x\to a$）——更適合研究「局部行為」。</p>
+      <p>本庫給的是 Lagrange 形式（因為它給出<strong>明確的誤差上界</strong>）。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：$\exp$ 的 Taylor 展開</div>
+      <p>$$e^x = \sum_{k\le n}\frac{x^k}{k!} + e^\xi\frac{x^{n+1}}{(n+1)!},\qquad 0&lt;\xi&lt;x.$$</p>
+    </div>
+
+    {{lean:ty_exp_taylor|對照：exp 的 Taylor 餘項}}
+
+    {{lean:ty_expterm_pos|對照：expTerm 的正性}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>11.3 Weierstrass 逼近定理 <span class="tag">高潮</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（Weierstrass 逼近定理）</div>
+      <p>每個連續函數 $f:[0,1]\to\mathbb{R}$ 都可以被<strong>多項式</strong>
+      <strong>一致逼近</strong>：對每個 $\varepsilon>0$，存在多項式 $B_n$ 使
+      $|B_n(x)-f(x)|&lt;\varepsilon$ 對所有 $x\in[0,1]$ 成立。</p>
+    </div>
+
+    {{lean:we_weierstrass|對照：Weierstrass 逼近定理}}
+
+    {{lean:we_file_head|對照：Weierstrass.lean 的檔頭}}
+
+    <div class="box def">
+      <div class="hd">定義（Bernstein 多項式）</div>
+      <p>$$B_nf(x)=\sum_{k\le n} f\!\left(\frac{k}{n}\right)\binom{n}{k}x^k(1-x)^{n-k}.$$</p>
+    </div>
+
+    {{lean:we_bernstein|對照：Bernstein 多項式}}
+
+    <div class="box note">
+      <div class="hd">證明 idea：Bernstein 的機率論證</div>
+      <p>把 $\binom{n}{k}x^k(1-x)^{n-k}$ 看成二項分布 $B(n,x)$ 的機率 $p_k$。於是</p>
+      <div class="math-block">$$B_nf(x)=\sum_k f(k/n)\,p_k=\mathbb{E}\bigl[f(X/n)\bigr],$$</div>
+      <p>其中 $X\sim B(n,x)$。所以</p>
+      <div class="math-block">$$|B_nf(x)-f(x)|\le\sum_k\left|f(k/n)-f(x)\right|p_k.$$</div>
+      <p>用一致連續性（Heine–Cantor）分成兩類：
+      $|k/n-x|&lt;\delta$ 的項用 $\varepsilon$ 控制；
+      其餘的項用 $|f(k/n)-f(x)|\le 2M\le 2M\frac{(k/n-x)^2}{\delta^2}$ 控制，
+      而</p>
+      <div class="math-block">$$\sum_k\left(\frac{k}{n}-x\right)^2p_k=\frac{x(1-x)}{n}\le\frac1n.$$</div>
+      <p>於是令 $n\to\infty$ 就得到一致逼近。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">二項分布的變異數公式</div>
+      <p>那個關鍵等式正是二項分布的變異數：
+      $\sum_k(\frac{k}{n}-x)^2p_k=\frac{x(1-x)}{n}$。</p>
+    </div>
+
+    {{lean:we_bern_var|對照：二項分布的變異數恆等式}}
+
+    <div class="box note">
+      <div class="hd">這個定理的歷史意義</div>
+      <p>它解決了 19 世紀末的一個大問題：「連續函數能不能用多項式逼近？」</p>
+      <p>本庫的證明把機率統計（計算書第 9 章的二項分布）用在了分析裡——
+      這是數學各領域互相滋養的漂亮例子。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>11.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>Taylor 和</strong> $S_n(t)$；導數「伸縮」引理 $S_n'=f^{(n+1)}\frac{(x-t)^n}{n!}$。</li>
+      <li><strong>Taylor 定理</strong>（Lagrange 餘項）：$f(x)-S_n(x)=f^{(n+1)}(\xi)\frac{(x-a)^{n+1}}{(n+1)!}$。</li>
+      <li><strong>Weierstrass 逼近定理</strong>：連續函數可用多項式一致逼近——用二項分布的機率論證。</li>
+    </ul>
+  </div>
+</section>

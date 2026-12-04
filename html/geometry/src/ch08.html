@@ -1,0 +1,112 @@
+<section class="sec" id="s1">
+  <h2>8.1 中點 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">兩點的中點，是「一半距離」的那個點。</p>
+
+    <div class="box def">
+      <div class="hd">定義（中點）</div>
+      <p>$$M = \mathrm{midpoint}(p,q) = \tfrac12\,(p+q).$$</p>
+    </div>
+
+    {{lean:geo_midpoint|對照：中點的定義}}
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$p - M = \tfrac12\,(p - q), \qquad M - q = \tfrac12\,(p-q).$$</p>
+      <p>也就是說，<strong>中點把線段對半分</strong>。</p>
+    </div>
+
+    {{lean:geo_subP_midpoint_left|對照：中點把線段對半分}}
+
+    <div class="box note">
+      <div class="hd">「$2$」的處理</div>
+      <p>Lean 裡寫的是 $\mathrm{inv}\,2$ 而不是 $\frac12$，
+      因為 <code>2</code> 是 <code>natCast 2</code>。而「$1/2 + 1/2 = 1$」這件事
+      需要 <code>inv_natCast_pair</code>（第 2 章微積分書裡的 <code>Real.lean</code>）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>8.2 阿波羅尼斯定理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">中線長公式：到兩端點的距離平方和，可以用中點表達。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（阿波羅尼斯定理 / 中線長公式）</div>
+      <p>設 $M$ 是 $AB$ 的中點，則對任何點 $P$：</p>
+      <div class="math-block">$$|PA|^2 + |PB|^2 = 2|PM|^2 + 2|AM|^2.$$</p>
+    </div>
+
+    {{lean:geo_apollonius|對照：阿波羅尼斯定理（中線長公式）}}
+
+    <div class="box note">
+      <div class="hd">等距點的形式</div>
+      <p>把 $A,B$ 換成「離 $P$ 等距的兩點 $A,B$」（即 $M$ 是 $AB$ 中點且 $|PA|=|PB|$），
+      阿波羅尼斯定理就給出</p>
+      <div class="math-block">$$|PA|^2 = |PM|^2 + |AM|^2.$$</div>
+      <p>這正是<strong>畢氏定理</strong>——所以 $P$ 在以 $AB$ 為直徑的圓上時，
+      $\angle APB$ 是直角。這就是第 9 章的塔利斯定理！</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>逐座標用一維的恆等式：若 $k+k=1$，則</p>
+    <div class="math-block">$$(x-a)^2 + (x-b)^2 = 2(x - k(a+b))^2 + 2(a - k(a+b))^2.$$</div>
+    <p>取 $k = 1/2$ 即得。</p>
+
+    {{lean:geo_apollonius_coord|對照：阿波羅尼斯定理（逐座標）}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>8.3 外心 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">每個非退化三角形都有一個外心。</p>
+
+    <div class="box def">
+      <div class="hd">定義（外心）</div>
+      <p>三角形 $ABC$ 的<strong>外心</strong>是到 $A,B,C$ <strong>等距</strong>的點 $O$。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（外心存在）</div>
+      <p>若 $A,B,C$ <strong>不共線</strong>，則存在 $O$ 使</p>
+      <div class="math-block">$$|OA|^2 = |OB|^2 = |OC|^2.$$</div>
+    </div>
+
+    {{lean:geo_circumcenter_exists|對照：外心存在}}
+
+    <div class="box note">
+      <div class="hd">證明的 idea：用 Cramer 公式解方程組</div>
+      <p>外心 $O$ 必須滿足兩個等距條件：</p>
+      <div class="math-block">$$|O-A|^2 = |O-B|^2, \qquad |O-A|^2 = |O-C|^2.$$</div>
+      <p>把 $|O-A|^2$ 展開，$O$ 的二次項會<strong>消去</strong>，剩下兩個<strong>一次</strong>方程：</p>
+      <div class="math-block">$$2(B-A)\cdot O = |B|^2 - |A|^2, \qquad 2(C-A)\cdot O = |C|^2 - |A|^2.$$</div>
+      <p>這是一個二元一次方程組，係數矩陣是
+      $\begin{pmatrix} B_1-A_1 &amp; B_2-A_2 \\ C_1-A_1 &amp; C_2-A_2\end{pmatrix}$。
+      它的行列式正是 $(B-A)\times(C-A)$——<strong>不共線</strong>保證行列式不為零，
+      所以 Cramer 公式適用。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">「不共線」是不可少的</div>
+      <p>若 $A,B,C$ 共線（例如都在水平線上），就不存在到三點等距的點——
+      除非三點重合。所以「不共線」正是「三角形非退化」的代數說法。</p>
+    </div>
+
+    {{lean:geo_equidist_of_dot|對照：由內積等式得到等距}}
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>8.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>中點 $M = \frac12(p+q)$；$p - M = \frac12(p-q)$。</li>
+      <li><strong>阿波羅尼斯定理</strong>：$|PA|^2+|PB|^2 = 2|PM|^2 + 2|AM|^2$（$M$ 為中點）。</li>
+      <li>等距情形下它退化成畢氏定理——這是塔利斯定理的入口。</li>
+      <li><strong>外心存在</strong>：不共線 $\Rightarrow$ 存在到三頂點等距的點；
+      證明用 Cramer 公式解一次方程組，行列式正是外積。</li>
+    </ul>
+  </div>
+</section>

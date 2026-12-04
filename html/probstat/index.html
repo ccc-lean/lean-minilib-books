@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機率統計：從公理到中央極限定理</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>機率統計：從公理到中央極限定理</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>機率統計：從公理到中央極限定理</h2>
+    <p class="tagline">整個機率論，只有一層有公理。</p>
+    <div class="math">$$0\le P(A)\le 1 \qquad P(A\cup B)=P(A)+P(B)\ \ (A\cap B=\varnothing)
+      \qquad E[X]=np \quad \mathrm{Var}(X)=np(1-p)$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的機率統計教科書。
+  每一章先講清楚「這個概念是什麼、公理是哪些、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>公理透明。</strong>整個機率統計層<strong>只有五條公理</strong>
+      （<code>ProbSpace</code> 的五個欄位），其餘全部是推論——
+      包括中央極限定理在內。</li>
+      <li><strong>有計算的實感。</strong>第 9 章<strong>真的</strong>推出
+      $E[X]=np$ 與 $\mathrm{Var}(X)=np(1-p)$，第 11 章用<strong>四階動差</strong>
+      推出中央極限定理。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">13 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 1 章（公理）、第 3 章（Bayes）、第 8 章（期望值與不等式）、
+    第 11 章（中央極限定理）是四個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">機率是什麼：公理化</span></div>
+    <p>「擲一枚硬幣，正面朝上的機率是 $1/2$」——這句話到底是什麼意思？</p>
+    <div class="card-foot"><span class="d">樣本空間與事件、Kolmogorov 三公理、整層的地圖</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">機率的運算律</span></div>
+    <p>第一個推論：$P(A^c) = 1 - P(A)$。</p>
+    <div class="card-foot"><span class="d">補集公式、單調性、容斥公式、Boole 不等式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">條件機率與 Bayes 定理</span></div>
+    <p>「已知 $B$ 發生」的情況下，$A$ 的機率變成多少？</p>
+    <div class="card-foot"><span class="d">條件機率、Bayes 定理、全機率公式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">獨立性</span></div>
+    <p>「一個事件的發生，不影響另一個的機率」。</p>
+    <div class="card-foot"><span class="d">獨立的定義、對補集封閉、獨立 ⟺ 條件機率不變</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">有限資料的統計</span></div>
+    <p>先不談機率，只談「一列數字」。</p>
+    <div class="card-foot"><span class="d">總和、平均數、變異數、Var = E[X²] − E[X]²</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">測度與可數可加性</span></div>
+    <p>機率公理只有有限可加。「無窮多個事件」怎麼辦？</p>
+    <div class="card-foot"><span class="d">有限測度、從可數可加推出有限可加、單調性</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">均勻模型</span></div>
+    <p>最簡單的機率空間：從 $n$ 個東西中等機率地抽一個。</p>
+    <div class="card-foot"><span class="d">公理的一個具體模型、n-ary 全機率公式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">期望值與不等式</span></div>
+    <p>「長期平均會落在哪裡」。</p>
+    <div class="card-foot"><span class="d">期望值的線性性、Markov 不等式、Chebyshev 不等式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">二項式定理與二項分布</span></div>
+    <p>二項分布的「數學引擎」。</p>
+    <div class="card-foot"><span class="d">二項式定理、吸收恆等式、E[X]=np、Var=np(1−p)</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">弱大數法則</span></div>
+    <p>擲 1000 次硬幣，「正面的比例」會是多少？</p>
+    <div class="card-foot"><span class="d">偏差機率、有限形式與極限形式、夾擠</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">Bernoulli 過程與中央極限定理</span></div>
+    <p>把「一次試驗」推廣成「一串互相獨立的試驗」。</p>
+    <div class="card-foot"><span class="d">獨立性、期望的遞迴、四階動差、CLT</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">隨機漫步與 Lebesgue 測度</span></div>
+    <p>每一步往上或往下走一格。</p>
+    <div class="card-foot"><span class="d">離散 Itô 公式、鞅性質、連續機率</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch13.html">
+    <div class="card-head"><span class="n">13</span><span class="t">結語：機率論的地圖</span></div>
+    <p>回頭看整本書，你會發現三件事反覆出現。</p>
+    <div class="card-foot"><span class="d">三條貫穿的線索、依賴關係總表、極限與下一步</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的機率統計層。整個層的特色是
+    <strong>只有最底下一層有公理</strong>——而且那五條公理有一個具體模型
+    （均勻分佈），所以它們<strong>不是矛盾</strong>的。</p>
+    <div class="math-block">$$
+    \underbrace{\text{機率公理}}_{\text{5 條}}
+    \;\longrightarrow\;
+    \underbrace{\text{條件機率、Bayes、獨立性}}_{\text{公理的推論}}
+    \;\longrightarrow\;
+    \underbrace{\text{期望值、Markov、Chebyshev}}_{\text{有限統計 + 公理}}
+    \;\longrightarrow\;
+    \underbrace{\text{二項分布、大數法則}}_{\text{二項式定理 + 期望值}}
+    \;\longrightarrow\;
+    \underbrace{\text{中央極限定理}}_{\text{四階動差 + Riemann 和}}
+    $$</div>
+    <p>第 6 章會看到<strong>可數可加性</strong>如何從「兩個集合」推廣到「無窮多個」，
+    第 7 章會看到公理的<strong>一個具體模型</strong>；
+    第 11 章則是全書的高潮——把標準常態密度 $\varphi$ 用 Riemann 和逼近出來。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Prob.lean</code>、
+    <code>Stats.lean</code>、<code>Measure.lean</code>、<code>Binomial.lean</code>、
+    <code>DiscreteProb.lean</code>、<code>BernoulliProc.lean</code>、
+    <code>BernoulliMoments.lean</code>、<code>BernoulliMarkov.lean</code>、
+    <code>CLTPrep.lean</code>、<code>CLT.lean</code>、
+    <code>RandomWalk.lean</code>、<code>LebesgueMeasure.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

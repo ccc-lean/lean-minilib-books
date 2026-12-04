@@ -1,0 +1,178 @@
+<section class="sec" id="s1">
+  <h2>2.1 冪等律與恆等元 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">集合的「代數律」，和數的代數律幾乎一樣。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（冪等與恆等）</div>
+      <p>$$s\cap s = s, \qquad s\cup s = s, \qquad s\cap\mathrm{univ} = s, \qquad
+      s\cap\varnothing = \varnothing, \qquad s\cup\varnothing = s, \qquad s\setminus s=\varnothing.$$</p>
+    </div>
+
+    {{lean:st_inter_self|對照：冪等律（交集）}}
+
+    {{lean:st_union_self|對照：冪等律（並集）}}
+
+    {{lean:st_inter_univ|對照：與全集的交集}}
+
+    {{lean:st_inter_empty|對照：與空集的交集}}
+
+    {{lean:st_union_empty|對照：與空集的並集}}
+
+    {{lean:st_diff_self|對照：s \ s = ∅}}
+
+    <div class="box note">
+      <div class="hd">這些定理的證明有多短</div>
+      <p>每個都是兩行：<code>ext</code> 然後用邏輯恆等式。</p>
+      <p>例如 $s\cap s=s$：</p>
+      <div class="math-block">$$a\in s\cap s \iff (a\in s\land a\in s)\iff a\in s.$$</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 交換律與結合律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$s\cap t = t\cap s, \qquad s\cup t = t\cup s,$$</p>
+      <p>$$(s\cap t)\cap u = s\cap(t\cap u), \qquad (s\cup t)\cup u = s\cup(t\cup u).$$</p>
+    </div>
+
+    {{lean:st_inter_comm|對照：交集交換律}}
+
+    {{lean:st_union_comm|對照：並集交換律}}
+
+    {{lean:st_inter_assoc|對照：交集結合律}}
+
+    {{lean:st_union_assoc|對照：並集結合律}}
+
+    <div class="box note">
+      <div class="hd">為什麼這些「很明顯」</div>
+      <p>因為並集是 $\vee$、交集是 $\wedge$，而 $\vee$、$\wedge$ 是<strong>交換且結合</strong>的。</p>
+      <p>所以整個集合代數，其實就是<strong>命題邏輯的兩個連接詞</strong>的片段。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">吸收律</div>
+      <p>$$s\cup(s\cap t)=s, \qquad s\cap(s\cup t)=s.$$</p>
+      <p>讀法：「$s$ 加上任何包含 $s$ 的東西，還是 $s$」。</p>
+    </div>
+
+    {{lean:st_union_inter_self|對照：吸收律（並）}}
+
+    {{lean:st_inter_union_self|對照：吸收律（交）}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 分配律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（分配律）</div>
+      <p>$$s\cap(t\cup u) = (s\cap t)\cup(s\cap u), \qquad
+      s\cup(t\cap u) = (s\cup t)\cap(s\cup u).$$</p>
+    </div>
+
+    {{lean:st_inter_distrib_left|對照：∩ 對 ∪ 分配}}
+
+    {{lean:st_union_distrib_left|對照：∪ 對 ∩ 分配}}
+
+    <div class="box note">
+      <div class="hd">哪個分配哪個？</div>
+      <p>在邏輯裡，$\wedge$ 對 $\vee$ 分配（$p\land(q\lor r)\iff(p\land q)\lor(p\land r)$）。
+      在集合裡，兩種方向都成立——這是布林代數的特色。</p>
+      <p>所以「$\cap$ 對 $\cup$ 分配」與「$\cup$ 對 $\cap$ 分配」是<strong>兩個不同的</strong>定理，
+      都需要證明。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">這個區別在用處上很重要</div>
+      <p>第 4 章的 Lebesgue 外測度要用到
+      「$\cap$ 對 $\cup$ 分配」把一個大集合<strong>拆開</strong>算；
+      而 Kuratowski 式的論證要用「$\cup$ 對 $\cap$ 分配」做<strong>合併</strong>。</p>
+      <p>這不是形式主義——兩者真的給出不同的等式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 De Morgan 律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理（De Morgan）</div>
+      <p>$$(s\cap t)^c = s^c\cup t^c, \qquad (s\cup t)^c = s^c\cap t^c.$$</p>
+    </div>
+
+    {{lean:st_compl_inter|對照：De Morgan（交集）}}
+
+    {{lean:st_compl_union|對照：De Morgan（並集）}}
+
+    <div class="box note">
+      <div class="hd">這個定理的威力</div>
+      <p>它是「否定」的翻譯器。任何帶否定的集合恆等式，
+      都可以用 De Morgan 把它<strong>全部變成沒有否定</strong>的式子。</p>
+      <p>例如「$A$ 不在 $B$ 中」的條件，可以用兩次 De Morgan 變成
+      「$B\subseteq A^c$」。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">推論</div>
+      <p>$$s\cup s^c = \mathrm{univ}, \qquad s\cap s^c = \varnothing, \qquad (s^c)^c = s,$$</p>
+      <p>$$\varnothing^c = \mathrm{univ}, \qquad \mathrm{univ}^c = \varnothing.$$</p>
+    </div>
+
+    {{lean:st_union_compl|對照：排中律的集合版本}}
+
+    {{lean:st_inter_compl_self|對照：s ∩ sᶜ = ∅}}
+
+    {{lean:st_compl_compl|對照：補集的補集}}
+
+    {{lean:st_compl_empty|對照：空集的補集}}
+
+    {{lean:st_compl_univ|對照：全集的補集}}
+
+    <div class="box note">
+      <div class="hd">排中律的集合版本</div>
+      <p>$s\cup s^c=\mathrm{univ}$ 就是邏輯的<strong>排中律</strong>：
+      每個元素「在 $s$ 裡」或「不在 $s$ 裡」，二者必居其一。</p>
+      <p>這條「集合版」的排中律，正是邏輯書第 2 章的主題。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 差集與分割 <span class="tag">整理</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $s\subseteq t$，則</p>
+      <div class="math-block">$$t = s\cup(t\setminus s), \qquad s\cup(t\setminus s)=s\cup t.$$</div>
+    </div>
+
+    {{lean:st_eq_union_diff|對照：分割 t = s ∪ (t \ s)}}
+
+    {{lean:st_union_diff_self|對照：s ∪ (t \ s) = s ∪ t}}
+
+    <div class="box note">
+      <div class="hd">「分割」這個想法</div>
+      <p>$t = s\sqcup(t\setminus s)$ 是把 $t$ 分成「在 $s$ 裡的」與「不在 $s$ 裡的」兩塊。</p>
+      <p>這個想法在整個專案裡反覆出現：
+      測度論書的「分層」$D_{n+1}=A_{n+1}\setminus A_n$、
+      機率書的全機率公式，都是它。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>2.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>冪等律、交換律、結合律、吸收律——和數的代數律平行。</li>
+      <li><strong>兩種分配律</strong>都成立（布林代數的特色）。</li>
+      <li><strong>De Morgan 律</strong>是「否定」的翻譯器。</li>
+      <li>$s\cup s^c=\mathrm{univ}$ 就是<strong>排中律</strong>的集合版本。</li>
+      <li>「分割」$t=s\sqcup(t\setminus s)$ 是反覆出現的技巧。</li>
+    </ul>
+  </div>
+</section>

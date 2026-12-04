@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章　群同態：核、像與單射 — 代數學：從運算律到群論</title>
+<meta name="description" content="同態、核與像、單射等價於核平凡、子群">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 6 章　群同態：核、像與單射</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch06.html">第 6 章</a>
+  <a class="btn" href="ch05.html">← 上章</a>
+  <a class="btn" href="ch07.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>6.1 同態：結構的映射 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「保持運算的函數」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（群同態）</div>
+      <p>$\varphi : G \to H$ 是同態，若對所有 $a, b \in G$：</p>
+      <div class="math-block">$$\varphi(a\cdot b) = \varphi(a)\cdot\varphi(b).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：群同態的定義<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsHom</span> (f : <span class="bi">G</span> → <span class="bi">H</span>) : Prop := ∀ a b, f (a * b) = f a * f b</code></pre>
+</details>
+
+    <div class="box ex">
+      <div class="hd">例子</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$\mathbb{Z} \to \mathbb{Z}/n\mathbb{Z}$：$k \mapsto [k]$。</li>
+        <li>$(\mathbb{Z}/n\mathbb{Z})^\times \to (\mathbb{Z}/n\mathbb{Z})^\times$：$x\mapsto x^{-1}$。</li>
+        <li>任意群 $G \to \{1\}$：$g \mapsto 1$（平凡同態）。</li>
+        <li>矩陣群 $\mathrm{GL}_n(\mathbb{R}) \to \mathbb{R}^\times$：$A \mapsto \det A$。</li>
+      </ul>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（同態的性質）</div>
+      <p>若 $\varphi$ 是同態，則</p>
+      <div class="math-block">$$\varphi(1) = 1, \qquad \varphi(a^{-1}) = \varphi(a)^{-1}.$$</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：同態保持單位元<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hom_one</span> {f : <span class="bi">G</span> → <span class="bi">H</span>} (hf : <span class="bi">IsHom</span> f) : f one = one := <span class="kw">by</span>
+  <span class="kw">have</span> h : f one * f one = f one * one := <span class="kw">by</span>
+    <span class="kw">rw</span> [← hf, <span class="bi">Monoid</span>.one_mul, <span class="bi">Monoid</span>.mul_one]
+  <span class="kw">exact</span> <span class="bi">Group</span>.mul_left_cancel _ _ _ h</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：同態保持反元素<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">hom_inv</span> {f : <span class="bi">G</span> → <span class="bi">H</span>} (hf : <span class="bi">IsHom</span> f) (a : <span class="bi">G</span>) : f (inv a) = inv (f a) := <span class="kw">by</span>
+  <span class="kw">have</span> h : f (inv a) * f a = one := <span class="kw">by</span> <span class="kw">rw</span> [← hf, mul_left_inv, <span class="bi">hom_one</span> hf]
+  <span class="kw">exact</span> inv_unique h (mul_right_inv (f a))</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">證明的 idea</div>
+      <p>$\varphi(1) = \varphi(1\cdot1) = \varphi(1)\cdot\varphi(1)$，
+      兩邊消去 $\varphi(1)$ 得 $\varphi(1)=1$。</p>
+      <p>$\varphi(a)\cdot\varphi(a^{-1}) = \varphi(a\cdot a^{-1}) = \varphi(1) = 1$，
+      所以 $\varphi(a^{-1})$ 就是 $\varphi(a)$ 的反元素（由第 2 章的唯一性）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>6.2 核與像 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">同態把群「壓扁」了；核是「被壓掉的部分」。</p>
+
+    <div class="box def">
+      <div class="hd">定義</div>
+      <p>$\ker\varphi = \{\,a \in G \mid \varphi(a) = 1\,\}$（被送到單位元的元素）。</p>
+      <p>$\mathrm{range}\,\varphi = \{\,\varphi(a) \mid a \in G\,\}$（被取到的元素）。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：核的定義<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">ker</span> (f : <span class="bi">G</span> → <span class="bi">H</span>) : <span class="bi">Set</span> <span class="bi">G</span> := <span class="kw">fun</span> a =&gt; f a = one</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：像的定義<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">range</span> (f : <span class="bi">G</span> → <span class="bi">H</span>) : <span class="bi">Set</span> <span class="bi">H</span> := <span class="kw">fun</span> b =&gt; ∃ a, f a = b</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>核是子群，像是子群。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：核是子群<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">ker_isSubgroup</span> {f : <span class="bi">G</span> → <span class="bi">H</span>} (hf : <span class="bi">IsHom</span> f) : <span class="bi">IsSubgroup</span> (<span class="bi">ker</span> f) := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨<span class="bi">hom_one</span> hf, <span class="kw">fun</span> a b ha hb =&gt; ?_, <span class="kw">fun</span> a ha =&gt; ?_⟩
+  · <span class="kw">show</span> f (a * b) = one
+    <span class="kw">have</span> ha' : f a = one := ha
+    <span class="kw">have</span> hb' : f b = one := hb
+    <span class="kw">rw</span> [hf, ha', hb', <span class="bi">Monoid</span>.one_mul]
+  · <span class="kw">show</span> f (inv a) = one
+    <span class="kw">have</span> ha' : f a = one := ha
+    <span class="kw">rw</span> [<span class="bi">hom_inv</span> hf, ha', one_inv]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：像是子群<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">range_isSubgroup</span> {f : <span class="bi">G</span> → <span class="bi">H</span>} (hf : <span class="bi">IsHom</span> f) : <span class="bi">IsSubgroup</span> (<span class="bi">range</span> f) := <span class="kw">by</span>
+  <span class="kw">refine</span> ⟨⟨one, <span class="bi">hom_one</span> hf⟩, <span class="kw">fun</span> a b ⟨x, hx⟩ ⟨y, hy⟩ =&gt; ⟨x * y, ?_⟩, <span class="kw">fun</span> a ⟨x, hx⟩ =&gt; ⟨inv x, ?_⟩⟩
+  · <span class="kw">rw</span> [hf, hx, hy]
+  · <span class="kw">rw</span> [<span class="bi">hom_inv</span> hf, hx]</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">一句話的直覺</div>
+      <p>$\ker\varphi$ 是「被丟掉的部分」，$\mathrm{range}\,\varphi$ 是「剩下的部分」。
+      而且 $\mathrm{range}\,\varphi \cong G/\ker\varphi$（第 8 章的第一同型定理）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>6.3 單射 ⇔ 核平凡 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">同態沒有「壓掉任何東西」，就一定是單射。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $\varphi$ 是同態，則</p>
+      <div class="math-block">$$\varphi \text{ 是單射} \;\Longleftrightarrow\; \ker\varphi = \{1\}.$$</div>
+    </div>
+
+    <p>證明的 idea：</p>
+    <ul style="margin:.3rem 0">
+      <li>（$\Rightarrow$）若 $\varphi(a) = 1$，則 $\varphi(a) = \varphi(1)$，由單射得 $a = 1$。</li>
+      <li>（$\Leftarrow$）若 $\varphi(a) = \varphi(b)$，則 $\varphi(a)\cdot\varphi(b^{-1}) = 1$，
+      即 $\varphi(ab^{-1}) = 1$，故 $ab^{-1} \in \ker\varphi = \{1\}$，所以 $a = b$。</li>
+    </ul>
+
+    <details class="lean">
+<summary>對照：單射 ⇔ 核平凡<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">injective_iff_ker</span> {f : <span class="bi">G</span> → <span class="bi">H</span>} (hf : <span class="bi">IsHom</span> f) :
+    <span class="bi">Function</span>.<span class="bi">Injective</span> f ↔ ∀ a, f a = one → a = one := <span class="kw">by</span>
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> hinj a ha
+    <span class="kw">exact</span> hinj (<span class="kw">by</span> <span class="kw">rw</span> [ha, <span class="bi">hom_one</span> hf])
+  · <span class="kw">intro</span> hker a b hab
+    <span class="cm">-- `f(a b⁻¹) = f(a) f(b)⁻¹ = 1` ⇒ `a b⁻¹ = 1` ⇒ `a = b`</span>
+    <span class="kw">have</span> h1 : f (a * inv b) = one := <span class="kw">by</span> <span class="kw">rw</span> [hf, <span class="bi">hom_inv</span> hf, hab, mul_right_inv]
+    <span class="kw">have</span> h2 : a * inv b * b = one * b := <span class="kw">by</span> <span class="kw">rw</span> [hker _ h1]
+    rwa [<span class="bi">Monoid</span>.mul_assoc, mul_left_inv, <span class="bi">Monoid</span>.mul_one, <span class="bi">Monoid</span>.one_mul] <span class="kw">at</span> h2</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這條定理是關鍵</div>
+      <p>因為它把「函數的性質」（單射）和「集合的性質」（核只有單位元）掛上鉤。
+      集合比較容易研究——例如「$\ker\varphi$ 的大小」直接給出
+      「$G$ 有多少個元素被壓掉」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>6.4 子群 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">群內部的小群。</p>
+
+    <div class="box def">
+      <div class="hd">定義（子群）</div>
+      <p>$S \subseteq G$ 是子群，若：$1 \in S$；若 $a,b\in S$ 則 $ab\in S$；若 $a \in S$ 則 $a^{-1}\in S$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：子群的定義<span class="src">Minilib/GroupHom.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">IsSubgroup</span> (<span class="bi">S</span> : <span class="bi">Set</span> <span class="bi">G</span>) : Prop :=
+  one ∈ <span class="bi">S</span> ∧ (∀ a b, a ∈ <span class="bi">S</span> → b ∈ <span class="bi">S</span> → a * b ∈ <span class="bi">S</span>) ∧ (∀ a, a ∈ <span class="bi">S</span> → inv a ∈ <span class="bi">S</span>)</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">子群的兩個極端</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>平凡子群</strong>：$\{1\}$ 與 $G$ 本身。</li>
+        <li><strong>真子群</strong>：$\{1\} \subsetneq H \subsetneq G$。</li>
+      </ul>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（子群的交）</div>
+      <p>兩個子群的交還是子群。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">最重要的例子</div>
+      <ul style="margin:.2rem 0 0">
+        <li>$(\mathbb{Z}, +)$ 的子群：$n\mathbb{Z}$（$n \ge 0$）。</li>
+        <li>$\mathrm{GL}_n(\mathbb{R})$ 的子群：上三角矩陣矩陣。</li>
+        <li>$\mathbb{R}^\times$（非零實數乘乘法）的子群：$\{\pm1\}$、$\mathbb{R}_{>0}$。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>6.5 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>同態 = 保持乘法：$\varphi(ab) = \varphi(a)\varphi(b)$；推出 $\varphi(1)=1$、$\varphi(a^{-1})=\varphi(a)^{-1}$。</li>
+      <li><strong>核</strong>（映到 $1$ 的元素）與<strong>像</strong>（被取到的元素）都是子群。</li>
+      <li><strong>單射 ⇔ 核平凡</strong>——把函數性質換成集合性質。</li>
+      <li>子群：含 $1$、對乘法封閉、對取反封閉；子群的交仍是子群。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch05.html"><span class="lbl">← 第 5 章</span>域：反元素、除法與二次方程</a>
+<a class="next" href="ch07.html"><span class="lbl">第 7 章 →</span>有限群與 Lagrange 定理</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html" class="active"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

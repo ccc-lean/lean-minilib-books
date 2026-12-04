@@ -1,0 +1,187 @@
+<section class="sec" id="s1">
+  <h2>2.1 否定：把話說反 <span class="tag">基本</span></h2>
+  <div class="body">
+    <p class="lead">否定是所有推理裡最常用的動作，所以先把它講清楚。</p>
+
+    <div class="box def">
+      <div class="hd">定義（否定）</div>
+      <p>$\neg p$ 讀作「非 $p$」或「不是 $p$」。它是這樣的命題式：</p>
+      <div class="math-block">$$\neg p \;\equiv\; p \to \bot, \qquad \bot = \text{恆假的命題。}$$</div>
+    </div>
+
+    <p>換句話說：<strong>說「$p$ 不成立」就是說「假設 $p$ 成立會導致矛盾」。</strong>
+    這個定義把否定和蘊含綁在一起，是後面反證法的基礎。</p>
+
+    <div class="box ex">
+      <div class="hd">真值表</div>
+      <table class="vt">
+        <thead><tr><th>$p$</th><th>$\neg p$</th></tr></thead>
+        <tbody>
+          <tr><td>真</td><td>假</td></tr>
+          <tr><td>假</td><td>真</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box note">
+      <div class="hd">Lean 的寫法</div>
+      <p>Lean 裡 <code>¬ p</code> 是 <code>Not p</code> 的Notation，
+      定義為 <code>p → False</code>。所以 <code>¬ p</code> 和 <code>p → False</code>
+      在 Lean 裡是<strong>同一個東西</strong>——這不是巧合，而是刻意的：它讓「否定蘊含」
+      和「蘊含的否定」在形式上直接對應。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>2.2 排中律 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">非真即假——整個經典邏輯的假設。</p>
+
+    <div class="box def">
+      <div class="hd">公理（排中律）</div>
+      <p>對每個命題 $p$：</p>
+      <div class="math-block">$$p \vee \neg p.$$</div>
+    </div>
+
+    <p>注意它<strong>沒有</strong>說「$p$ 或 $\neg p$ 之中<em>恰好</em>一個為真」——
+    只說「至少有一個為真」。但由「一個命題不會同時為真又為假」可知，
+    事實上恰好一個為真。</p>
+
+    <div class="box note">
+      <div class="hd">排中律 ≠ 三值邏輯</div>
+      <p>排中律排除了「既不真也不假」的可能。在<strong>三值邏輯</strong>（真／假／未定）中，
+      $p \vee \neg p$ 會失敗——「未定」那一列就是反例。</p>
+      <p>本書的 Lean 版本用的是<strong>二值</strong>邏輯：每個命題非真即假。</p>
+    </div>
+
+    {{lean:logic_em|對照：排中律（唯一的公理）}}
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>2.3 反證法 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「反過來想」不是風格問題，而是有原理保證的。</p>
+
+    <p>我們常常想證明 $p$，但直接證很難。反證法的策略是：
+    <strong>假設 $\neg p$ 為真，然後推出矛盾</strong>。矛盾出來了，
+    假設就不可能是真的，所以 $p$ 為真。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（反證法）</div>
+      <p>若 $\neg p \to \bot$，則 $p$。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>用排中律，$p \vee \neg p$。分兩種情形：</p>
+    <ul style="margin:.3rem 0">
+      <li>情形一：$p$ 成立。那就結束了。</li>
+      <li>情形二：$\neg p$ 成立。此時由假設得 $\bot$，矛盾。
+      所以情形二不可能，情形一必然成立。</li>
+    </ul>
+
+    {{lean:logic_by_contra|對照：反證法}}
+
+    <div class="box note">
+      <div class="hd">「矛盾」在 Lean 裡是什麼？</div>
+      <p><code>False</code>。它是一個<strong>沒有任何</strong>實例的命題型別——
+      所以從它出發可以推出任何東西（爆炸原理）。</p>
+      <p>寫出矛盾最直接的方式是找到一個不可能的等式：
+      <code>absurd hp hn</code> 就是這個意思：<code>hp : p</code> 與
+      <code>hn : ¬ p</code> 不可能同時成立。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">反證法的威力</div>
+      <p>很多定理用反證法會短得多。例如要證「$\sqrt{2}$ 是無理數」：</p>
+      <p>假設 $\sqrt{2} = p/q$（最簡分數）。則 $p^2 = 2q^2$，所以 $p$ 是偶數，
+      寫成 $p = 2k$，代入得 $4k^2 = 2q^2$，所以 $q$ 也是偶數——與「最簡」矛盾。</p>
+      <p>正證法也能做，但要麻煩一些。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>2.4 雙重否定 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「不是不成立」就是「成立」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理（雙重否定消去）</div>
+      <p>若 $\neg\neg p$，則 $p$。</p>
+    </div>
+
+    <h3>證明的 idea</h3>
+    <p>反證法：假設 $\neg p$，那麼 $\neg\neg p$ 與 $\neg p$ 同時成立，矛盾。</p>
+
+    {{lean:logic_dne|對照：雙重否定消去}}
+
+    <p>更強的版本是等價式：</p>
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$\neg\neg p \leftrightarrow p$。</p>
+    </div>
+
+    {{lean:logic_not_not|對照：¬¬p ↔ p}}
+
+    <div class="box warn">
+      <div class="hd">小心方向</div>
+      <p>反過來 $p \Rightarrow \neg\neg p$ 是<strong>永遠成立</strong>的（對任何邏輯都成立），
+      而且不需要排中律。</p>
+      <p>需要排中律的是<strong>反方向</strong> $\neg\neg p \Rightarrow p$。
+      直覺主義邏輯正是<strong>拒絕</strong>這個方向的系統。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>2.5 直覺主義：另一種可能 <span class="tag">觀點</span></h2>
+  <div class="body">
+    <p class="lead">如果「證明」必須給出具體的構造，排中律就沒那麼自然了。</p>
+
+    <p>經典邏輯允許這樣的推理：</p>
+    <div class="math-block">$$\text{「要證明 } p \text{，反過來證明 } \neg\neg p \text{」}\;\Longrightarrow\;\text{「所以 } p \text{」}.$$</div>
+    <p>但如果我們要求「證明 $p$」必須給出一個<strong>具體的構造</strong>
+    （一個數、一個函數、一段程式），那麼「證明 $\neg\neg p$」只是說
+    「假設有反例會怎樣樣」——它<strong>沒有</strong>告訴你 $p$ 到底是什麼。</p>
+
+    <div class="box note">
+      <div class="hd">直覺主義邏輯的三個特徵</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>沒有排中律</strong>：$p \vee \neg p$ 不可證。</li>
+        <li><strong>沒有雙重否定消去</strong>：$\neg\neg p \Rightarrow p$ 不可證。</li>
+        <li><strong>但有</strong>「$\neg\neg p \Rightarrow p$」以外的一堆：例如德摩根律的析取版
+        $\neg(p\vee q) \Rightarrow \neg p \wedge \neg q$ <strong>可以</strong>證。</li>
+      </ul>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例子：介於中間的數</div>
+      <p>「存在 $r$ 使 $r &lt; \sqrt{2} &lt; r + \frac{1}{n}$」
+      在直覺主義下<strong>是</strong>可證的（給出具體構造）；
+      但「$r = \sqrt{2}$ 或 $r \ne \sqrt{2}$」<strong>不是</strong>可證的。</p>
+      <p>這就是直覺主義的風格：<strong>證明「某個東西存在」比證明「A 或 B」容易得多</strong>。</p>
+    </div>
+
+    <div class="box note">
+      <div class="hd">本庫站在哪一邊？</div>
+      <p><code>Minilib</code> 用的是<strong>經典邏輯</strong>——排中律是公理。
+      所以第 4 章會看到：德摩根律的<strong>析取版</strong>直覺主義可證，
+      但<strong>合取版</strong>需要排中律。這不是巧合，而是邏輯學裡很典型的一條分界線。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>2.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>$\neg p \equiv p \to \bot$；Lean 裡 <code>¬ p</code> 就是 <code>Not p</code>。</li>
+      <li><strong>排中律</strong> $p \vee \neg p$ 是整個系統唯一的公理。</li>
+      <li><strong>反證法</strong>：$\neg p \to \bot \Rightarrow p$；Lean 的 <code>by_contra</code>。</li>
+      <li><strong>雙重否定消去</strong>：$\neg\neg p \Rightarrow p$（需要排中律）；反方向永遠成立。</li>
+      <li>直覺主義拒絕排中律與雙重否定消去；它的證明必須給出具體構造。</li>
+    </ul>
+  </div>
+</section>

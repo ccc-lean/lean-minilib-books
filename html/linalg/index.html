@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>線性代數：從矩陣到特徵值</title>
+<meta name="description" content="一本以數學為主體、Lean 形式化為參照的教科書">
+<link rel="stylesheet" href="../common.css">
+<style>
+.hero{text-align:center;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);margin-bottom:1.6rem}
+.hero h2{margin:0 0 .45rem;font-size:1.9rem;letter-spacing:.01em}
+.hero .tagline{color:var(--muted);font-size:1.02rem;margin:0 0 1.1rem}
+.hero .math{font-size:1.05rem;color:var(--accent);margin:.6rem 0 1.1rem}
+.hero .row{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+
+.lead-in{max-width:44em;margin:0 auto 1.6rem;font-size:1.04rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem;
+  max-width:1180px;margin:0 auto}
+a.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s;
+  text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;gap:.55rem;padding:.65rem .9rem;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.card-head .n{font-family:"JetBrains Mono",Menlo,monospace;font-size:.72rem;color:var(--muted)}
+.card-head .t{font-weight:700;font-size:.98rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.card-body{padding:.75rem .9rem;flex:1;font-size:.88rem;
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;line-height:1.7}
+.card-foot{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem .9rem;border-top:1px solid var(--line);background:var(--panel);
+  font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:.76rem;color:var(--muted)}
+.card-foot .go{margin-left:auto;color:var(--accent)}
+a.card:hover .card-foot .go{text-decoration:underline}
+
+.howto{max-width:52em;margin:2rem auto 0;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);padding:1.1rem 1.3rem}
+.howto h3{margin:.1rem 0 .6rem;font-size:1rem;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+.howto ul{margin:.3rem 0;padding-left:1.3rem}
+.howto li{margin:.3rem 0;font-size:.93rem}
+@media(max-width:640px){.hero h2{font-size:1.35rem}}
+</style>
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1>線性代數：從矩陣到特徵值</h1>
+  <span class="sub">一本以數學為主體、Lean 形式化為參照的教科書</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn current" href="index.html">目錄</a>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="intro">
+  <div class="hero">
+    <h2>線性代數：從矩陣到特徵值</h2>
+    <p class="tagline">整個線性代數，只有一層有公理——而它其實一個公理都沒有。</p>
+    <div class="math">$$(AB)_{ij}=\sum_k A_{ik}B_{kj}
+      \qquad \det(AB)=\det A\,\det B
+      \qquad \chi_A(A)=0$$</div>
+    <div class="row">
+      <a class="btn current" href="ch01.html">從第 1 章開始</a>
+      <a class="btn" href="#chapters">直接看章節</a>
+    </div>
+  </div>
+
+  <p class="lead-in">這是一本<strong>以數學為主體</strong>的線性代數教科書。
+  每一章先講清楚「這個結構是什麼、它的代數律是哪些、定理怎麼來的」，
+  然後在旁邊附上<strong>同一件事的 Lean 形式化版本</strong>——
+  那個版本是給想確認「這話到底對不對」的人看的，<strong>預設收合起來，點一下才會出現</strong>。</p>
+
+  <div class="box note">
+    <div class="hd">這本書的四個特點</div>
+    <ol style="margin:.2rem 0 0">
+      <li><strong>數學優先。</strong>正文只有數學：公式、定義、證明的想法。
+      沒有 Lean 語法教學，也不要求你會寫 Lean。</li>
+      <li><strong>唯一性定理是樞紐。</strong>第 6 章證明：任何「多線性且交錯」的函數
+      都是行列式的倍數。這一個定理撐起後面所有章節。</li>
+      <li><strong>在任意交換環上工作。</strong>所以所有證明都避開除法——
+      例如交錯性用「配對消去」而不是「$2S=0\Rightarrow S=0$」。</li>
+      <li><strong>可驗證。</strong>Lean 程式碼逐字取自 <code>Minilib</code>，
+      每一段都對應正文剛講過的那個定理。</li>
+    </ol>
+  </div>
+
+  <div class="howto">
+    <h3>怎麼用這份文件</h3>
+    <ul>
+      <li>每章開頭都有<strong>「本章要點」</strong>，讀完可以自己問自己：這些我會了嗎？</li>
+      <li>正文中的<strong>藍色框</strong>是重點提醒，<strong>綠色框</strong>是定義，
+      <strong>紫色框</strong>是定理，<strong>黃色框</strong>是例子，<strong>粉紅框</strong>是警告。</li>
+      <li>每個「▸ 對照：…」區塊都是<strong>收合</strong>的。
+      用右上角的「展開本章 Lean 程式碼」可以一次全開。</li>
+      <li>右側欄是本章目錄；捲動時會自動標示目前位置。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="chapters">
+  <h2>章節 <span class="tag">14 章</span></h2>
+  <div class="body">
+    <p>建議從第 1 章一路讀下來；如果只想快速看過全貌，
+    第 2 章（矩陣的代數律）、第 6 章（唯一性定理）、
+    第 8 章（逆矩陣與 Cramer 法則）、第 12 章（Cayley–Hamilton）是四個關鍵點。</p>
+    <div class="cards">
+  <a class="card" href="ch01.html">
+    <div class="card-head"><span class="n">01</span><span class="t">線性代數的語言</span></div>
+    <p>把「對很多東西同時做同一件事」變成一個可以計算的物件。</p>
+    <div class="card-foot"><span class="d">向量、矩陣、有限和、逐項驗證的策略</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch02.html">
+    <div class="card-head"><span class="n">02</span><span class="t">矩陣的代數律</span></div>
+    <p>第一個「非平凡」的定理。</p>
+    <div class="card-foot"><span class="d">結合律、分配律、單位元、轉置</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch03.html">
+    <div class="card-head"><span class="n">03</span><span class="t">追蹤</span></div>
+    <p>對角線元素的和。</p>
+    <div class="card-foot"><span class="d">對角線之和、循環性、不依賴基底的不變量</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch04.html">
+    <div class="card-head"><span class="n">04</span><span class="t">行列式：Laplace 展開</span></div>
+    <p>用「刪掉一行一列」的方式，把大行列式變成小行列式。</p>
+    <div class="card-foot"><span class="d">子式、逐列線性、三角矩陣、det I = 1</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch05.html">
+    <div class="card-head"><span class="n">05</span><span class="t">行列式的多線性與交錯性</span></div>
+    <p>兩列相同，行列式為零。</p>
+    <div class="card-foot"><span class="d">兩列相同為零、交換變號、列運算不變</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch06.html">
+    <div class="card-head"><span class="n">06</span><span class="t">唯一性定理與乘法性</span></div>
+    <p>把「像行列式一樣的函數」抽象出來。</p>
+    <div class="card-foot"><span class="d">多線性交錯函數的唯一性、det(AB) = det A det B</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch07.html">
+    <div class="card-head"><span class="n">07</span><span class="t">任意列展開與伴隨矩陣</span></div>
+    <p>從「沿第 $0$ 列展開」推廣到「沿任何一列展開」。</p>
+    <div class="card-foot"><span class="d">Laplace 展開推廣、A·adj A = det(A) I</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch08.html">
+    <div class="card-head"><span class="n">08</span><span class="t">逆矩陣與 Cramer 法則</span></div>
+    <p>$\det A \ne 0$ 就有反矩陣。</p>
+    <div class="card-foot"><span class="d">反矩陣公式、可逆判準、Cramer 法則</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch09.html">
+    <div class="card-head"><span class="n">09</span><span class="t">內積空間</span></div>
+    <p>把「長度」與「角度」放進向量空間。</p>
+    <div class="card-foot"><span class="d">Cauchy–Schwarz、平行四邊形律、Bessel 不等式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch10.html">
+    <div class="card-head"><span class="n">10</span><span class="t">歐氏範數</span></div>
+    <p>把內積開根號，就是歐氏範數。</p>
+    <div class="card-foot"><span class="d">內積與範數、三角不等式</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch11.html">
+    <div class="card-head"><span class="n">11</span><span class="t">特徵多項式</span></div>
+    <p>矩陣的冪 $A^k$ 很難算——但它滿足一個二次方程。</p>
+    <div class="card-foot"><span class="d">形式冪級數、截斷求值、χ_A(λ) = det(λI − A)、首一性</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch12.html">
+    <div class="card-head"><span class="n">12</span><span class="t">Cayley–Hamilton 定理與特徵值</span></div>
+    <p>把多項式代入矩陣。</p>
+    <div class="card-foot"><span class="d">逐係數比較與伸縮和、複方陣必有特徵值</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch13.html">
+    <div class="card-head"><span class="n">13</span><span class="t">向量微積分</span></div>
+    <p>向量也可以「求導」——逐分量求導就好。</p>
+    <div class="card-foot"><span class="d">偏導數、梯度、散度、旋度、Schwarz 定理</span><span class="go">開始閱讀 →</span></div>
+  </a>
+  <a class="card" href="ch14.html">
+    <div class="card-head"><span class="n">14</span><span class="t">結語：線性代數的地圖</span></div>
+    <p>整本書，其實只有一個故事。</p>
+    <div class="card-foot"><span class="d">唯一性這條主線、依賴總表、本庫的取捨</span><span class="go">開始閱讀 →</span></div>
+  </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stack">
+  <h2>這本書站在什麼基礎上 <span class="tag">的形式化</span></h2>
+  <div class="body">
+    <p>書中每一個 Lean 片段都來自 <code>Minilib</code> 的線性代數層。整個層的特色是
+    <strong>零公理</strong>——所有結論都是交換環代數的推論，
+    而且<strong>在任意交換環上成立</strong>（實數、複數、$\mathbb{Z}/m\mathbb{Z}$、矩陣環……）。</p>
+    <div class="math-block">$$
+    \underbrace{\text{交換環}}_{\text{Algebra}}
+    \;\longrightarrow\;
+    \underbrace{\text{矩陣的代數律}}_{\text{Matrix}}
+    \;\longrightarrow\;
+    \underbrace{\text{一般行列式}}_{\text{Det：Laplace 展開・逐列線性・交錯}}
+    \;\longrightarrow\;
+    \underbrace{\text{唯一性定理・乘法性}}_{\text{DetMul}}
+    \;\longrightarrow\;
+    \underbrace{\text{伴隨矩陣・反矩陣}}_{\text{Adjugate}}
+    $$</div>
+    <p>第 11～12 章是全書的高潮：<strong>特徵多項式</strong>與
+    <strong>Cayley–Hamilton 定理</strong> $\chi_A(A)=0$。
+    證明用到「逐係數比較 + 伸縮和」這個漂亮技巧——
+    把無窮的冪級數壓縮成有限的和。</p>
+    <p class="small">程式碼片段按需取自 <code>Minilib/Matrix.lean</code>、
+    <code>Det.lean</code>、<code>DetMul.lean</code>、<code>Adjugate.lean</code>、
+    <code>CayleyHamilton.lean</code>、<code>CharPoly.lean</code>、
+    <code>Eigen.lean</code>、<code>InnerProduct.lean</code>、
+    <code>VectorNorm.lean</code>、<code>VectorCalculus.lean</code>、
+    <code>Polynomial.lean</code>。</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<aside class="side">
+  <h3>目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>線性代數的語言</a>
+<a href="ch02.html"><span class="n">02</span>矩陣的代數律</a>
+<a href="ch03.html"><span class="n">03</span>追蹤</a>
+<a href="ch04.html"><span class="n">04</span>行列式：Laplace 展開</a>
+<a href="ch05.html"><span class="n">05</span>行列式的多線性與交錯性</a>
+<a href="ch06.html"><span class="n">06</span>唯一性定理與乘法性</a>
+<a href="ch07.html"><span class="n">07</span>任意列展開與伴隨矩陣</a>
+<a href="ch08.html"><span class="n">08</span>逆矩陣與 Cramer 法則</a>
+<a href="ch09.html"><span class="n">09</span>內積空間</a>
+<a href="ch10.html"><span class="n">10</span>歐氏範數</a>
+<a href="ch11.html"><span class="n">11</span>特徵多項式</a>
+<a href="ch12.html"><span class="n">12</span>Cayley–Hamilton 定理與特徵值</a>
+<a href="ch13.html"><span class="n">13</span>向量微積分</a>
+<a href="ch14.html"><span class="n">14</span>結語：線性代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+<a href="../probstat/index.html"><span class="n">▤</span>機率統計：從公理到中央極限定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

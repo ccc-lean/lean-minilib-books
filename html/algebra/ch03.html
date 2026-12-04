@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章　環：加法、減法與負元 — 代數學：從運算律到群論</title>
+<meta name="description" content="減法是定義出來的、負元唯一、分配律的後果">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">代數學：從運算律到群論</a></h1>
+  <span class="sub">第 3 章　環：加法、減法與負元</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch03.html">第 3 章</a>
+  <a class="btn" href="ch02.html">← 上章</a>
+  <a class="btn" href="ch04.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>3.1 環的九條公理 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">兩個運算，彼此相容。</p>
+
+    <div class="box def">
+      <div class="hd">定義（環）</div>
+      <p>一個環 $R$ 有：</p>
+      <ul style="margin:.3rem 0 0">
+        <li><strong>加法</strong>：$+ : R\times R \to R$，有零元 $0$ 與負元 $-a$；</li>
+        <li><strong>乘法</strong>：$\cdot : R\times R \to R$，有一元 $1$；</li>
+        <li>加法<strong>交換、結合</strong>，$a + 0 = a$，$(-a)+a = 0$；</li>
+        <li>乘法<strong>結合</strong>，$1\cdot a = a = a\cdot 1$；</li>
+        <li><strong>分配律</strong>：$a(b+c) = ab+ac$，$(a+b)c = ac+bc$；</li>
+        <li>$0 \ne 1$。</li>
+      </ul>
+    </div>
+
+    <div class="box note">
+      <div class="hd">三個容易被忽略的重點</div>
+      <ol style="margin:.2rem 0 0">
+        <li><strong>環的加法一定是群</strong>（有零、有負元、可消去）。這是「環 = 加法群 + 乘法幺半群」的來源。</li>
+        <li><strong>乘法不一定交換</strong>——那是「交換環」。</li>
+        <li><strong>$0 \ne 1$ 是必要的</strong>：否則整個環退化成一元素集合。</li>
+      </ol>
+    </div>
+
+    <details class="lean">
+<summary>對照：環的九條公理<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">class</span> <span class="bi">Ring</span> (<span class="bi">R</span> : Type) extends <span class="bi">Zero</span> <span class="bi">R</span>, <span class="bi">One</span> <span class="bi">R</span>, <span class="bi">Add</span> <span class="bi">R</span>, <span class="bi">Mul</span> <span class="bi">R</span>, <span class="bi">Neg</span> <span class="bi">R</span> <span class="kw">where</span>
+  <span class="bi">add_assoc</span> : ∀ a b c : <span class="bi">R</span>, a + b + c = a + (b + c)
+  <span class="bi">add_comm</span> : ∀ a b : <span class="bi">R</span>, a + b = b + a
+  <span class="bi">add_zero</span> : ∀ a : <span class="bi">R</span>, a + <span class="num">0</span> = a
+  <span class="bi">add_left_neg</span> : ∀ a : <span class="bi">R</span>, -a + a = <span class="num">0</span>
+  <span class="bi">mul_assoc</span> : ∀ a b c : <span class="bi">R</span>, a * b * c = a * (b * c)
+  <span class="bi">one_mul</span> : ∀ a : <span class="bi">R</span>, <span class="num">1</span> * a = a
+  <span class="bi">mul_one</span> : ∀ a : <span class="bi">R</span>, a * <span class="num">1</span> = a
+  <span class="bi">left_distrib</span> : ∀ a b c : <span class="bi">R</span>, a * (b + c) = a * b + a * c
+  <span class="bi">right_distrib</span> : ∀ a b c : <span class="bi">R</span>, (a + b) * c = a * c + b * c
+  <span class="bi">zero_ne_one</span> : (<span class="num">0</span> : <span class="bi">R</span>) ≠ <span class="num">1</span></code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>3.2 減法是定義出來的 <span class="tag">關鍵</span></h2>
+  <div class="body">
+    <p class="lead">$a - b$ 不是公理，是「加負元」的別名。</p>
+
+    <div class="box def">
+      <div class="hd">定義（減法）</div>
+      <p>$$a - b \;:=\; a + (-b).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：減法的定義<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sub_eq_add_neg</span> (a b : <span class="bi">R</span>) : a - b = a + -b := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這不是吹毛求疵</div>
+      <p>因為「減法」在環裡<strong>不滿足</strong>某些我們熟悉的性質。例如：</p>
+      <div class="math-block">$$a - (b - c) \;\ne\; (a - b) - c \quad\text{一般而言。}$$</div>
+      <p>而 $a - (b - c) = a - b + c$。減法的行為要小心。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>3.3 負元的存在與唯一 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">每個元素的加法反元素唯一。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $b + a = 0$，則 $b = -a$（唯一）。</p>
+    </div>
+
+    <p>證明的 idea：$b = b + 0 = b + (a + (-a)) = (b+a) + (-a) = 0 + (-a) = -a$。</p>
+
+    <details class="lean">
+<summary>對照：負元唯一<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">neg_unique</span> {a b : <span class="bi">R</span>} (h : b + a = <span class="num">0</span>) : b = -a :=</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">推論（對合）</div>
+      <p>$-(-a) = a$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：負元的對合<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">neg_neg</span> (a : <span class="bi">R</span>) : - -a = a := (<span class="bi">neg_unique</span> (<span class="bi">add_right_neg</span> a)).symm</code></pre>
+</details>
+
+    <div class="box thm">
+      <div class="hd">定理（負元與加法相容）</div>
+      <p>$-(a+b) = (-a) + (-b)$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：負元與加法相容<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">neg_add</span> (a b : <span class="bi">R</span>) : -(a + b) = -a + -b := <span class="kw">by</span>
+  <span class="kw">refine</span> (<span class="bi">neg_unique</span> (a := a + b) (b := -a + -b) ?_).symm
+  <span class="kw">calc</span> -a + -b + (a + b) = -a + (-b + (a + b)) := <span class="bi">add_assoc</span> _ _ _
+    _ = -a + ((-b + a) + b) := <span class="kw">by</span> <span class="kw">rw</span> [← <span class="bi">add_assoc</span> (-b) a b]
+    _ = -a + ((a + -b) + b) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_comm</span> (-b) a]
+    _ = -a + (a + (-b + b)) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_assoc</span> a (-b) b]
+    _ = -a + (a + <span class="num">0</span>) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_left_neg</span>]
+    _ = -a + a := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_zero</span>]
+    _ = <span class="num">0</span> := <span class="bi">add_left_neg</span> a</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>3.4 減法的消去律 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">有了負元，加法可以「約掉」。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$(a+b)-b = a$，$(a-b)+b = a$，$a-b = 0 \Rightarrow a = b$。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：減去的消去律<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">add_sub_cancel</span> (a b : <span class="bi">R</span>) : a + b - b = a := <span class="kw">by</span>
+  <span class="kw">rw</span> [<span class="bi">sub_eq_add_neg</span>, <span class="bi">add_assoc</span>, <span class="bi">add_right_neg</span>, <span class="bi">add_zero</span>]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：差為零則相等<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sub_eq_zero</span> {a b : <span class="bi">R</span>} (h : a - b = <span class="num">0</span>) : a = b :=
+  <span class="kw">calc</span> a = <span class="num">0</span> + a := (<span class="bi">zero_add</span> a).symm
+    _ = (b + -b) + a := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_right_neg</span>]
+    _ = b + (-b + a) := <span class="bi">add_assoc</span> b (-b) a
+    _ = b + (a + -b) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">add_comm</span> (-b) a]
+    _ = b + (a - b) := <span class="kw">rfl</span>
+    _ = b + <span class="num">0</span> := <span class="kw">by</span> <span class="kw">rw</span> [h]
+    _ = b := <span class="bi">add_zero</span> b</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">環裡的「取消」與群裡的一樣</div>
+      <p>第 2 章說群有消去律；環的<strong>加法</strong>部分就是一個群，所以同樣有消去律。
+      這就是為什麼可以放心地在環裡「移項」：$a + b = a + c \Rightarrow b = c$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2>3.5 分配律的後果 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">分配律把加法與乘法接在一起。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>$$a\cdot(b - c) = a\cdot b - a\cdot c, \qquad (a-b)\cdot c = a\cdot c - b\cdot c.$$</p>
+    </div>
+
+    <p>證明的 idea：把減法換成「加負元」，再用分配律，最後把負的乘積提出來。</p>
+
+    <div class="box ex">
+      <div class="hd">一個容易搞錯的地方</div>
+      <p>在<strong>一般環</strong>裡，$(-a)\cdot b$ 與 $-(a\cdot b)$ 相等，
+      但這需要<strong>加法可交換</strong>（因為 $-a + b$ 和 $b + (-a)$ 不同）。</p>
+      <p>所以本庫把 <code>neg_mul</code> 放在 <code>CommRing</code> 那一層，
+      而不是 <code>Ring</code>——這是形式化比教科書更精確的地方。</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（平方不對稱）</div>
+      <p>在一般環裡，$(a+b)^2 = a^2 + ba + ab + b^2$——中間兩項<strong>順序不同</strong>。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：平方展開（一般環）<span class="src">Minilib/Algebra.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">sq_add</span> (a b : <span class="bi">R</span>) : <span class="bi">sq</span> (a + b) = <span class="bi">sq</span> a + b * a + (a * b + <span class="bi">sq</span> b) :=
+  <span class="kw">calc</span> <span class="bi">sq</span> (a + b) = (a + b) * (a + b) := <span class="kw">rfl</span>
+    _ = (a + b) * a + (a + b) * b := <span class="bi">left_distrib</span> _ _ _
+    _ = (a * a + b * a) + (a * b + b * b) := <span class="kw">by</span> <span class="kw">rw</span> [<span class="bi">right_distrib</span>, <span class="bi">right_distrib</span>]
+    _ = <span class="bi">sq</span> a + b * a + (a * b + <span class="bi">sq</span> b) := <span class="kw">rfl</span></code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">在交換環裡就對稱了</div>
+      <p>如果乘法可交換，$ba = ab$，於是 $(a+b)^2 = a^2 + 2ab + b^2$——
+      這裡的 $2ab$ 就是 $(1+1)\cdot ab$。</p>
+      <p>第 5 章的求根公式會用這個形式。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2>3.6 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li>環 = 加法群 + 乘法幺半群 + 分配律；$0 \ne 1$；乘法未必交換。</li>
+      <li><strong>減法是定義</strong>：$a-b := a+(-b)$。</li>
+      <li>負元唯一、$-(-a)=a$、$-(a+b) = -a + (-b)$。</li>
+      <li>$(a+b)-b = a$、$(a-b)+b = a$、$a-b=0 \Rightarrow a=b$。</li>
+      <li>一般環裡 $(a+b)^2 = a^2+ba+ab+b^2$（<strong>不對稱</strong>）；交換環裡才對稱。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch02.html"><span class="lbl">← 第 2 章</span>幺半群與群：冪與反元素</a>
+<a class="next" href="ch04.html"><span class="lbl">第 4 章 →</span>交換環：平方差與正規化</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>代數結構：把運算當資料</a>
+<a href="ch02.html"><span class="n">02</span>幺半群與群：冪與反元素</a>
+<a href="ch03.html" class="active"><span class="n">03</span>環：加法、減法與負元</a>
+<a href="ch04.html"><span class="n">04</span>交換環：平方差與正規化</a>
+<a href="ch05.html"><span class="n">05</span>域：反元素、除法與二次方程</a>
+<a href="ch06.html"><span class="n">06</span>群同態：核、像與單射</a>
+<a href="ch07.html"><span class="n">07</span>有限群與 Lagrange 定理</a>
+<a href="ch08.html"><span class="n">08</span>正規子群與商群</a>
+<a href="ch09.html"><span class="n">09</span>環同態與理想</a>
+<a href="ch10.html"><span class="n">10</span>多項式與因式定理</a>
+<a href="ch11.html"><span class="n">11</span>結語：代數的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

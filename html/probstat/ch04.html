@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章　獨立性 — 機率統計：從公理到中央極限定理</title>
+<meta name="description" content="獨立的定義、對補集封閉、獨立 ⟺ 條件機率不變">
+<link rel="stylesheet" href="../common.css">
+<script src="../common.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><a href="index.html" style="color:inherit;text-decoration:none">機率統計：從公理到中央極限定理</a></h1>
+  <span class="sub">第 4 章　獨立性</span>
+  <span class="spacer"></span>
+  <a class="btn" href="../index.html">全部書籍</a>
+  <a class="btn" href="index.html">目錄</a>
+  <a class="btn current" href="ch04.html">第 4 章</a>
+  <a class="btn" href="ch03.html">← 上章</a>
+  <a class="btn" href="ch05.html">下章 →</a>
+  <button class="btn" id="leanToggle">展開本章 Lean 程式碼</button>
+  <button class="btn" id="themeBtn">切換深色</button>
+</header>
+
+<div class="layout">
+<main id="main">
+<div class="prose">
+
+<section class="sec" id="s1">
+  <h2>4.1 獨立的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一個事件的發生，不影響另一個的機率」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（獨立）</div>
+      <p>兩個事件 $A, B$ <strong>獨立</strong>，若</p>
+      <div class="math-block">$$P(A\cap B) = P(A)\,P(B).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：獨立的定義<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">def</span> <span class="bi">Independent</span> (s t : <span class="bi">Set</span> Ω) : Prop := <span class="bi">P</span> (s ∩ t) = <span class="bi">P</span> s * <span class="bi">P</span> t</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">為什麼這樣定義</div>
+      <p>考慮 $P(B\mid A)$。由條件機率的定義：</p>
+      <div class="math-block">$$P(B\mid A) = \frac{P(A\cap B)}{P(A)} = \frac{P(A)P(B)}{P(A)} = P(B).$$</div>
+      <p>「已知 $A$，$B$ 的機率不變」——這正是直覺上的獨立。</p>
+      <p>（這個等價關係會在第 4.3 節正式證明。）</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（對稱性）</div>
+      <p>$A$ 與 $B$ 獨立 $\iff$ $B$ 與 $A$ 獨立。</p>
+    </div>
+
+    <p>這在直覺上顯然（獨立是對稱的關係），但在 Lean 裡仍要證：
+    要用到交集的交換律與乘法交換律。</p>
+
+    <details class="lean">
+<summary>對照：獨立的對稱性<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">independent_symm</span> {s t : <span class="bi">Set</span> Ω} (h : <span class="bi">Independent</span> s t) : <span class="bi">Independent</span> t s := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (t ∩ s) = <span class="bi">P</span> t * <span class="bi">P</span> s
+  <span class="kw">rw</span> [inter_comm t s, h, mul_comm]</code></pre>
+</details>
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 獨立與補集 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$A$ 發生」與「$A$ 不發生」對 $B$ 的影響是一樣的。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $A$ 與 $B$ 獨立，則 $A^c$ 與 $B$ 獨立，且 $A$ 與 $B^c$ 獨立。</p>
+    </div>
+
+    <details class="lean">
+<summary>對照：獨立對左補集封閉<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">independent_compl_left</span> {s t : <span class="bi">Set</span> Ω} (h : <span class="bi">Independent</span> s t) :
+    <span class="bi">Independent</span> (compl s) t := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (compl s ∩ t) = <span class="bi">P</span> (compl s) * <span class="bi">P</span> t
+  <span class="kw">have</span> h1 : compl s ∩ t = t \ s := <span class="kw">by</span>
+    <span class="kw">refine</span> ext <span class="kw">fun</span> a =&gt; ?_
+    <span class="kw">constructor</span>
+    · <span class="kw">intro</span> hh; <span class="kw">exact</span> ⟨hh.right, hh.left⟩
+    · <span class="kw">intro</span> hh; <span class="kw">exact</span> ⟨hh.right, hh.left⟩
+  <span class="kw">rw</span> [h1, <span class="bi">p_diff</span> t s, inter_comm t s, h, <span class="bi">p_compl</span> s,
+    sub_eq_add_neg (<span class="num">1</span>) (<span class="bi">P</span> s), right_distrib, one_mul, neg_mul,
+    sub_eq_add_neg (<span class="bi">P</span> t) (<span class="bi">P</span> s * <span class="bi">P</span> t)]</code></pre>
+</details>
+
+    <details class="lean">
+<summary>對照：獨立對右補集封閉<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">independent_compl_right</span> {s t : <span class="bi">Set</span> Ω} (h : <span class="bi">Independent</span> s t) :
+    <span class="bi">Independent</span> s (compl t) := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s \ t) = <span class="bi">P</span> s * <span class="bi">P</span> (compl t)
+  <span class="kw">rw</span> [<span class="bi">p_diff</span> s t, h, <span class="bi">p_compl</span> t, sub_eq_add_neg (<span class="num">1</span>) (<span class="bi">P</span> t), left_distrib, mul_one,
+    mul_neg, sub_eq_add_neg (<span class="bi">P</span> s) (<span class="bi">P</span> s * <span class="bi">P</span> t)]</code></pre>
+</details>
+
+    <h3>證明的 idea</h3>
+    <p>用 $A^c \cap B = B \setminus A$ 與差集公式：</p>
+    <div class="math-block">$$
+  P(A^c\cap B) = P(B) - P(A\cap B) = P(B) - P(A)P(B) = (1-P(A))P(B) = P(A^c)P(B).
+  $$</div>
+
+    <div class="box note">
+      <div class="hd">為什麼這條重要</div>
+      <p>它是「<strong>獨立可以推廣到任意多個事件</strong>」的第一步。
+      有了它，你可以說「$A$、$A^c$、$B$、$B^c$ 兩兩獨立」，
+      進而處理 $2^n$ 種組合——這正是第 9 章二項分布的組合結構。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 獨立 ⟺ 條件機率不變 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $P(B)\ne 0$，則</p>
+      <div class="math-block">$$A \perp B \;\Longleftrightarrow\; P(A\mid B) = P(A).$$</div>
+    </div>
+
+    <details class="lean">
+<summary>對照：獨立等價於條件機率不變<span class="src">Minilib/Prob.lean</span></summary>
+<pre class="lean"><code><span class="kw">theorem</span> <span class="bi">independent_iff_cond</span> (s t : <span class="bi">Set</span> Ω) (ht : <span class="bi">P</span> t ≠ <span class="num">0</span>) :
+    <span class="bi">Independent</span> s t ↔ <span class="bi">p_cond</span> s t ht = <span class="bi">P</span> s := <span class="kw">by</span>
+  <span class="kw">show</span> <span class="bi">P</span> (s ∩ t) = <span class="bi">P</span> s * <span class="bi">P</span> t ↔ <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) = <span class="bi">P</span> s
+  <span class="kw">constructor</span>
+  · <span class="kw">intro</span> h
+    <span class="kw">rw</span> [h, mul_comm (<span class="bi">P</span> s) (<span class="bi">P</span> t), mul_assoc (<span class="bi">P</span> t) (<span class="bi">P</span> s) (inv (<span class="bi">P</span> t)),
+      mul_comm (<span class="bi">P</span> s) (inv (<span class="bi">P</span> t)), ← mul_assoc (<span class="bi">P</span> t) (inv (<span class="bi">P</span> t)) (<span class="bi">P</span> s),
+      mul_inv_cancel (<span class="bi">P</span> t) ht, one_mul]
+  · <span class="kw">intro</span> h
+    <span class="kw">have</span> h1 : <span class="bi">P</span> (s ∩ t) * inv (<span class="bi">P</span> t) * <span class="bi">P</span> t = <span class="bi">P</span> s * <span class="bi">P</span> t := <span class="kw">by</span> <span class="kw">rw</span> [h]
+    <span class="kw">rw</span> [mul_assoc, inv_mul_cancel (<span class="bi">P</span> t) ht, mul_one] <span class="kw">at</span> h1
+    <span class="kw">exact</span> h1</code></pre>
+</details>
+
+    <div class="box note">
+      <div class="hd">這條定理的雙向性</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">兩種讀法</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>定義方向</strong>：$P(A\cap B) = P(A)P(B)$ ⟺ 條件機率不變。</li>
+        <li><strong>直覺方向</strong>：「$B$ 對 $A$ 沒有影響」可以用多種方式說：
+        $P(A\mid B)=P(A)$、$P(A\mid B^c)=P(A)$、$P(B\mid A)=P(B)$——
+        它們<strong>互相等價</strong>。</li>
+      </ul>
+      <p>在實務上，「獨立」這個詞最好用<strong>條件機率</strong>的語言來說，
+      因為它直接回答「有沒有影響」。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：兩次擲骰子</div>
+      <p>擲兩枚骰子，第一次是 6 與第二次是 6 獨立：
+      $P(\text{第一次6}\cap\text{第二次6}) = \frac16 = \frac16\cdot\frac16$。</p>
+      <p>但「擲兩枚骰子，點數和是 7」與「第一次是 6」<strong>不</strong>獨立——
+      因為已知第一次是 6，第二次就必須是 1，和的機率從 $\frac16$ 變成了 $\frac11$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>獨立</strong>：$P(A\cap B)=P(A)P(B)$。</li>
+      <li>獨立是<strong>對稱</strong>的。</li>
+      <li>獨立<strong>對補集封閉</strong>：$A\perp B \Rightarrow A^c\perp B$。</li>
+      <li><strong>獨立 $\iff$ 條件機率不變</strong>：$P(A\mid B)=P(A)$。</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="chapnav">
+<a href="ch03.html"><span class="lbl">← 第 3 章</span>條件機率與 Bayes 定理</a>
+<a class="next" href="ch05.html"><span class="lbl">第 5 章 →</span>有限資料的統計</a>
+</div>
+</main>
+
+<aside class="side">
+  <h3>本章目錄</h3>
+  <nav class="toc" id="toc"></nav>
+  <hr>
+  <h3>怎麼讀這一章</h3>
+  <div class="box">
+    <p style="margin:0 0 .4rem">正文是<strong>數學</strong>：定義、定理、證明的想法。</p>
+    <p style="margin:0 0 .4rem">每個「▸ 對照 Lean 原始碼」是<strong>同一件事的機器檢查版本</strong>——
+       點開才出現，可以完全跳過。</p>
+    <p style="margin:0" class="empty">程式碼逐字取自 <code>Minilib</code>，
+       與 <code>lean-minilib-1.165/Minilib/*.lean</code> 完全一致。</p>
+  </div>
+  <h3>全部章節</h3>
+  <nav class="toc" id="chaplist"><a href="ch01.html"><span class="n">01</span>機率是什麼：公理化</a>
+<a href="ch02.html"><span class="n">02</span>機率的運算律</a>
+<a href="ch03.html"><span class="n">03</span>條件機率與 Bayes 定理</a>
+<a href="ch04.html" class="active"><span class="n">04</span>獨立性</a>
+<a href="ch05.html"><span class="n">05</span>有限資料的統計</a>
+<a href="ch06.html"><span class="n">06</span>測度與可數可加性</a>
+<a href="ch07.html"><span class="n">07</span>均勻模型</a>
+<a href="ch08.html"><span class="n">08</span>期望值與不等式</a>
+<a href="ch09.html"><span class="n">09</span>二項式定理與二項分布</a>
+<a href="ch10.html"><span class="n">10</span>弱大數法則</a>
+<a href="ch11.html"><span class="n">11</span>Bernoulli 過程與中央極限定理</a>
+<a href="ch12.html"><span class="n">12</span>隨機漫步與 Lebesgue 測度</a>
+<a href="ch13.html"><span class="n">13</span>結語：機率論的地圖</a></nav>
+  <h3>其他書</h3>
+  <nav class="toc" id="otherbooks">
+<a href="../calculus/index.html"><span class="n">▤</span>微積分：從直覺到形式化</a>
+<a href="../logic/index.html"><span class="n">▤</span>邏輯：從命題到形式化</a>
+<a href="../algebra/index.html"><span class="n">▤</span>代數學：從運算律到群論</a>
+<a href="../geometry/index.html"><span class="n">▤</span>幾何學：從座標到定理</a>
+  </nav>
+</aside>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,110 @@
+<section class="sec" id="s1">
+  <h2>4.1 獨立的定義 <span class="tag">核心</span></h2>
+  <div class="body">
+    <p class="lead">「一個事件的發生，不影響另一個的機率」。</p>
+
+    <div class="box def">
+      <div class="hd">定義（獨立）</div>
+      <p>兩個事件 $A, B$ <strong>獨立</strong>，若</p>
+      <div class="math-block">$$P(A\cap B) = P(A)\,P(B).$$</div>
+    </div>
+
+    {{lean:ps_independent|對照：獨立的定義}}
+
+    <div class="box note">
+      <div class="hd">為什麼這樣定義</div>
+      <p>考慮 $P(B\mid A)$。由條件機率的定義：</p>
+      <div class="math-block">$$P(B\mid A) = \frac{P(A\cap B)}{P(A)} = \frac{P(A)P(B)}{P(A)} = P(B).$$</div>
+      <p>「已知 $A$，$B$ 的機率不變」——這正是直覺上的獨立。</p>
+      <p>（這個等價關係會在第 4.3 節正式證明。）</p>
+    </div>
+
+    <div class="box thm">
+      <div class="hd">定理（對稱性）</div>
+      <p>$A$ 與 $B$ 獨立 $\iff$ $B$ 與 $A$ 獨立。</p>
+    </div>
+
+    <p>這在直覺上顯然（獨立是對稱的關係），但在 Lean 裡仍要證：
+    要用到交集的交換律與乘法交換律。</p>
+
+    {{lean:ps_independent_symm|對照：獨立的對稱性}}
+  </div>
+</section>
+
+<section class="sec" id="s2">
+  <h2>4.2 獨立與補集 <span class="tag">定理</span></h2>
+  <div class="body">
+    <p class="lead">「$A$ 發生」與「$A$ 不發生」對 $B$ 的影響是一樣的。</p>
+
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $A$ 與 $B$ 獨立，則 $A^c$ 與 $B$ 獨立，且 $A$ 與 $B^c$ 獨立。</p>
+    </div>
+
+    {{lean:ps_independent_compl_left|對照：獨立對左補集封閉}}
+
+    {{lean:ps_independent_compl_right|對照：獨立對右補集封閉}}
+
+    <h3>證明的 idea</h3>
+    <p>用 $A^c \cap B = B \setminus A$ 與差集公式：</p>
+    <div class="math-block">$$
+  P(A^c\cap B) = P(B) - P(A\cap B) = P(B) - P(A)P(B) = (1-P(A))P(B) = P(A^c)P(B).
+  $$</div>
+
+    <div class="box note">
+      <div class="hd">為什麼這條重要</div>
+      <p>它是「<strong>獨立可以推廣到任意多個事件</strong>」的第一步。
+      有了它，你可以說「$A$、$A^c$、$B$、$B^c$ 兩兩獨立」，
+      進而處理 $2^n$ 種組合——這正是第 9 章二項分布的組合結構。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2>4.3 獨立 ⟺ 條件機率不變 <span class="tag">核心</span></h2>
+  <div class="body">
+    <div class="box thm">
+      <div class="hd">定理</div>
+      <p>若 $P(B)\ne 0$，則</p>
+      <div class="math-block">$$A \perp B \;\Longleftrightarrow\; P(A\mid B) = P(A).$$</div>
+    </div>
+
+    {{lean:ps_independent_iff_cond|對照：獨立等價於條件機率不變}}
+
+    <div class="box note">
+      <div class="hd">這條定理的雙向性</div>
+    </div>
+
+    <div class="box note">
+      <div class="hd">兩種讀法</div>
+      <ul style="margin:.2rem 0 0">
+        <li><strong>定義方向</strong>：$P(A\cap B) = P(A)P(B)$ ⟺ 條件機率不變。</li>
+        <li><strong>直覺方向</strong>：「$B$ 對 $A$ 沒有影響」可以用多種方式說：
+        $P(A\mid B)=P(A)$、$P(A\mid B^c)=P(A)$、$P(B\mid A)=P(B)$——
+        它們<strong>互相等價</strong>。</li>
+      </ul>
+      <p>在實務上，「獨立」這個詞最好用<strong>條件機率</strong>的語言來說，
+      因為它直接回答「有沒有影響」。</p>
+    </div>
+
+    <div class="box ex">
+      <div class="hd">例：兩次擲骰子</div>
+      <p>擲兩枚骰子，第一次是 6 與第二次是 6 獨立：
+      $P(\text{第一次6}\cap\text{第二次6}) = \frac16 = \frac16\cdot\frac16$。</p>
+      <p>但「擲兩枚骰子，點數和是 7」與「第一次是 6」<strong>不</strong>獨立——
+      因為已知第一次是 6，第二次就必須是 1，和的機率從 $\frac16$ 變成了 $\frac11$。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2>4.4 本章要點 <span class="tag">複習</span></h2>
+  <div class="body">
+    <ul>
+      <li><strong>獨立</strong>：$P(A\cap B)=P(A)P(B)$。</li>
+      <li>獨立是<strong>對稱</strong>的。</li>
+      <li>獨立<strong>對補集封閉</strong>：$A\perp B \Rightarrow A^c\perp B$。</li>
+      <li><strong>獨立 $\iff$ 條件機率不變</strong>：$P(A\mid B)=P(A)$。</li>
+    </ul>
+  </div>
+</section>
