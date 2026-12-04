@@ -117,14 +117,14 @@
       <div class="hd">定義（標準正交系）</div>
       <p>$(e_i)$ 是標準正交系若 $\langle e_i,e_j\rangle=\delta_{ij}$。</p>
       <p>對 $u\in V$，定義<strong>傅立葉係數</strong> $c_i=\langle u,e_i\rangle$，
-      以及部分和 $S_n=\sum_{i<n}c_ie_i$。</p>
+      以及部分和 $S_n=\sum_{i&lt;n}c_ie_i$。</p>
     </div>
 
     {{lean:c8_psumv}}
 
     <div class="box thm">
       <div class="hd">定理（Bessel 不等式）</div>
-      <p>$$\sum_{i<n}c_i^2\le\|u\|^2.$$</p>
+      <p>$$\sum_{i&lt;n}c_i^2\le\|u\|^2.$$</p>
     </div>
 
     {{lean:c8_bessel_h}}
@@ -133,21 +133,21 @@
 
     <div class="box thm">
       <div class="hd">定理（距離平方公式）</div>
-      <p>$$\|u-S_n\|^2=\|u\|^2-\sum_{i<n}c_i^2.$$</p>
+      <p>$$\|u-S_n\|^2=\|u\|^2-\sum_{i&lt;n}c_i^2.$$</p>
     </div>
 
     {{lean:c8_dist_sq_partial}}
 
     <div class="box note">
       <div class="hd">證明 idea：把 $u$ 拆成「已量到的」與「剩餘」</div>
-      <p>展開 $\|u-S_n\|^2$：交叉項 $\langle u-S_n,S_n\rangle$ 因為 $u-S_n\perp e_i$（$i<n$）而消失，
+      <p>展開 $\|u-S_n\|^2$：交叉項 $\langle u-S_n,S_n\rangle$ 因為 $u-S_n\perp e_i$（$i&lt;n$）而消失，
       只剩 $\|u\|^2-\sum c_i^2$。</p>
       <p>「剩餘垂直於所有已用方向」正是第 8.2 節的正交投影性質。</p>
     </div>
 
     <div class="box thm">
       <div class="hd">定理（Parseval 恆等式）</div>
-      <p>$$\sum_{i<n}c_i^2\ \longrightarrow\ \|u\|^2
+      <p>$$\sum_{i&lt;n}c_i^2\ \longrightarrow\ \|u\|^2
       \quad\Longleftrightarrow\quad S_n\to u.$$</p>
     </div>
 
@@ -178,7 +178,7 @@
     <ul>
       <li><strong>正交投影</strong>：最近點 ⇔ 正交落腳；存在性需完备 + 閉子空間。</li>
       <li><strong>Riesz 表示定理</strong>：$f(v)=\langle v,z\rangle$，$z$ 唯一。</li>
-      <li><strong>Bessel 不等式</strong>：$\sum_{i<n}c_i^2\le\|u\|^2$。</li>
+      <li><strong>Bessel 不等式</strong>：$\sum_{i&lt;n}c_i^2\le\|u\|^2$。</li>
       <li><strong>Parseval</strong>：$S_n\to u\iff\sum c_i^2\to\|u\|^2$——能量守恆。</li>
       <li>Hilbert 空間的對偶 $V^*\cong V$；一般 Banach 空間則不然。</li>
     </ul>

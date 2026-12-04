@@ -146,8 +146,8 @@
     <div class="box thm">
       <div class="hd">定理（距離平方展開）</div>
       <p>對標準正交系 $(e_i)$，令 $a_i=\langle u,e_i\rangle$，則</p>
-      <div class="math-block">$$\Bigl\|u-\sum_{i<n}c_ie_i\Bigr\|^2
-      =\|u\|^2-\sum_{i<n}a_i^2+\sum_{i<n}(c_i-a_i)^2.$$</div>
+      <div class="math-block">$$\Bigl\|u-\sum_{i&lt;n}c_ie_i\Bigr\|^2
+      =\|u\|^2-\sum_{i&lt;n}a_i^2+\sum_{i&lt;n}(c_i-a_i)^2.$$</div>
     </div>
 
     {{lean:c9_dist_sq_expand}}
@@ -155,8 +155,8 @@
     <div class="box thm">
       <div class="hd">定理（最佳逼近）</div>
       <p>取 $c_i=a_i=\langle u,e_i\rangle$ 時平方誤差最小，即</p>
-      <div class="math-block">$$\Bigl\|u-\sum_{i<n}\langle u,e_i\rangle e_i\Bigr\|
-      \le\Bigl\|u-\sum_{i<n}c_ie_i\Bigr\|.$$</div>
+      <div class="math-block">$$\Bigl\|u-\sum_{i&lt;n}\langle u,e_i\rangle e_i\Bigr\|
+      \le\Bigl\|u-\sum_{i&lt;n}c_ie_i\Bigr\|.$$</div>
     </div>
 
     {{lean:c9_best_approx}}

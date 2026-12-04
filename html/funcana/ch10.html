@@ -325,7 +325,7 @@
 
     <div class="box thm">
       <div class="hd">定理（Bessel 不等式）</div>
-      <p>$$\sum_{k<n}c_k^2\le\int_0^{2\pi}f(x)^2\,dx.$$</p>
+      <p>$$\sum_{k&lt;n}c_k^2\le\int_0^{2\pi}f(x)^2\,dx.$$</p>
     </div>
 
     <details class="lean">
@@ -338,7 +338,7 @@
 
     <div class="box note">
       <div class="hd">這個不等式的內容</div>
-      <p>它就是第 8 章的 Bessel 不等式 $\sum_{k<n}|\langle f,e_k\rangle|^2\le\|f\|^2$，
+      <p>它就是第 8 章的 Bessel 不等式 $\sum_{k&lt;n}|\langle f,e_k\rangle|^2\le\|f\|^2$，
       只是 $\|f\|^2$ 在此等於 $\int f^2$。</p>
       <p>物理意義：$c_k^2$ 是信號在第 $k$ 個頻率上的能量，
       而總能量是 $\int f^2$——各頻率分量加起來<strong>不超過</strong>總能量。</p>
@@ -403,7 +403,7 @@
     <div class="box thm">
       <div class="hd">定理（Fejér 核非負）</div>
       <p>對 $x$ 使得 $\sin(x/2)\ne0$：</p>
-      <div class="math-block">$$\sum_{n<N}D_n(x)\ge0.$$</div>
+      <div class="math-block">$$\sum_{n&lt;N}D_n(x)\ge0.$$</div>
     </div>
 
     <details class="lean">

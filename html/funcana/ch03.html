@@ -35,7 +35,7 @@
     <div class="box def">
       <div class="hd">定義（可測函數）</div>
       <p>$f:\alpha\to\mathbb{R}$ 在 $(X,\mathcal{M},\mu)$ 上<strong>可測</strong>，
-      若對每個 $c\in\mathbb{R}$，超水平集 $\{x:c<f(x)\}$ 都可測。</p>
+      若對每個 $c\in\mathbb{R}$，超水平集 $\{x:c&lt;f(x)\}$ 都可測。</p>
     </div>
 
     <details class="lean">
@@ -122,7 +122,7 @@
     <div class="box def">
       <div class="hd">定義（分層和）</div>
       <p>把 $[0,2^n]$ 以 $2^{-n}$ 為刻度分層：</p>
-      <div class="math-block">$$L(n,f)=\sum_{k<4^n}2^{-n}\cdot\mu\{f>(k+1)2^{-n}\}.$$</div>
+      <div class="math-block">$$L(n,f)=\sum_{k&lt;4^n}2^{-n}\cdot\mu\{f>(k+1)2^{-n}\}.$$</div>
     </div>
 
     <details class="lean">
@@ -252,13 +252,13 @@
   <div class="body">
     <div class="box def">
       <div class="hd">定義（$L^p$ 空間）</div>
-      <p>$$L^p(X,\mu)=\Bigl\{f : \bigl(\int|f|^p\bigr)^{1/p}<\infty\Bigr\}.$$</p>
+      <p>$$L^p(X,\mu)=\Bigl\{f : \bigl(\int|f|^p\bigr)^{1/p}&lt;\infty\Bigr\}.$$</p>
       <p>「$L^p$ 範數」：$$\|f\|_p=\Bigl(\int|f|^p\Bigr)^{1/p}.$$</p>
     </div>
 
     <div class="box thm">
       <div class="hd">定理（$L^p$ 的完备性，Riesz–Fischer）</div>
-      <p>若 $\sum\|u_n\|<\infty$（絕對收斂），則 $\sum u_n$ 在 Banach 空間中收斂。</p>
+      <p>若 $\sum\|u_n\|&lt;\infty$（絕對收斂），則 $\sum u_n$ 在 Banach 空間中收斂。</p>
     </div>
 
     <details class="lean">

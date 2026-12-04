@@ -48,7 +48,7 @@
     <div class="box thm">
       <div class="hd">定理（Banach–Steinhaus）</div>
       <p>若 $V$ 完备，$(T_i)_{i\in I}$ 是有界線性算子族 $V\to W$，且對每個 $v$ 都有
-      $\sup_i\|T_iv\|<\infty$，則存在 $K$ 使</p>
+      $\sup_i\|T_iv\|&lt;\infty$，則存在 $K$ 使</p>
       <div class="math-block">$$\|T_iv\|\le K\|v\|\qquad\text{對所有 }i,v.$$</div>
     </div>
 
@@ -58,7 +58,7 @@
       <div class="hd">證明 idea：把 Baire 拿來用</div>
       <p>令 $F_n=\{v:\forall i\,\|T_iv\|\le n\}$。每個 $F_n$ 是閉的（因為 $\|T_i\cdot\|$ 連續），
       且由逐點有界，$V=\bigcup_nF_n$。</p>
-      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$。於是對 $\|u\|<r$：</p>
+      <p>Baire 給出某個 $F_N$ 含球 $B(c,r)$。於是對 $\|u\|&lt;r$：</p>
       <div class="math-block">$$\|T_iu\|\le\|T_i(c+u)\|+\|T_ic\|\le 2N.$$</div>
       <p>再用伸縮（把 $v$ 換成 $sv$，令 $s\to r/\|v\|$）就得到 $\|T_iv\|\le K\|v\|$。</p>
     </div>
@@ -82,7 +82,7 @@
 
     <div class="box def">
       <div class="hd">定義（逼近）</div>
-      <p>$$\mathrm{Approx}(T,n,w)\iff\forall\varepsilon>0\ \exists v:\ \|v\|\le n\ \land\ \|Tv-w\|<\varepsilon.$$</p>
+      <p>$$\mathrm{Approx}(T,n,w)\iff\forall\varepsilon>0\ \exists v:\ \|v\|\le n\ \land\ \|Tv-w\|&lt;\varepsilon.$$</p>
     </div>
 
     {{lean:c6_approx}}
@@ -142,7 +142,7 @@
 
     <div class="box def">
       <div class="hd">定義（壓縮映射與迭代）</div>
-      <p>$T:V\to V$ 是<strong>壓縮映射</strong>若存在 $0\le k<1$ 使
+      <p>$T:V\to V$ 是<strong>壓縮映射</strong>若存在 $0\le k&lt;1$ 使
       $\|Tu-Tv\|\le k\|u-v\|$。</p>
       <p>迭代：$x_0$ 任取，$x_{n+1}=Tx_n$。</p>
     </div>

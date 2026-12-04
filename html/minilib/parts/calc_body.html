@@ -63,7 +63,7 @@ flowchart TD
 <tr><td class="mono">zero_le_one</td><td>$0 \le 1$</td><td>零小於一</td></tr>
 </tbody>
 </table>
-<div class="math-block">$$\underbrace{a \le b}_{\text{非嚴格}} \quad\Longrightarrow\quad \underbrace{a < b}_{\text{嚴格}} \;\equiv\; a \le b \wedge a \neq b$$</div>
+<div class="math-block">$$\underbrace{a \le b}_{\text{非嚴格}} \quad\Longrightarrow\quad \underbrace{a &lt; b}_{\text{嚴格}} \;\equiv\; a \le b \wedge a \neq b$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-pi)">F</span></dt>
   <dd><strong>誰綁定</strong>：<span class="mono">class LinearOrderedField (F : Type)</span> 的類別參數。<br>
@@ -114,7 +114,7 @@ flowchart TD
 <p>有了 <span class="mono">≤</span>，先要能寫出 <span class="mono">&lt;</span>。本節的定理全部是「由 <span class="mono">≤</span> 的七條公理推出」的結果。</p>
 <pre class="lean"><code>{{c_ord}}</code></pre>
 <h3>2.1 <span class="mono">&lt;</span> 的定義</h3>
-<div class="math-block">$$a < b \;\equiv\; a \le b \wedge a \neq b$$</div>
+<div class="math-block">$$a &lt; b \;\equiv\; a \le b \wedge a \neq b$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-builtin)">LT F</span></dt>
   <dd><strong>作用</strong>：<span class="mono">instance : LT F := ⟨fun a b => a ≤ b ∧ a ≠ b⟩</span>。<br>
@@ -231,7 +231,7 @@ flowchart TD
 <thead><tr><th>定理</th><th>敘述</th><th>類比</th></tr></thead>
 <tbody>
 <tr><td class="mono">natCast_nonneg</td><td>$0 \le \text{natCast}\ n$</td><td>自然數都非負</td></tr>
-<tr><td class="mono">natCast_pos</td><td>$0 < n \Rightarrow 0 < \text{natCast}\ n$</td><td>正自然數映到正實數</td></tr>
+<tr><td class="mono">natCast_pos</td><td>$0 &lt; n \Rightarrow 0 &lt; \text{natCast}\ n$</td><td>正自然數映到正實數</td></tr>
 <tr><td class="mono">natCast_add</td><td>$\text{natCast}\ (m+n) = \text{natCast}\ m + \text{natCast}\ n$</td><td>保持加法</td></tr>
 <tr><td class="mono">natCast_mul</td><td>$\text{natCast}\ (m \cdot n) = \text{natCast}\ m \cdot \text{natCast}\ n$</td><td>保持乘法</td></tr>
 <tr><td class="mono">natCast_le_natCast</td><td>$m \le n \Rightarrow \text{natCast}\ m \le \text{natCast}\ n$</td><td>保持序</td></tr>
@@ -259,7 +259,7 @@ flowchart TD
   <h2>5. Archimedean 性質：完備性第一次兌現 <span class="tag cl">theorem</span></h2>
   <div class="body">
 <pre class="lean"><code>{{c_arch}}</code></pre>
-<div class="math-block">$$\forall x \in \mathbb{R},\; \exists n \in \mathbb{N},\; x < \text{natCast}\ n$$</div>
+<div class="math-block">$$\forall x \in \mathbb{R},\; \exists n \in \mathbb{N},\; x &lt; \text{natCast}\ n$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-pe)">x</span></dt>
   <dd><strong>誰綁定</strong>：<span class="mono">(x : Real)</span>，顯式參數。<br>
@@ -309,7 +309,7 @@ flowchart TD
   <h2>6. 上確界刻劃：ε-δ 時代的地基 <span class="tag cl">theorem</span></h2>
   <div class="body">
 <pre class="lean"><code>{{c_sup}}</code></pre>
-<div class="math-block">$$L = \sup s \;\Longrightarrow\; \forall \varepsilon > 0,\; \exists x \in s,\; L - \varepsilon < x$$</div>
+<div class="math-block">$$L = \sup s \;\Longrightarrow\; \forall \varepsilon > 0,\; \exists x \in s,\; L - \varepsilon &lt; x$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-pi)">s</span></dt>
   <dd><strong>誰綁定</strong>：<span class="mono">{s : Set Real}</span>，隱式參數。<br>
@@ -418,7 +418,7 @@ flowchart TD
   <h2>8. 絕對值 <span class="mono">abs</span> <span class="tag cl">theorem</span></h2>
   <div class="body">
 <pre class="lean"><code>{{c_abs}}</code></pre>
-<div class="math-block">$$|x| = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}$$</div>
+<div class="math-block">$$|x| = \begin{cases} x & x \ge 0 \\ -x & x &lt; 0 \end{cases}$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-builtin)">abs</span></dt>
   <dd><strong>誰綁定</strong>：<span class="mono">noncomputable def abs (x : F) : F := if 0 ≤ x then x else -x</span>。<br>
@@ -503,7 +503,7 @@ flowchart TD
   <h2>10. 極限 <span class="mono">TendsTo</span>：ε-δ 語言 <span class="tag cl">theorem</span></h2>
   <div class="body">
 <pre class="lean"><code>{{c_lim}}</code></pre>
-<div class="math-block">$$f(x) \to L \;\text{當}\; x \to a \quad\equiv\quad \forall \varepsilon > 0,\; \exists \delta > 0,\; \forall x,\; x \neq a \Rightarrow |x - a| < \delta \Rightarrow |f(x) - L| < \varepsilon$$</div>
+<div class="math-block">$$f(x) \to L \;\text{當}\; x \to a \quad\equiv\quad \forall \varepsilon > 0,\; \exists \delta > 0,\; \forall x,\; x \neq a \Rightarrow |x - a| &lt; \delta \Rightarrow |f(x) - L| &lt; \varepsilon$$</div>
 <dl class="kv">
   <dt><span class="mono" style="color:var(--r-builtin)">TendsTo</span></dt>
   <dd><strong>誰綁定</strong>：<span class="mono">def TendsTo (f : X → F) (a : X) (L : F) : Prop</span>。<br>
@@ -668,7 +668,7 @@ flowchart TD
   <dd><strong>型別</strong>：<span class="mono">F</span>。<br>
       <strong>作用</strong>：常數值與連續點。</dd>
 </dl>
-<div class="math-block">$$\text{ContinuousAt}\ f\ a \;\Longleftrightarrow\; \forall \varepsilon > 0,\; \exists \delta > 0,\; |x - a| < \delta \Rightarrow |f(x) - f(a)| < \varepsilon$$</div>
+<div class="math-block">$$\text{ContinuousAt}\ f\ a \;\Longleftrightarrow\; \forall \varepsilon > 0,\; \exists \delta > 0,\; |x - a| &lt; \delta \Rightarrow |f(x) - f(a)| &lt; \varepsilon$$</div>
 <div class="ok">
   <strong>「可微 ⇒ 連續」的漂亮結果。</strong><br>
   <span class="mono">deriv_continuous</span>（§12 提到）說：<br>
